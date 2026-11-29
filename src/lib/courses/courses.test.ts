@@ -105,3 +105,29 @@ describe('course PGN', () => {
     expect(guessMateTheme('Railroad Mate')).toBeNull();
   });
 });
+
+describe('courses sync', () => {
+  it('merges two devices: the newer copy wins, a deletion wins over an older copy', async () => {
+    const { mergeCourses } = await import('./courses');
+    const a = importCourse('a.pgn', CHESSMOOD, 1);
+    const b = { ...importCourse('b.pgn', CHESSMOOD, 2), id: 'c-b' };
+    const aNew = { ...a, updatedAt: 10, kind: 'tactics' as const };
+    const merged = mergeCourses(
+      { app: 'repertoire2-courses', version: 1, courses: [a, b], deleted: {} },
+      { app: 'repertoire2-courses', version: 1, courses: [aNew], deleted: { 'c-b': 5 } },
+    );
+    expect(merged.courses.map((c) => [c.id, c.kind])).toEqual([[a.id, 'tactics']]);
+    expect(merged.deleted).toEqual({ 'c-b': 5 });
+  });
+
+  it('maps tactics chapters to motifs and mixed tests', () => {
+    const ch = (title: string) => guessTarget('tactics', { index: 0, title }, [{ chapter: 0, kind: 'puzzle' } as never]);
+    expect(ch('DISCOVERED CHECK')).toEqual({ to: 'tactic', theme: 'discoveredCheck' });
+    expect(ch('Double Check')).toEqual({ to: 'tactic', theme: 'doubleCheck' });
+    expect(ch('DECOY / ATTRACTION')).toEqual({ to: 'tactic', theme: 'attraction' });
+    expect(ch('DISTRACTION')).toEqual({ to: 'tactic', theme: 'deflection' });
+    expect(ch('COUNTER-THREATS')).toEqual({ to: 'tactic', theme: 'defensiveMove' });
+    expect(ch('WINDMILL')).toEqual({ to: 'tactic-new' });
+    expect(ch('MIXED TACTICS')).toEqual({ to: 'tactic-test' });
+  });
+});

@@ -277,6 +277,11 @@ export async function findGamesFile(): Promise<DriveFile | null> {
   return files[0] ?? null;
 }
 
+export async function findCoursesFile(): Promise<DriveFile | null> {
+  const files = await findByRole('courses-sync', 'modifiedTime desc');
+  return files[0] ?? null;
+}
+
 export function listGameBackups(): Promise<DriveFile[]> {
   return findByRole('games-backup', 'createdTime desc');
 }

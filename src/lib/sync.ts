@@ -11,6 +11,7 @@ import {
   DriveAuthError,
   ensureLayout,
   fileMeta,
+  findCoursesFile,
   findGamesFile,
   findSyncFile,
   googleClientId,
@@ -28,6 +29,7 @@ import {
 } from './drive';
 import { pawnquestGame, type PlayedGame } from './games';
 import { mergeGames, parseGamesFile, sameGames, serializeGames, useGames } from './gamesStore';
+import { applyRemoteCourses, coursesFile, loadCourses, mergeCourses, onLocalCourseChange, parseCoursesFile, sameCourses } from './courses/courses';
 import { mergeData, sameSyncedContent, type SyncBase } from './merge';
 import { exportBackup, flushLocal, loadSyncBase, parseBackup, saveSyncBase, useApp, useSaveState, type AppData } from './store';
 
@@ -66,6 +68,10 @@ interface Meta {
   gamesVersion?: string;
   /** Games changed here and not uploaded yet. */
   gamesDirty?: boolean;
+  /** Your own courses (imported PGN), in a file of their own. */
+  coursesFileId?: string;
+  coursesVersion?: string;
+  coursesDirty?: boolean;
   gamesBackupDay?: string;
 }
 
@@ -110,6 +116,7 @@ async function rememberBase(data: AppData | SyncBase) {
 
 let changeSeq = 0;
 let gamesSeq = 0;
+let coursesSeq = 0;
 let applyingRemote = false;
 let running: Promise<void> | null = null;
 let queued: Promise<void> | null = null;
@@ -170,7 +177,7 @@ function idleStatus(): SyncStatus {
   if (!googleClientId()) return 'unconfigured';
   if (!meta.connected) return 'off';
   if (!validToken()) return 'needs-auth';
-  return meta.dirty || meta.gamesDirty ? 'pending' : 'synced';
+  return meta.dirty || meta.gamesDirty || meta.coursesDirty ? 'pending' : 'synced';
 }
 
 /** Call once after local data is loaded. */
@@ -208,11 +215,19 @@ export function initSync() {
     schedule(GAMES_DELAY);
   });
 
+  onLocalCourseChange(() => {
+    coursesSeq++;
+    writeMeta({ coursesDirty: true });
+    if (!readMeta().connected) return;
+    if (useSync.getState().status !== 'syncing') setStatus({ status: validToken() ? 'pending' : 'needs-auth' });
+    schedule(GAMES_DELAY);
+  });
+
   document.addEventListener('visibilitychange', () => {
     // Coming back: pick up changes made on another device.
     if (document.visibilityState === 'visible') schedule(300);
     // Leaving (switching app or tab): push anything still waiting while the page is alive.
-    else if (readMeta().connected && (readMeta().dirty || readMeta().gamesDirty) && validToken()) void flushLocal().then(syncNow);
+    else if (readMeta().connected && (readMeta().dirty || readMeta().gamesDirty || readMeta().coursesDirty) && validToken()) void flushLocal().then(syncNow);
   });
   setInterval(() => document.visibilityState === 'visible' && schedule(0), 5 * 60_000);
   if (meta.connected && validToken()) schedule(0);
@@ -315,6 +330,7 @@ async function run() {
   setStatus({ status: 'syncing', error: null });
   const seqAtStart = changeSeq;
   const gamesSeqAtStart = gamesSeq;
+  const coursesSeqAtStart = coursesSeq;
   try {
     const known = await getBase();
     let folders = meta.layout === LAYOUT && meta.folders ? meta.folders : await ensureLayout();
@@ -361,6 +377,7 @@ async function run() {
 
     const inbox = await takeInbox();
     const games = await syncGames(folders, gamesSeqAtStart);
+    const own = await syncCourses(folders, coursesSeqAtStart);
     for (const id of inbox) await deleteFile(id).catch(() => {});
     if (meta.layout !== LAYOUT) {
       await moveIntoLayout(folders);
@@ -370,7 +387,7 @@ async function run() {
     writeMeta({ lastSyncAt: now });
     await dailyBackup();
     await weeklyGamesBackup();
-    const pending = stillDirty || games.stillDirty;
+    const pending = stillDirty || games.stillDirty || own.stillDirty;
     setStatus({ status: pending ? 'pending' : 'synced', lastSyncAt: now, error: null });
     if (pending) again = true;
   } catch (e) {
@@ -418,6 +435,34 @@ async function syncGames(folders: Layout, seqAtStart: number): Promise<{ stillDi
   }
   const stillDirty = gamesSeq !== seqAtStart;
   writeMeta({ gamesFileId: file.id, gamesVersion: version, gamesDirty: stillDirty });
+  return { stillDirty };
+}
+
+/** Your own courses: one file, merged course by course (the newer copy wins, a deletion wins over older copies). */
+async function syncCourses(folders: Layout, seqAtStart: number): Promise<{ stillDirty: boolean }> {
+  await loadCourses();
+  const meta = readMeta();
+  let file: DriveFile | null = meta.coursesFileId ? await fileMeta(meta.coursesFileId) : null;
+  file ??= await findCoursesFile();
+  let version: string | undefined;
+  const local = coursesFile();
+  if (!file) {
+    if (!local.courses.length && !Object.keys(local.deleted).length) return { stillDirty: false };
+    file = await createFile('courses-sync.json', 'courses-sync', folders.sync, JSON.stringify(local));
+    version = file.version;
+  } else if (file.version !== meta.coursesVersion) {
+    const remote = parseCoursesFile(await download(file.id));
+    const merged = mergeCourses(coursesFile(), remote);
+    await applyRemoteCourses(merged);
+    version = file.version;
+    if (!sameCourses(merged, remote)) version = (await updateFile(file.id, JSON.stringify(merged))).version;
+  } else if (meta.coursesDirty) {
+    version = (await updateFile(file.id, JSON.stringify(local))).version;
+  } else {
+    version = file.version;
+  }
+  const stillDirty = coursesSeq !== seqAtStart;
+  writeMeta({ coursesFileId: file.id, coursesVersion: version, coursesDirty: stillDirty });
   return { stillDirty };
 }
 

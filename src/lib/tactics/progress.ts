@@ -1,7 +1,7 @@
 // Tactics and calculation progress, kept on the player (Profile.tactics) so it syncs. Puzzles themselves are stored
 // in the browser; here only their ids.
 
-import { LADDER_PASS, LADDER_WINDOW, MATE_LADDER, MAX_GHOST_DEPTH, MODULES, PHASES, type Module, type Motif, type PhaseId } from './curriculum';
+import { LADDER_PASS, LADDER_WINDOW, MATE_LADDER, MAX_GHOST_DEPTH, modules, PHASES, type Module, type Motif, type PhaseId } from './curriculum';
 
 export interface PhaseState {
   ids: string[];
@@ -48,7 +48,15 @@ export interface ReviewItem {
   due: number;
 }
 
+export interface CourseTestScore {
+  runs: number;
+  last: number;
+  best: number;
+}
+
 export interface TacticsProgress {
+  /** Tests from your own courses (mixed tactics), by id. */
+  courseTests?: Record<string, CourseTestScore>;
   /** Your tactics rating: set at the start, then it moves with every new puzzle (Elo). */
   rating: number;
   rated: number;
@@ -112,9 +120,12 @@ export function phaseResult(prev: PhaseState | undefined, ids: string[], share: 
 export const learnNeed = PHASES.learn.pass / PHASES.learn.size;
 
 /** All puzzles of a module (learn sets, mix, combine), the woodpecker collection. */
-export function moduleCollection(mod: Module, st: ModuleState | undefined): string[] {
+export function moduleCollection(mod: Module, st: ModuleState | undefined, extra: (theme: string) => string[] = () => []): string[] {
   if (!st) return [];
-  return [...mod.motifs.flatMap((x) => st.learn[x.theme]?.ids ?? []), ...(st.mix?.ids ?? []), ...(st.combine?.ids ?? [])];
+  const ids = [...mod.motifs.flatMap((x) => st.learn[x.theme]?.ids ?? []), ...(st.mix?.ids ?? []), ...(st.combine?.ids ?? [])];
+  // Your course's positions of the module's motifs are part of the collection too.
+  const own = mod.motifs.flatMap((x) => extra(x.theme));
+  return [...new Set([...ids, ...own])];
 }
 
 export function woodMastered(w: WoodState | undefined, cycles: number = PHASES.woodpecker.cycles): boolean {
@@ -190,7 +201,7 @@ export function moduleProgress(mod: Module, st: ModuleState | undefined): number
 }
 
 export function nextModule(p: TacticsProgress): Module | null {
-  return MODULES.find((mod) => moduleStep(mod, p.modules[mod.id]).phase !== 'done') ?? null;
+  return modules().find((mod) => moduleStep(mod, p.modules[mod.id]).phase !== 'done') ?? null;
 }
 
 export const PHASE_ORDER: PhaseId[] = ['learn', 'mix', 'combine', 'woodpecker'];

@@ -13,6 +13,15 @@ export interface TPuzzle {
   solution: string[];
   /** The game's moves (SAN) up to the puzzle: the last one is the opponent's move you answer. */
   sans: string[];
+  /** A puzzle from your own course starts from a position instead of a game (sans is empty). */
+  fen?: string;
+  course?: { source: string; title: string; notes: string[]; sans: string[] };
+}
+
+// Puzzles from your own courses ("c:…" ids) come from the courses on this device, never from Lichess.
+let localSource: (id: string) => TPuzzle | undefined = () => undefined;
+export function setLocalPuzzleSource(f: (id: string) => TPuzzle | undefined) {
+  localSource = f;
 }
 
 interface ApiEntry {
@@ -115,7 +124,13 @@ export async function savePuzzles(ps: TPuzzle[]): Promise<void> {
 /** Puzzles by id: from memory, the browser, or Lichess (one request each, for a set made on another device). */
 export async function loadPuzzles(ids: string[]): Promise<Map<string, TPuzzle>> {
   const out = new Map<string, TPuzzle>();
+  for (const id of ids) {
+    if (!id.startsWith('c:')) continue;
+    const own = localSource(id);
+    if (own) out.set(id, own);
+  }
   const missing = ids.filter((id) => {
+    if (id.startsWith('c:')) return false;
     const hit = memory.get(id);
     if (hit) out.set(id, hit);
     return !hit;
@@ -128,7 +143,7 @@ export async function loadPuzzles(ids: string[]): Promise<Map<string, TPuzzle>> 
       /* ignore */
     }
   }
-  const stillMissing = ids.filter((id) => !out.has(id));
+  const stillMissing = ids.filter((id) => !out.has(id) && !id.startsWith('c:'));
   const fetched: TPuzzle[] = [];
   for (const id of stillMissing) {
     const json = (await getJson(`https://lichess.org/api/puzzle/${encodeURIComponent(id)}`)) as ApiEntry;
