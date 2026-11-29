@@ -14,6 +14,8 @@ export interface Motif {
   name: string;
   /** What to look for, one line. */
   lookFor: string;
+  /** Only in your own course (no Lichess theme): its puzzles come from the course alone. */
+  course?: boolean;
 }
 
 export interface Module {
@@ -48,6 +50,7 @@ export const MODULES: Module[] = [
       m('mateIn2', 'Mate in 2', 'All checks, all captures, all threats — and every reply.'),
       m('attackingF2F7', 'Attack on f2/f7', 'The weakest square at the start, guarded only by the king.'),
       m('exposedKing', 'Exposed king', 'A king without pawn cover: bring pieces with tempo.'),
+      m('discoveredCheck', 'Discovered check', 'Move a piece off the line and the piece behind gives check: the moving piece can go anywhere, even en prise.'),
       m('doubleCheck', 'Double check', 'Two checks at once: only a king move helps. Look for the discovered check that also checks.'),
       m('sacrifice', 'Sacrifice', 'Give material to rip the king open or to reach mate. Count what you get back.'),
     ],
@@ -79,7 +82,19 @@ export const MODULES: Module[] = [
 ];
 
 export const ALL_MOTIFS: Motif[] = MODULES.flatMap((mod) => mod.motifs);
-const motifIndex = new Map(ALL_MOTIFS.map((x) => [x.theme, x]));
+
+// Motifs from your own courses that Lichess has no theme for (windmill, blocking…), added to a module.
+let merged = MODULES;
+let motifIndex = new Map(ALL_MOTIFS.map((x) => [x.theme, x]));
+
+export function setTacticsExtra(extra: Record<string, Motif[]>) {
+  merged = MODULES.map((mod) => (extra[mod.id]?.length ? { ...mod, motifs: [...mod.motifs, ...extra[mod.id]] } : mod));
+  motifIndex = new Map(merged.flatMap((mod) => mod.motifs).map((x) => [x.theme, x]));
+}
+
+/** The modules with your own motifs in them. */
+export const modules = () => merged;
+export const allMotifs = () => merged.flatMap((mod) => mod.motifs);
 export const motifByTheme = (theme: string) => motifIndex.get(theme);
 
 /** Themes that count as a tactical motif when deciding whether a puzzle combines several. */

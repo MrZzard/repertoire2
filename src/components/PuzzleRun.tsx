@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Board, moveArrow, sideCircle, type Shape } from './Board';
 import { Icon } from './Icon';
-import { formatLine, playUci, posFromFen, keyToFen, turnOfKey, uciToArrow, type PlayedMove, type Side } from '../lib/chess';
+import { fenKey, formatLine, playUci, posFromFen, keyToFen, turnOfKey, uciToArrow, type PlayedMove, type Side } from '../lib/chess';
+import { CourseNotes } from './CourseNotes';
 import { useKey } from '../lib/hooks';
 import { playMoveSound, playSound } from '../lib/sound';
 import { motifByTheme, type Motif } from '../lib/tactics/curriculum';
@@ -113,10 +114,12 @@ interface OneProps {
 }
 
 function OnePuzzle({ puzzle, title, toGo, opts, header, runMs, timeTarget, last, onFinished, onNext, onExit }: OneProps) {
-  const line = useMemo(() => gameLine(puzzle), [puzzle]);
+  // A puzzle from your own course starts from its position (no game before it, so no ghost moves).
+  const line = useMemo(() => (puzzle.fen ? [] : gameLine(puzzle)), [puzzle]);
   const depth = Math.max(0, Math.min(opts.ghostDepth?.(puzzle) ?? 0, (line?.length ?? 1) - 1));
   const frozen = !!opts.frozen || depth > 0;
-  const startKey = line?.[line.length - 1]?.to ?? '';
+  const startKey = puzzle.fen ? fenKey(puzzle.fen) : (line?.[line.length - 1]?.to ?? '');
+  const basePly = puzzle.fen ? plyOfFen(puzzle.fen) : (line?.length ?? 0);
   const ghosts = useMemo(() => (line && depth ? line.slice(line.length - depth) : []), [line, depth]);
   const displayStart = depth && line ? line[line.length - depth].from : startKey;
   const side: Side = startKey ? turnOfKey(startKey) : 'white';
@@ -338,8 +341,8 @@ function OnePuzzle({ puzzle, title, toGo, opts, header, runMs, timeTarget, last,
 
   const boardKey = peek ? st.current.real : display;
   const done = phase === 'solved' || phase === 'failed';
-  const ghostText = ghosts.length ? formatLine(ghosts.map((g) => g.san), line.length - ghosts.length) : '';
-  const yourText = played.length ? formatLine(played.map((g) => g.san), line.length) : '';
+  const ghostText = ghosts.length ? formatLine(ghosts.map((g) => g.san), basePly - ghosts.length) : '';
+  const yourText = played.length ? formatLine(played.map((g) => g.san), basePly) : '';
   const motifName = puzzle.themes.map((t) => motifByTheme(t)?.name).filter(Boolean);
   const clock = runMs + (done || phase === 'motif' ? 0 : elapsed);
 
@@ -353,7 +356,7 @@ function OnePuzzle({ puzzle, title, toGo, opts, header, runMs, timeTarget, last,
             <span className="muted">{toGo} to go</span>
             <span className="spacer" />
             <span>⏱ {fmt(clock)}</span>
-            <span className="muted">· {puzzle.rating}</span>
+            <span className="muted">· {puzzle.course ? 'your course' : puzzle.rating}</span>
           </div>
           {opts.showMotif && (
             <div className="small">
@@ -393,7 +396,7 @@ function OnePuzzle({ puzzle, title, toGo, opts, header, runMs, timeTarget, last,
               ⏱ {fmt(clock)}
               {timeTarget ? ` / target ${fmt(timeTarget)}` : ''}
             </span>
-            <span className="muted">rated {puzzle.rating}</span>
+            <span className="muted">{puzzle.course ? puzzle.course.source : `rated ${puzzle.rating}`}</span>
           </div>
 
           {opts.showMotif && (
@@ -491,11 +494,15 @@ function OnePuzzle({ puzzle, title, toGo, opts, header, runMs, timeTarget, last,
               Stop
             </button>
           </div>
-          <div className="small">
-            <a href={lichessPuzzleUrl(puzzle.id)} target="_blank" rel="noopener noreferrer">
-              <Icon name="external" size={12} /> This puzzle on Lichess
-            </a>
-          </div>
+          {puzzle.course ? (
+            done && <CourseNotes title={puzzle.course.title} source={puzzle.course.source} fen={puzzle.fen!} sans={puzzle.course.sans} notes={puzzle.course.notes} />
+          ) : (
+            <div className="small">
+              <a href={lichessPuzzleUrl(puzzle.id)} target="_blank" rel="noopener noreferrer">
+                <Icon name="external" size={12} /> This puzzle on Lichess
+              </a>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -517,6 +524,12 @@ function promoFor(key: string, orig: string, dest: string, expected: string | un
   if (piece?.role !== 'pawn' || !(dest[1] === '8' || dest[1] === '1')) return '';
   if (expected && expected.slice(0, 4) === orig + dest && expected.length === 5) return expected[4];
   return 'q';
+}
+
+/** Half-moves played before a FEN (for move numbers). */
+function plyOfFen(fen: string): number {
+  const parts = fen.split(' ');
+  return (Math.max(1, Number(parts[5]) || 1) - 1) * 2 + (parts[1] === 'b' ? 1 : 0);
 }
 
 function fmt(ms: number): string {

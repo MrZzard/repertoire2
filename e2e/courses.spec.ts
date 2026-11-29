@@ -33,3 +33,39 @@ test('your material: import a course, its own pattern test, the author’s text 
   await expect(page.locator('.feedback.good')).toContainText('Solved');
   await expect(page.locator('.course-notes')).toContainText('Same idea on d8.');
 });
+
+const TACTICS = `[White "1. WINDMILL"]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"]
+
+{A windmill starts with a check.} 1. Ra8# *
+
+[White "2. MIXED TACTICS"]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1"]
+
+1. Rd8# *
+`;
+
+test('your material: tactics chapters become a motif of their own and a mixed test', async ({ page }) => {
+  await start(page);
+  await page.locator('nav.nav button[title="Skills"]').first().click();
+  await page.getByRole('tab', { name: /Your material/ }).click();
+  await page.getByTestId('course-file').setInputFiles({ name: 'My_Tactics.pgn', mimeType: 'application/x-chess-pgn', buffer: Buffer.from(TACTICS) });
+  const card = page.locator('.course-card', { hasText: 'My Tactics' });
+  await expect(card).toContainText('Tactics');
+  await card.locator('select').first().selectOption('tactics');
+  await expect(card.getByLabel('Where “WINDMILL” goes')).toHaveValue('tactic-new');
+  await expect(card.getByLabel('Where “MIXED TACTICS” goes')).toHaveValue('tactic-test');
+
+  await page.getByRole('tab', { name: /Tactics/ }).click();
+  await page.getByLabel('Start rating').fill('1500');
+  await page.getByRole('button', { name: 'Start with 1500' }).click();
+  // The windmill joins "Attacking the king" as a motif of its own.
+  await expect(page.locator('.eg-section', { hasText: 'Attacking the king' })).toBeVisible();
+  const tests = page.locator('.eg-section', { hasText: 'Mixed Tactics' });
+  await tests.getByRole('button', { name: 'Take the test' }).click();
+  await expect(page.locator(':text("White to move: find the best move"):visible').first()).toBeVisible();
+  await move(page, 'd1', 'd8');
+  await expect(page.locator('.feedback.good')).toContainText('Solved');
+});

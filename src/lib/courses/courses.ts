@@ -6,6 +6,8 @@ import { createStore, del as idbDel, get as idbGet, keys as idbKeys, set as idbS
 import { setCurriculumExtra, type CourseLesson, type CurriculumExtra, type Drill, type PuzzleTest, type Stage } from '../endgames/curriculum';
 import type { Puzzle } from '../endgames/puzzles';
 import { parseCourse, type CourseChapter, type CourseItem } from './pgn';
+import { setTacticsExtra, type Motif } from '../tactics/curriculum';
+import { setLocalPuzzleSource, type TPuzzle } from '../tactics/lichess';
 
 export type CourseKind = 'endgames' | 'mates' | 'tactics';
 
@@ -14,7 +16,8 @@ export type CourseKind = 'endgames' | 'mates' | 'tactics';
  *  - endgame-test: a test stage at the end of the endgame path (positions mixed, nobody tells you the rule).
  *  - mate: into the mating-pattern test of that Lichess theme (your positions first, then Lichess).
  *  - mate-new: a new pattern test made of the chapter's own positions.
- *  - tactic / tactic-new: the tactics path (motif theme or a new motif).
+ *  - tactic / tactic-new: the tactics path (motif theme or a new motif, its own Learn and Mix).
+ *  - tactic-test: a mixed test from your course, after the modules.
  *  - skip: left out. */
 export type ChapterTarget =
   | { to: 'endgames' }
@@ -23,6 +26,7 @@ export type ChapterTarget =
   | { to: 'mate-new' }
   | { to: 'tactic'; theme: string }
   | { to: 'tactic-new' }
+  | { to: 'tactic-test' }
   | { to: 'skip' };
 
 export interface MappedChapter extends CourseChapter {
@@ -33,6 +37,8 @@ export interface Course {
   id: string;
   name: string;
   importedAt: number;
+  /** Last change (mapping, resolution): the newer copy wins when devices sync. */
+  updatedAt?: number;
   kind: CourseKind;
   chapters: MappedChapter[];
   items: CourseItem[];
@@ -46,28 +52,116 @@ let cache: Course[] = [];
 
 export const courses = () => cache;
 
-export async function loadCourses(): Promise<Course[]> {
-  if (!idb) return cache;
-  const out: Course[] = [];
-  for (const k of await idbKeys(idb).catch(() => [])) {
-    const c = (await idbGet(k, idb).catch(() => undefined)) as Course | undefined;
-    if (c?.items) out.push(c);
-  }
-  cache = out.sort((a, b) => a.importedAt - b.importedAt);
-  applyCourses();
-  return cache;
+let loaded: Promise<Course[]> | null = null;
+
+export function loadCourses(): Promise<Course[]> {
+  loaded ??= (async () => {
+    if (!idb) return cache;
+    const out: Course[] = [];
+    for (const k of await idbKeys(idb).catch(() => [])) {
+      const c = (await idbGet(k, idb).catch(() => undefined)) as Course | undefined;
+      if (c?.items) out.push(c);
+    }
+    cache = out.sort((a, b) => a.importedAt - b.importedAt);
+    applyCourses();
+    return cache;
+  })();
+  return loaded;
 }
 
 export async function saveCourse(c: Course) {
-  cache = [...cache.filter((x) => x.id !== c.id), c].sort((a, b) => a.importedAt - b.importedAt);
+  const next = { ...c, updatedAt: Date.now() };
+  cache = [...cache.filter((x) => x.id !== c.id), next].sort((a, b) => a.importedAt - b.importedAt);
   applyCourses();
-  if (idb) await idbSet(c.id, c, idb);
+  localChanged();
+  if (idb) await idbSet(c.id, next, idb);
 }
 
 export async function deleteCourse(id: string) {
   cache = cache.filter((c) => c.id !== id);
+  writeDeleted({ ...readDeleted(), [id]: Date.now() });
   applyCourses();
+  localChanged();
   if (idb) await idbDel(id, idb);
+}
+
+// ---- Sync (Google Drive, through sync.ts): one file with every course and the deletions ----
+
+const DELETED_KEY = 'repertoire2-courses-deleted';
+function readDeleted(): Record<string, number> {
+  try {
+    return JSON.parse(localStorage.getItem(DELETED_KEY) ?? '{}') ?? {};
+  } catch {
+    return {};
+  }
+}
+function writeDeleted(d: Record<string, number>) {
+  try {
+    localStorage.setItem(DELETED_KEY, JSON.stringify(d));
+  } catch {
+    /* ignore */
+  }
+}
+
+export interface CoursesFile {
+  app: 'repertoire2-courses';
+  version: 1;
+  courses: Course[];
+  deleted: Record<string, number>;
+}
+
+const localListeners = new Set<() => void>();
+function localChanged() {
+  localListeners.forEach((f) => f());
+}
+/** Called when you import, change or delete a course on this device (not when a synced copy comes in). */
+export function onLocalCourseChange(f: () => void) {
+  localListeners.add(f);
+  return () => localListeners.delete(f);
+}
+
+const stamp = (c: Course) => c.updatedAt ?? c.importedAt;
+
+export function coursesFile(): CoursesFile {
+  return { app: 'repertoire2-courses', version: 1, courses: cache, deleted: readDeleted() };
+}
+
+export function parseCoursesFile(text: string): CoursesFile {
+  const f = JSON.parse(text) as Partial<CoursesFile>;
+  return { app: 'repertoire2-courses', version: 1, courses: Array.isArray(f.courses) ? f.courses.filter((c) => c?.id && c.items) : [], deleted: f.deleted ?? {} };
+}
+
+/** Both sides together: the newer copy of each course, deletions win over older copies. */
+export function mergeCourses(a: CoursesFile, b: CoursesFile): CoursesFile {
+  const deleted: Record<string, number> = { ...a.deleted };
+  for (const [id, t] of Object.entries(b.deleted)) deleted[id] = Math.max(deleted[id] ?? 0, t);
+  const byId = new Map<string, Course>();
+  for (const c of [...a.courses, ...b.courses]) {
+    const have = byId.get(c.id);
+    if (!have) byId.set(c.id, c);
+    else {
+      const [newer, older] = stamp(c) > stamp(have) ? [c, have] : [have, c];
+      byId.set(c.id, { ...newer, resolved: { ...older.resolved, ...newer.resolved } });
+    }
+  }
+  const courses = [...byId.values()].filter((c) => !(deleted[c.id] && deleted[c.id] >= stamp(c))).sort((x, y) => x.importedAt - y.importedAt);
+  return { app: 'repertoire2-courses', version: 1, courses, deleted };
+}
+
+export function sameCourses(a: CoursesFile, b: CoursesFile): boolean {
+  const key = (f: CoursesFile) => JSON.stringify([f.courses.map((c) => [c.id, stamp(c), Object.keys(c.resolved ?? {}).length]), Object.keys(f.deleted).sort()]);
+  return key(a) === key(b);
+}
+
+/** Takes in what came from Drive (already merged with this device's courses). */
+export async function applyRemoteCourses(f: CoursesFile) {
+  const before = new Map(cache.map((c) => [c.id, c]));
+  cache = f.courses;
+  writeDeleted(f.deleted);
+  applyCourses();
+  if (!idb) return;
+  for (const c of cache) if (before.get(c.id) !== c) await idbSet(c.id, c, idb);
+  for (const id of before.keys()) if (!cache.some((c) => c.id === id)) await idbDel(id, idb);
 }
 
 // ---- Import ----
@@ -125,24 +219,38 @@ export function guessMateTheme(title: string): string | null {
   return MATE_THEMES.find(([re]) => re.test(title))?.[1] ?? null;
 }
 
-/** Tactics chapters → Lichess motif themes (used by the tactics path). */
+/** Tactics chapters → Lichess motif themes (used by the tactics path). null: a mixed test. */
 const TACTIC_THEMES: [RegExp, string | null][] = [
-  [/mixed|notice|key questions|counter-tactic/i, null],
+  [/mixed|notice|key questions/i, null],
+  [/counter/i, 'defensiveMove'],
   [/skewer/i, 'skewer'],
   [/x-?ray/i, 'xRayAttack'],
   [/\bpin/i, 'pin'],
   [/fork|double attack/i, 'fork'],
-  [/annihilat|destroy/i, 'capturingDefender'],
-  [/deflect/i, 'deflection'],
+  [/annihilat/i, 'capturingDefender'],
+  [/destroy/i, 'exposedKing'],
+  [/deflect|distract|overload/i, 'deflection'],
   [/double check/i, 'doubleCheck'],
+  [/discovered check/i, 'discoveredCheck'],
   [/discovered/i, 'discoveredAttack'],
   [/decoy|attraction/i, 'attraction'],
-  [/intermediate|zwischen|intermezzo/i, 'intermezzo'],
+  [/intermediate|zwischen|intermezzo|in-between/i, 'intermezzo'],
   [/interfer/i, 'interference'],
   [/clearance/i, 'clearance'],
   [/promotion/i, 'advancedPawn'],
   [/sacrific|bomb/i, 'sacrifice'],
+  [/hanging|loose/i, 'hangingPiece'],
+  [/trapped/i, 'trappedPiece'],
+  [/quiet/i, 'quietMove'],
 ];
+
+/** The module a motif of its own (no Lichess theme) joins. */
+export function moduleForChapter(title: string): string {
+  if (/block|defend|remov|interfer/i.test(title)) return 'defenders';
+  if (/windmill|\bmate\b|\bking\b|\bcheck|attack/i.test(title)) return 'king';
+  if (/pin|fork|skewer|loose|hanging/i.test(title)) return 'foundations';
+  return 'subtle';
+}
 
 export function guessTarget(kind: CourseKind, chapter: CourseChapter, items: CourseItem[]): ChapterTarget {
   const mine = items.filter((i) => i.chapter === chapter.index);
@@ -158,7 +266,7 @@ export function guessTarget(kind: CourseKind, chapter: CourseChapter, items: Cou
     return theme ? { to: 'mate', theme } : { to: 'mate-new' };
   }
   const hit = TACTIC_THEMES.find(([re]) => re.test(chapter.title));
-  if (hit) return hit[1] ? { to: 'tactic', theme: hit[1] } : { to: 'tactic-new' };
+  if (hit) return hit[1] ? { to: 'tactic', theme: hit[1] } : { to: 'tactic-test' };
   return { to: 'tactic-new' };
 }
 
@@ -280,6 +388,32 @@ export function puzzleFrom(course: Course, item: CourseItem, theme: string): Puz
 }
 
 let matePool: Record<string, Puzzle[]> = {};
+let tacticPool: Record<string, { learn: TPuzzle[]; test: TPuzzle[] }> = {};
+let tacticLessons: Record<string, CourseLesson[]> = {};
+let tacticTests: CourseTacticTest[] = [];
+let tpuzzles = new Map<string, TPuzzle>();
+setLocalPuzzleSource((id) => tpuzzles.get(id));
+
+export interface CourseTacticTest {
+  id: string;
+  title: string;
+  source: string;
+  ids: string[];
+}
+
+/** Your course's positions for a tactics motif: the examples (Learn) and the chapter's test positions (Mix). */
+export const courseTactics = (theme: string) => tacticPool[theme] ?? { learn: [], test: [] };
+export const courseTacticIds = (theme: string) => {
+  const p = tacticPool[theme];
+  return p ? [...p.learn, ...p.test].map((x) => x.id) : [];
+};
+export const courseTacticLessons = (theme: string) => tacticLessons[theme] ?? [];
+/** Mixed tests from your courses (the motif is not named). */
+export const courseTacticTests = () => tacticTests;
+
+function tpuzzleFrom(course: Course, item: CourseItem, source: string): TPuzzle {
+  return { id: itemKey(course, item), rating: 0, themes: [], solution: item.moves, sans: [], fen: item.fen, course: { source, title: item.title, notes: item.notes, sans: item.sans } };
+}
 
 /** Your own positions for a puzzle test (mating patterns), in course order. */
 export const coursePuzzlesFor = (theme: string) => matePool[theme] ?? [];
@@ -292,6 +426,11 @@ function slugTheme(course: Course, ch: CourseChapter) {
 export function applyCourses() {
   const extra: CurriculumExtra = { drills: {}, lessons: {}, stages: [], groups: [] };
   const pool: Record<string, Puzzle[]> = {};
+  const tactics: Record<string, { learn: TPuzzle[]; test: TPuzzle[] }> = {};
+  const tLessons: Record<string, CourseLesson[]> = {};
+  const extraMotifs: Record<string, Motif[]> = {};
+  const tests: CourseTacticTest[] = [];
+  const byId = new Map<string, TPuzzle>();
   for (const course of cache) {
     const testSections: Stage['sections'] = [];
     const newTests: PuzzleTest[] = [];
@@ -317,6 +456,30 @@ export function applyCourses() {
             drills,
             learn: [],
           });
+      } else if (t.to === 'tactic' || t.to === 'tactic-new' || t.to === 'tactic-test') {
+        const source = `${course.name} · ${ch.title}`;
+        const ps = items.filter((i) => i.kind === 'puzzle').map((i) => tpuzzleFrom(course, i, source));
+        ps.forEach((p) => byId.set(p.id, p));
+        if (t.to === 'tactic-test') {
+          if (ps.length) tests.push({ id: `${course.id}:ch${ch.index}`, title: titleCase(ch.title), source: course.name, ids: ps.map((p) => p.id) });
+          continue;
+        }
+        const theme = t.to === 'tactic' ? t.theme : slugTheme(course, ch);
+        if (t.to === 'tactic-new') {
+          const mod = moduleForChapter(ch.title);
+          // The author's introduction, never a note after a move (that would give the solution away).
+          const lead = items.flatMap((i) => i.notes).find((n) => !/^\d+\.+\s/.test(n)) ?? '';
+          (extraMotifs[mod] ??= []).push({ theme, name: titleCase(ch.title), lookFor: lead.length > 160 ? `${lead.slice(0, 157)}…` : lead || `From ${course.name}.`, course: true });
+        }
+        const pool2 = (tactics[theme] ??= { learn: [], test: [] });
+        for (const item of items) {
+          if (item.kind === 'lesson') (tLessons[theme] ??= []).push({ id: itemKey(course, item), title: item.title, fen: item.fen, notes: item.notes, source });
+          else {
+            const p = byId.get(itemKey(course, item))!;
+            p.themes = [theme];
+            (item.test ? pool2.test : pool2.learn).push(p);
+          }
+        }
       } else if (t.to === 'mate' || t.to === 'mate-new') {
         const theme = t.to === 'mate' ? t.theme : slugTheme(course, ch);
         const puzzles = items.filter((i) => i.kind === 'puzzle').map((i) => puzzleFrom(course, i, theme));
@@ -338,6 +501,11 @@ export function applyCourses() {
       extra.groups.push({ id: `${course.id}-patterns`, title: `Patterns · ${course.name}`, lead: 'Patterns from your course without a Lichess theme: a test of the course’s own positions.', tests: newTests });
   }
   matePool = pool;
+  tacticPool = tactics;
+  tacticLessons = tLessons;
+  tacticTests = tests;
+  tpuzzles = byId;
+  setTacticsExtra(extraMotifs);
   setCurriculumExtra(extra);
   listeners.forEach((f) => f());
 }

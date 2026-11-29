@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.4.0',
+    date: '2026-11-29',
+    items: [
+      'Tactics from your own courses: each chapter joins its motif. Learn starts with the course’s examples, Mix with its test positions, and all of them are in the woodpecker cycles. The author’s line and text follow each position.',
+      'Chapters Lichess has no theme for (windmill, blocking…) become motifs of their own in the fitting module; mixed chapters become tests where the motif is not named.',
+      'New motif in “Attacking the king”: discovered check.',
+      'With Google Drive connected, your courses are kept in your Drive too, so your other devices get them.',
+    ],
+  },
+  {
     version: '1.3.0',
     date: '2026-11-29',
     items: [
