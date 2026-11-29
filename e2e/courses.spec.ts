@@ -69,3 +69,38 @@ test('your material: tactics chapters become a motif of their own and a mixed te
   await move(page, 'd1', 'd8');
   await expect(page.locator('.feedback.good')).toContainText('Solved');
 });
+
+const FORKS = `[White "1. FORK"]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"]
+
+1. Ra8# *
+
+[White "Example 2"]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1"]
+
+1. Rd8# *
+`;
+
+test('your material: a chapter played in order goes on where you stopped', async ({ page }) => {
+  await start(page);
+  await page.locator('nav.nav button[title="Skills"]').first().click();
+  await page.getByLabel('Start rating').fill('1500');
+  await page.getByRole('button', { name: 'Start with 1500' }).click();
+  await page.getByRole('tab', { name: /Your material/ }).click();
+  await page.getByTestId('course-file').setInputFiles({ name: 'Forks.pgn', mimeType: 'application/x-chess-pgn', buffer: Buffer.from(FORKS) });
+  const card = page.locator('.course-card', { hasText: 'Forks' });
+  await card.locator('select').first().selectOption('tactics');
+  await page.getByRole('tab', { name: /Tactics/ }).click();
+  const mod = page.locator('.eg-section', { hasText: 'Foundations' }).first();
+  if (await mod.getByRole('button', { name: 'All steps' }).isVisible()) await mod.getByRole('button', { name: 'All steps' }).click();
+  await mod.locator('summary', { hasText: 'From your courses' }).click();
+  await mod.locator('details button', { hasText: 'Fork · 2' }).click();
+  await move(page, 'a1', 'a8');
+  await expect(page.locator('.feedback.good')).toContainText('Solved');
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await mod.locator('summary', { hasText: 'From your courses' }).click();
+  await mod.locator('details button', { hasText: 'Fork · 1/2' }).click();
+  await expect(page.getByText(/2 of 2/).first()).toBeAttached();
+});

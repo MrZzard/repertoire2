@@ -15,6 +15,11 @@ export interface ChangelogEntry {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.4.1',
+    date: '2026-11-29',
+    items: ['Playing a chapter of your course in order now goes on where you stopped (the button shows how far you are, e.g. Fork · 15/96); after the last position a new pass starts.'],
+  },
+  {
     version: '1.4.0',
     date: '2026-11-29',
     items: [
