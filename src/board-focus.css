@@ -18,9 +18,10 @@
     top: var(--sticky-top, 0px);
     z-index: 6;
     background: var(--bg);
-    /* Paint the page background beside and above the board, not below it. */
+    /* Paint the page background beside the board only, so text scrolling past at its sides is hidden. Never above it:
+       that would cover the header when the page is scrolled back to the top. */
     box-shadow: 0 0 0 100vmax var(--bg);
-    clip-path: inset(-100vmax -100vmax 0 -100vmax);
+    clip-path: inset(0 -100vmax 0 -100vmax);
     padding-top: 6px;
     padding-bottom: 6px;
   }

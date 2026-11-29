@@ -202,10 +202,19 @@ function useBoardFit(ref: React.RefObject<HTMLDivElement | null>) {
       return Math.max(0, bar.getBoundingClientRect().bottom);
     };
     const view = () => window.innerHeight - bottomBar();
+    // Where the board sits in the page. While it sticks to the top its own position says nothing, so the last one
+    // measured while it was in its place is kept.
+    let naturalTop: number | null = null;
+    const boardTop = () => {
+      const holder = el.closest<HTMLElement>('.train > .board-area, .train > .board-col, .build > div:first-child, .review > .review-board');
+      const stuck = !!holder && getComputedStyle(holder).position === 'sticky' && holder.getBoundingClientRect().top <= topBar() + 1 && window.scrollY > 0;
+      if (!stuck || naturalTop === null) naturalTop = el.getBoundingClientRect().top + window.scrollY;
+      return naturalTop;
+    };
     const apply = () => {
       const tb = topBar();
       root.style.setProperty('--sticky-top', `${Math.round(tb)}px`);
-      const top = el.getBoundingClientRect().top + window.scrollY;
+      const top = boardTop();
       const room = view() - top - 12;
       const full = view() - tb - 16;
       const h = Math.max(220, Math.min(full, Math.max(room, Math.round(full * 0.75))));
@@ -240,7 +249,15 @@ function useBoardFit(ref: React.RefObject<HTMLDivElement | null>) {
     ensure();
     const t0 = setTimeout(ensure, 0);
     const t = setTimeout(ensure, 60);
+    // Phones resize the window while scrolling (the address bar shows and hides). Only a real change — another width, or
+    // a big change of height such as turning the device or the keyboard — sizes the board again; otherwise it would
+    // grow and shrink under your finger.
+    let lastW = window.innerWidth;
+    let lastH = window.innerHeight;
     const onResize = () => {
+      if (window.innerWidth === lastW && Math.abs(window.innerHeight - lastH) < 150) return;
+      lastW = window.innerWidth;
+      lastH = window.innerHeight;
       apply();
       pad();
     };
