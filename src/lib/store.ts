@@ -67,7 +67,7 @@ export interface CheckTour {
 }
 
 export type View = 'home' | 'build' | 'tree' | 'train' | 'play' | 'skills' | 'audit' | 'games' | 'settings' | 'about';
-export type SkillsTab = 'tactics' | 'calculation' | 'endgames';
+export type SkillsTab = 'tactics' | 'calculation' | 'endgames' | 'courses';
 
 export interface Toast {
   id: number;

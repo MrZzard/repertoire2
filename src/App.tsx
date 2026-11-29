@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { loadCourses } from './lib/courses/courses';
 import { AboutView } from './components/AboutView';
 import { AuditView } from './components/AuditView';
 import { Footer } from './components/Footer';
@@ -54,6 +55,11 @@ export function App() {
     },
     [],
   );
+
+  // Your own imported courses (kept on this device) join the training track.
+  useEffect(() => {
+    void loadCourses();
+  }, []);
 
   // Another screen starts at its top, not where the previous one was scrolled to.
   useEffect(() => {

@@ -3,7 +3,9 @@ import { Icon } from './Icon';
 import { DrillSession, Stars } from './EndgameDrill';
 import { PuzzleSession } from './EndgamePuzzles';
 import { activeProfile, useApp } from '../lib/store';
-import { LEVEL_LABEL, PUZZLE_GROUPS, STAGES, type Drill, type PuzzleTest, type Section } from '../lib/endgames/curriculum';
+import { LEVEL_LABEL, lessonsFor, puzzleGroups, stages, type Drill, type PuzzleTest, type Section } from '../lib/endgames/curriculum';
+import { useCoursesVersion } from '../lib/courses/courses';
+import { CourseNotes } from './CourseNotes';
 import {
   BOX_DAYS,
   drillStatus,
@@ -44,6 +46,9 @@ export function useEndgameProgress(): EndgameProgress {
 
 export function EndgamesView() {
   const progress = useEndgameProgress();
+  const courses = useCoursesVersion();
+  const STAGES = stages();
+  const PUZZLE_GROUPS = puzzleGroups();
   const [mode, setMode] = useState<Mode>({ kind: 'overview' });
   const [difficulty, setDifficulty] = useState<PuzzleDifficulty>(savedDifficulty);
   const [open, setOpen] = useState<string | null>(null);
@@ -54,11 +59,11 @@ export function EndgamesView() {
   }, [mode]);
 
   // Recomputed when the progress changes (the overview is shown again after every session).
-  const sum = useMemo(() => summary(progress), [progress]);
-  const due = useMemo(() => dueDrills(progress), [progress]);
-  const next = useMemo(() => nextSection(progress), [progress]);
-  const weak = useMemo(() => weakSpots(progress), [progress]);
-  const weakT = useMemo(() => weakTests(progress), [progress]);
+  const sum = useMemo(() => summary(progress), [progress, courses]);
+  const due = useMemo(() => dueDrills(progress), [progress, courses]);
+  const next = useMemo(() => nextSection(progress), [progress, courses]);
+  const weak = useMemo(() => weakSpots(progress), [progress, courses]);
+  const weakT = useMemo(() => weakTests(progress), [progress, courses]);
 
   const back = () => setMode({ kind: 'overview' });
 
@@ -283,6 +288,10 @@ function SectionCard({
 }) {
   const mastery = sectionMastery(section, progress);
   const done = mastery >= 1;
+  const own = section.drills.filter((d) => !d.course);
+  const course = section.drills.filter((d) => d.course);
+  const courseDone = course.filter((d) => drillStatus(progress.drills[d.id]) === 'mastered').length;
+  const lessons = lessonsFor(section.id);
   return (
     <div className={`card card-pad stack eg-section ${done ? 'done' : ''}`}>
       <div className="row" style={{ alignItems: 'flex-start' }}>
@@ -298,16 +307,30 @@ function SectionCard({
         <div style={{ width: `${mastery * 100}%` }} />
       </div>
       <div className="eg-drills">
-        {section.drills.map((d) => (
+        {own.map((d) => (
           <DrillRow key={d.id} drill={d} progress={progress} onPlay={() => onPractise([d])} />
         ))}
       </div>
+      {course.length > 0 && (
+        <details className="eg-course-drills" open={!own.length}>
+          <summary className="small">
+            <b>From your courses</b> · {course.length} position{course.length > 1 ? 's' : ''}
+            {courseDone ? ` · ${courseDone} mastered` : ''}
+          </summary>
+          <div className="eg-drills">
+            {course.map((d) => (
+              <DrillRow key={d.id} drill={d} progress={progress} onPlay={() => onPractise([d])} />
+            ))}
+          </div>
+        </details>
+      )}
       <div className="row wrap" style={{ gap: 8 }}>
         <button className={`btn sm ${done ? '' : 'primary'}`} onClick={() => onPractise(sectionQueue(section, progress))}>
           <Icon name="play" size={13} /> {done ? 'Practise again' : 'Practise'}
         </button>
         <button className="btn sm ghost" onClick={onToggle} aria-expanded={open}>
           <Icon name="hint" size={13} /> {open ? 'Hide the method' : 'The method'}
+          {lessons.length ? ` (+${lessons.length})` : ''}
         </button>
         {section.puzzles?.[0] && (
           <button className="btn sm ghost" onClick={() => onPuzzles(section.puzzles![0])} title="Ten Lichess puzzles of this theme">
@@ -322,6 +345,9 @@ function SectionCard({
             <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer">
               <Icon name="external" size={12} /> {l.label}
             </a>
+          ))}
+          {lessons.map((l) => (
+            <CourseNotes key={l.id} title={l.title} source={l.source} fen={l.fen} sans={[]} notes={l.notes} open={false} />
           ))}
         </div>
       )}

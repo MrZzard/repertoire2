@@ -169,3 +169,57 @@
   .eg-strip-prompt.bad { color: var(--gap); }
   .eg-wide-only { display: none !important; }
 }
+
+/* ---- Your own material (imported courses) ---- */
+.course-notes {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+.course-notes > summary {
+  cursor: pointer;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.course-line {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.course-map {
+  display: grid;
+  gap: 6px;
+}
+.course-map-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 300px);
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+.course-map-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.course-map-row select {
+  width: 100%;
+}
+@media (max-width: 600px) {
+  .course-map-row {
+    grid-template-columns: 1fr;
+  }
+}
+.eg-course-drills > summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+.eg-course-drills .eg-drills {
+  max-height: 340px;
+  overflow: auto;
+}

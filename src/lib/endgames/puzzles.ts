@@ -11,6 +11,9 @@ export interface Puzzle {
   /** UCI moves: yours, the reply, yours, … */
   solution: string[];
   themes: string[];
+  /** From an imported course: where it comes from, the book line and the author's text (shown after solving), and
+   *  other moves that also solve, by half-move. */
+  course?: { source: string; title: string; notes: string[]; sans: string[]; alts: Record<number, string[]> };
 }
 
 export type PuzzleDifficulty = 'easiest' | 'easier' | 'normal' | 'harder' | 'hardest';

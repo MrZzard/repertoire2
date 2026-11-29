@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Board, moveArrow, sideCircle, type Shape } from './Board';
 import { Icon } from './Icon';
 import { fenKey, moveFromBoard, playUci, posFromFen, uciToArrow, type Side } from '../lib/chess';
@@ -9,12 +9,18 @@ import { recordPuzzle, testScore } from '../lib/endgames/progress';
 import { lichessPuzzleUrl, nextPuzzle, type Puzzle, type PuzzleDifficulty } from '../lib/endgames/puzzles';
 import { afterFen } from '../lib/endgames/tablebase';
 import { playMoveSound, playSound } from '../lib/sound';
+import { coursePuzzlesFor } from '../lib/courses/courses';
+import { CourseNotes } from './CourseNotes';
 
 type Phase = 'loading' | 'error' | 'play' | 'opponent' | 'solved' | 'failed';
 
 /** A puzzle test: `count` Lichess puzzles of one theme. A puzzle counts as solved only at the first try, without
  *  hint — as on Lichess. */
-export function PuzzleSession({ test, count, difficulty, onExit }: { test: PuzzleTest; count: number; difficulty: PuzzleDifficulty; onExit: () => void }) {
+export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test: PuzzleTest; count: number; difficulty: PuzzleDifficulty; onExit: () => void }) {
+  // Your own course positions first (shuffled), then Lichess.
+  const pool = useMemo(() => [...coursePuzzlesFor(test.theme)].sort(() => Math.random() - 0.5), [test.theme]);
+  const count = test.courseOnly ? Math.min(asked, pool.length) || pool.length : asked;
+  const taken = useRef(0);
   const updateEndgames = useApp((s) => s.updateEndgames);
   const record = useApp((s) => s.data.profiles.find((p) => p.id === s.data.activeProfileId)?.endgames?.puzzles[test.theme]);
   const [n, setN] = useState(0);
@@ -42,7 +48,10 @@ export function PuzzleSession({ test, count, difficulty, onExit }: { test: Puzzl
     setNote(null);
     setShapes([]);
     try {
-      const p = await nextPuzzle(test.theme, difficulty, undefined, test.filter);
+      const own = pool[taken.current];
+      if (own) taken.current++;
+      const p = own ?? (test.courseOnly ? null : await nextPuzzle(test.theme, difficulty, undefined, test.filter));
+      if (!p) throw new Error('No more positions in this test.');
       if (!st.current.alive) return;
       st.current = { ...st.current, step: 0, failed: false, recorded: false, fen: p.fen };
       setPuzzle(p);
@@ -197,7 +206,7 @@ export function PuzzleSession({ test, count, difficulty, onExit }: { test: Puzzl
             <b>{test.title}</b>
             <span className="muted">{count - n} to go</span>
             <span className="spacer" />
-            {puzzle && <span className="muted">{puzzle.rating}</span>}
+            {puzzle && <span className="muted">{puzzle.course ? 'your course' : puzzle.rating}</span>}
           </div>
           <div className="eg-strip-prompt">
             {phase === 'loading'
@@ -228,12 +237,12 @@ export function PuzzleSession({ test, count, difficulty, onExit }: { test: Puzzl
           <div className="eg-wide-only">
             <div className="small muted">
               Puzzle test · {LEVEL_LABEL[test.level]}
-              {puzzle ? ` · rated ${puzzle.rating}` : ''}
+              {puzzle ? (puzzle.course ? ` · ${puzzle.course.source}` : ` · rated ${puzzle.rating}`) : ''}
             </div>
             <h2 style={{ fontSize: 20, margin: '2px 0 0' }}>{test.title}</h2>
           </div>
           <div className="muted eg-wide-only">{test.about}</div>
-          {phase === 'loading' && <div className="small muted">Fetching a puzzle from Lichess…</div>}
+          {phase === 'loading' && <div className="small muted">Fetching a puzzle…</div>}
           {phase === 'error' && (
             <div className="feedback bad stack" style={{ gap: 8 }}>
               <span>{error}</span>
@@ -250,6 +259,9 @@ export function PuzzleSession({ test, count, difficulty, onExit }: { test: Puzzl
           {note && <div className={`feedback ${st.current.failed ? 'bad' : 'info'}`}>{note}</div>}
           {phase === 'solved' && <div className="feedback good">Solved at the first try.</div>}
           {phase === 'failed' && <div className="feedback bad">Not solved at the first try. It counts as a miss.</div>}
+          {puzzle?.course && (phase === 'solved' || phase === 'failed') && (
+            <CourseNotes title={puzzle.course.title} source={puzzle.course.source} fen={puzzle.fen} sans={puzzle.course.sans} notes={puzzle.course.notes} />
+          )}
           <div className="row wrap train-choices">
             {phase === 'solved' || phase === 'failed' ? (
               <button className="btn primary" onClick={next} autoFocus>
@@ -270,7 +282,7 @@ export function PuzzleSession({ test, count, difficulty, onExit }: { test: Puzzl
               Stop
             </button>
           </div>
-          {puzzle && (
+          {puzzle && !puzzle.course && (
             <div className="small">
               <a href={lichessPuzzleUrl(puzzle.id)} target="_blank" rel="noopener noreferrer">
                 <Icon name="external" size={12} /> This puzzle on Lichess
