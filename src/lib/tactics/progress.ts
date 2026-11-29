@@ -54,7 +54,16 @@ export interface CourseTestScore {
   best: number;
 }
 
+/** Going through a chapter of your course in order: where you are in this pass. */
+export interface CourseRun {
+  done: string[];
+  solved: number;
+  passes: number;
+}
+
 export interface TacticsProgress {
+  /** Your course's chapters played in order, by motif: kept per position, so you go on where you stopped. */
+  courseRuns?: Record<string, CourseRun>;
   /** Tests from your own courses (mixed tactics), by id. */
   courseTests?: Record<string, CourseTestScore>;
   /** Your tactics rating: set at the start, then it moves with every new puzzle (Elo). */
