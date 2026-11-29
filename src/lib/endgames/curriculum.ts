@@ -38,6 +38,9 @@ export interface Drill {
   task: string;
   /** Shown when you ask for a hint, before the move itself. */
   hint: string;
+  /** From an imported course: side and goal are settled by the tablebase (or engine) when you start; the book line and
+   *  the author's text are shown as the explanation. */
+  course?: { source: string; sans: string[]; notes: string[]; pending?: boolean };
 }
 
 export interface LearnLink {
@@ -75,6 +78,8 @@ export interface PuzzleTest {
   about: string;
   /** Narrows the Lichess theme down to this pattern (see endgames/puzzles.ts). */
   filter?: import('./puzzles').PuzzleFilter;
+  /** Only puzzles from your own courses (no Lichess theme behind it). */
+  courseOnly?: boolean;
 }
 
 export interface PuzzleGroup {
@@ -953,19 +958,73 @@ export const ALL_SECTIONS: Section[] = STAGES.flatMap((s) => s.sections);
 export const ALL_DRILLS: Drill[] = ALL_SECTIONS.flatMap((s) => s.drills);
 export const ALL_TESTS: PuzzleTest[] = PUZZLE_GROUPS.flatMap((g) => g.tests);
 
-const drillIndex = new Map(ALL_DRILLS.map((d) => [d.id, d]));
-const sectionOfDrill = new Map(ALL_SECTIONS.flatMap((s) => s.drills.map((d) => [d.id, s] as const)));
+// ---- Your own material (imported courses), merged into the same track ----
+
+/** Added by imported courses: drills per section, extra stages (course tests) and extra puzzle tests. */
+export interface CurriculumExtra {
+  drills: Record<string, Drill[]>;
+  lessons: Record<string, CourseLesson[]>;
+  stages: Stage[];
+  groups: PuzzleGroup[];
+}
+
+/** A text-only page of a course, shown with its section. */
+export interface CourseLesson {
+  id: string;
+  title: string;
+  fen: string;
+  notes: string[];
+  source: string;
+}
+
+let merged = build({ drills: {}, lessons: {}, stages: [], groups: [] });
+
+function build(extra: CurriculumExtra) {
+  const stages: Stage[] = [
+    ...STAGES.map((st) => ({
+      ...st,
+      sections: st.sections.map((sec) => (extra.drills[sec.id]?.length ? { ...sec, drills: [...sec.drills, ...extra.drills[sec.id]] } : sec)),
+    })),
+    ...extra.stages,
+  ];
+  const sections = stages.flatMap((s) => s.sections);
+  const drills = sections.flatMap((s) => s.drills);
+  const groups = [...PUZZLE_GROUPS, ...extra.groups];
+  const tests = groups.flatMap((g) => g.tests);
+  return {
+    extra,
+    stages,
+    sections,
+    drills,
+    groups,
+    tests,
+    drillIndex: new Map(drills.map((d) => [d.id, d])),
+    sectionOfDrill: new Map(sections.flatMap((s) => s.drills.map((d) => [d.id, s] as const))),
+  };
+}
+
+export function setCurriculumExtra(extra: CurriculumExtra) {
+  merged = build(extra);
+}
+
+/** The whole track: the built-in path plus your imported material. */
+export const stages = () => merged.stages;
+export const allSections = () => merged.sections;
+export const allDrills = () => merged.drills;
+export const puzzleGroups = () => merged.groups;
+export const allTests = () => merged.tests;
+export const lessonsFor = (sectionId: string) => merged.extra.lessons[sectionId] ?? [];
 
 export function drillById(id: string): Drill | undefined {
-  return drillIndex.get(id);
+  return merged.drillIndex.get(id);
 }
 
 export function sectionOf(drillId: string): Section | undefined {
-  return sectionOfDrill.get(drillId);
+  return merged.sectionOfDrill.get(drillId);
 }
 
 export function testByTheme(theme: string): PuzzleTest | undefined {
-  return ALL_TESTS.find((t) => t.theme === theme);
+  return merged.tests.find((t) => t.theme === theme);
 }
 
 export const LEVEL_LABEL: Record<Level, string> = { 1: 'L1 · automatic', 2: 'L2 · required', 3: 'L3 · 1500–1800' };

@@ -9,6 +9,8 @@ import { formatMs, PASS_STARS, recordAttempt, starsFor, type Attempt } from '../
 import { randomMatePosition } from '../lib/endgames/random';
 import { afterFen, assess, computerMove, flip, toOutcome, type Assessment, type Outcome } from '../lib/endgames/tablebase';
 import { playMoveSound, playSound } from '../lib/sound';
+import { saveResolution } from '../lib/courses/courses';
+import { CourseNotes } from './CourseNotes';
 
 type Phase = 'loading' | 'verdict' | 'play' | 'checking' | 'thinking' | 'mistake' | 'done';
 
@@ -75,16 +77,49 @@ export function DrillSession({ drills, title, onExit }: { drills: Drill[]; title
   }
 
   return (
-    <DrillPlayer
-      key={`${index}-${item.drill.id}`}
-      drill={item.drill}
-      position={`${index + 1} / ${queue.length}`}
-      retry={item.retry}
-      onFinished={finish}
-      onNext={() => setIndex((i) => i + 1)}
-      onExit={onExit}
-    />
+    <CourseGate key={`${index}-${item.drill.id}`} drill={item.drill}>
+      {(drill) => (
+        <DrillPlayer
+          drill={drill}
+          position={`${index + 1} / ${queue.length}`}
+          retry={item.retry}
+          onFinished={finish}
+          onNext={() => setIndex((i) => i + 1)}
+          onExit={onExit}
+        />
+      )}
+    </CourseGate>
   );
+}
+
+/** A position from your own course gets its side and goal from the tablebase (or the engine) the first time: you play
+ *  the side that wins, or the side to move when it is a draw. */
+function CourseGate({ drill, children }: { drill: Drill; children: (d: Drill) => React.ReactNode }) {
+  const [ready, setReady] = useState<Drill | null>(drill.course?.pending ? null : drill);
+  useEffect(() => {
+    if (ready) return;
+    let alive = true;
+    void (async () => {
+      const fen = drill.fen!;
+      const toMove = turnOf(fen);
+      const a = await assess(fen, { engineMs: 1500 }).catch(() => null);
+      const outcome = a?.outcome ?? 'win';
+      const side: Side = outcome === 'loss' ? (toMove === 'white' ? 'black' : 'white') : toMove;
+      const goal = outcome === 'draw' ? 'draw' : 'win';
+      void saveResolution(drill.id, side, goal);
+      if (alive) setReady({ ...drill, side, goal, hold: goal === 'draw' ? 10 : undefined, course: { ...drill.course!, pending: false } });
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [drill, ready]);
+  if (!ready)
+    return (
+      <div style={{ maxWidth: 620, margin: '24px auto' }} className="card card-pad">
+        <span className="muted">Asking the tablebase who wins…</span>
+      </div>
+    );
+  return <>{children(ready)}</>;
 }
 
 export function Stars({ n, of = 3 }: { n: number; of?: number }) {
@@ -518,6 +553,7 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
                 {result.attempt.wrongVerdict ? ' · wrong call' : ''}
               </div>
               <div className="small">{starExplanation(result.stars)}</div>
+              {drill.course && <CourseNotes title={drill.title} source={drill.course.source} fen={drill.fen!} sans={drill.course.sans} notes={drill.course.notes} />}
             </div>
           )}
 

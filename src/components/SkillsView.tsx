@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { CalculationTab } from './CalculationTab';
 import { EndgamesView, useEndgameProgress } from './EndgamesView';
 import { Icon } from './Icon';
+import { CoursesPanel } from './CoursesPanel';
+import { useCoursesVersion } from '../lib/courses/courses';
 import { SetRunner, type RunSpec } from './SetRunner';
 import { TacticsTab, useTactics } from './TacticsTab';
 import { useApp, type SkillsTab } from '../lib/store';
@@ -12,6 +14,7 @@ const TABS: { id: SkillsTab; label: string; icon: string }[] = [
   { id: 'tactics', label: 'Tactics', icon: 'target' },
   { id: 'calculation', label: 'Calculation', icon: 'eye' },
   { id: 'endgames', label: 'Endgames', icon: 'endgame' },
+  { id: 'courses', label: 'Your material', icon: 'upload' },
 ];
 
 /** Tactics, calculation and endgames: the skills next to the opening repertoire. */
@@ -21,6 +24,7 @@ export function SkillsView() {
   const tactics = useTactics();
   const endgames = useEndgameProgress();
   const [run, setRun] = useState<RunSpec | null>(null);
+  useCoursesVersion();
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -47,7 +51,9 @@ export function SkillsView() {
           );
         })}
       </div>
-      {tab === 'endgames' ? (
+      {tab === 'courses' ? (
+        <CoursesPanel />
+      ) : tab === 'endgames' ? (
         <EndgamesView />
       ) : !tactics ? (
         <StartRating />

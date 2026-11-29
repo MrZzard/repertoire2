@@ -9,7 +9,7 @@
 // While learning, every pass counts, also several on one day. Once mastered, practising before it is due is fine
 // but only a due review moves it further.
 
-import { ALL_DRILLS, ALL_SECTIONS, ALL_TESTS, PUZZLE_PASS, STAGES, type Drill, type PuzzleTest, type Section } from './curriculum';
+import { allDrills, allSections, allTests, PUZZLE_PASS, stages, type Drill, type PuzzleTest, type Section } from './curriculum';
 
 export interface DrillRecord {
   box: number;
@@ -162,7 +162,7 @@ export function summary(p: EndgameProgress, now = Date.now()): Summary {
   let fresh = 0;
   let due = 0;
   let mastery = 0;
-  for (const d of ALL_DRILLS) {
+  for (const d of allDrills()) {
     const r = p.drills[d.id];
     const st = drillStatus(r, now);
     if (st === 'new') fresh++;
@@ -171,13 +171,13 @@ export function summary(p: EndgameProgress, now = Date.now()): Summary {
     else if (r && r.attempts > 0) learning++;
     mastery += drillMastery(r);
   }
-  const testsPassed = ALL_TESTS.filter((t) => testScore(t, p.puzzles[t.theme]).passed).length;
-  return { total: ALL_DRILLS.length, mastered, learning, fresh, due, mastery: mastery / ALL_DRILLS.length, testsPassed, tests: ALL_TESTS.length };
+  const testsPassed = allTests().filter((t) => testScore(t, p.puzzles[t.theme]).passed).length;
+  return { total: allDrills().length, mastered, learning, fresh, due, mastery: mastery / allDrills().length, testsPassed, tests: allTests().length };
 }
 
 /** Drills to review now, the longest overdue first. */
 export function dueDrills(p: EndgameProgress, now = Date.now()): Drill[] {
-  return ALL_DRILLS.filter((d) => drillStatus(p.drills[d.id], now) === 'due').sort(
+  return allDrills().filter((d) => drillStatus(p.drills[d.id], now) === 'due').sort(
     (a, b) => (p.drills[a.id]?.due ?? 0) - (p.drills[b.id]?.due ?? 0),
   );
 }
@@ -185,7 +185,7 @@ export function dueDrills(p: EndgameProgress, now = Date.now()): Drill[] {
 /** The next section on the path: the first one (in order, easiest level first) that is not mastered. */
 export function nextSection(p: EndgameProgress): Section | null {
   for (const level of [1, 2, 3] as const) {
-    for (const stage of STAGES) {
+    for (const stage of stages()) {
       for (const s of stage.sections) {
         if (s.level === level && sectionMastery(s, p) < 1) return s;
       }
@@ -194,10 +194,15 @@ export function nextSection(p: EndgameProgress): Section | null {
   return null;
 }
 
-/** A session for a section: what is not mastered yet first, in the section's order. */
-export function sectionQueue(section: Section, p: EndgameProgress): Drill[] {
+/** Drills in one session at most (a section with many positions from your course is done over several sessions). */
+export const SESSION_MAX = 10;
+
+/** A session for a section: what is not mastered yet first, in the section's order; due ones before new ones. */
+export function sectionQueue(section: Section, p: EndgameProgress, now = Date.now()): Drill[] {
   const open = section.drills.filter((d) => (p.drills[d.id]?.box ?? 0) < MASTERED_BOX);
-  return open.length ? open : section.drills;
+  const rank = (d: Drill) => (drillStatus(p.drills[d.id], now) === 'due' ? 0 : p.drills[d.id] ? 1 : 2);
+  const list = open.length ? [...open].sort((a, b) => rank(a) - rank(b) || section.drills.indexOf(a) - section.drills.indexOf(b)) : section.drills;
+  return list.slice(0, SESSION_MAX);
 }
 
 export interface WeakSpot {
@@ -210,7 +215,7 @@ export interface WeakSpot {
 /** Drills that went wrong lately, the most misses first. */
 export function weakSpots(p: EndgameProgress, limit = 6): WeakSpot[] {
   const out: WeakSpot[] = [];
-  for (const section of ALL_SECTIONS) {
+  for (const section of allSections()) {
     for (const drill of section.drills) {
       const r = p.drills[drill.id];
       if (!r) continue;
@@ -223,7 +228,7 @@ export function weakSpots(p: EndgameProgress, limit = 6): WeakSpot[] {
 
 /** Puzzle tests that are started but not passed, the weakest first. */
 export function weakTests(p: EndgameProgress): { test: PuzzleTest; score: TestScore }[] {
-  return ALL_TESTS.map((test) => ({ test, score: testScore(test, p.puzzles[test.theme]) }))
+  return allTests().map((test) => ({ test, score: testScore(test, p.puzzles[test.theme]) }))
     .filter(({ score }) => score.played > 0 && !score.passed)
     .sort((a, b) => a.score.solved / a.score.played - b.score.solved / b.score.played);
 }

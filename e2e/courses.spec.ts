@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test';
+import { move, start } from './helpers';
+
+// A tiny hand-written course (no material from real courses): one Lichess pattern and one of its own.
+const PGN = `[White "1. BACK RANK MATE"]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"]
+
+{The king is shut in by its own pawns.} 1. Ra8# *
+
+[White "2. MY OWN MATE"]
+[SetUp "1"]
+[FEN "6k1/5ppp/8/8/8/8/8/3R2K1 w - - 0 1"]
+
+1. Rd8# {Same idea on d8.} *
+`;
+
+test('your material: import a course, its own pattern test, the author’s text afterwards', async ({ page }) => {
+  await start(page);
+  await page.locator('nav.nav button[title="Skills"]').first().click();
+  await page.getByRole('tab', { name: /Your material/ }).click();
+  await page.getByTestId('course-file').setInputFiles({ name: 'My_Mates.pgn', mimeType: 'application/x-chess-pgn', buffer: Buffer.from(PGN) });
+  const card = page.locator('.course-card', { hasText: 'My Mates' });
+  await expect(card).toContainText('Mating patterns · 2 positions');
+  await expect(card.getByLabel('Where “BACK RANK MATE” goes')).toHaveValue('mate:backRankMate');
+  await expect(card.getByLabel('Where “MY OWN MATE” goes')).toHaveValue('mate-new');
+
+  await page.getByRole('tab', { name: /Endgames/ }).click();
+  const test1 = page.locator('.eg-test', { hasText: 'My Own Mate' });
+  await test1.getByRole('button', { name: 'Test 1' }).click();
+  await expect(page.locator(':text("White to move: find the best move"):visible').first()).toBeVisible();
+  await move(page, 'd1', 'd8');
+  await expect(page.locator('.feedback.good')).toContainText('Solved');
+  await expect(page.locator('.course-notes')).toContainText('Same idea on d8.');
+});

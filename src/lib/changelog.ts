@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.3.0',
+    date: '2026-11-29',
+    items: [
+      'Skills · Your material: import a course you own as a PGN file. It stays on this device and joins the same training track.',
+      'Endgame positions from a course go into the endgame section that fits their material and are judged by the tablebase; the course’s tests become a test stage. After a position you see the book line and the author’s text.',
+      'Mates from a course go into the pattern tests, your positions before the Lichess ones; patterns without a Lichess theme get a test of their own.',
+      'You see where every chapter goes and can change it, or leave a chapter out.',
+    ],
+  },
+  {
     version: '1.2.0',
     date: '2026-11-27',
     items: [
