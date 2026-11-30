@@ -84,13 +84,13 @@ export function CoursesPanel() {
       </section>
 
       {list.map((c) => (
-        <CourseCard key={c.id} course={c} open={openId === c.id} onToggle={() => setOpenId(openId === c.id ? null : c.id)} />
+        <CourseCard key={c.id} course={c} open={openId === c.id} onToggle={() => setOpenId(openId === c.id ? null : c.id)} onReimport={() => input.current?.click()} />
       ))}
     </div>
   );
 }
 
-function CourseCard({ course, open, onToggle }: { course: Course; open: boolean; onToggle: () => void }) {
+function CourseCard({ course, open, onToggle, onReimport }: { course: Course; open: boolean; onToggle: () => void; onReimport: () => void }) {
   const [confirm, setConfirm] = useState(false);
   const puzzles = course.items.filter((i) => i.kind === 'puzzle').length;
   const lessons = course.items.length - puzzles;
@@ -130,9 +130,14 @@ function CourseCard({ course, open, onToggle }: { course: Course; open: boolean;
         )}
       </div>
       {needsReimport(course) && (
-        <div className="feedback info small">
-          This course is read better now (puzzles that start with the opponent’s mistake, long lines). Import the same file again: your
-          chapters and scores stay.
+        <div className="feedback bad small row wrap" style={{ gap: 10, alignItems: 'center' }}>
+          <span style={{ flex: 1, minWidth: 200 }}>
+            Imported with an older version: some puzzles start with the opponent’s mistake. Import the same file again on this device (or
+            let Google Drive bring the new copy); your chapters and scores stay.
+          </span>
+          <button className="btn sm primary" onClick={onReimport}>
+            <Icon name="upload" size={13} /> Import again
+          </button>
         </div>
       )}
       {open && <Mapping course={course} onKind={setKind} onTarget={setTarget} />}

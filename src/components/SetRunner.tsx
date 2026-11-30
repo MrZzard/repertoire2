@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Icon } from './Icon';
 import { PuzzleRun, type RunOptions, type RunResult } from './PuzzleRun';
 import type { TPuzzle } from '../lib/tactics/lichess';
+import { useApp } from '../lib/store';
 
 export interface RunSpec extends RunOptions {
   title: string;
@@ -20,25 +21,21 @@ interface Saved {
   ids: string[];
   results: RunResult[];
 }
-const storeKey = (k: string) => `repertoire2-run:${k}`;
+/** Kept in the player's tactics progress (synced), so a set stopped on one device goes on on another. */
 function readSaved(k: string): Saved | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(storeKey(k)) ?? 'null') as Saved | null;
-    return v && Array.isArray(v.ids) && Array.isArray(v.results) ? v : null;
-  } catch {
-    return null;
-  }
+  const { data } = useApp.getState();
+  const v = data.profiles.find((p) => p.id === data.activeProfileId)?.tactics?.partial?.[k];
+  return v && Array.isArray(v.ids) && Array.isArray(v.results) ? (v as Saved) : null;
 }
 function writeSaved(k: string, v: Saved | null) {
-  try {
-    if (v) localStorage.setItem(storeKey(k), JSON.stringify(v));
-    else localStorage.removeItem(storeKey(k));
-  } catch {
-    /* ignore */
-  }
+  useApp.getState().updateTactics((p) => {
+    const partial = { ...p!.partial };
+    if (v) partial[k] = v;
+    else delete partial[k];
+    return { ...p!, partial };
+  });
 }
 
-/** Fetches a set, runs it, and shows a summary. */
 export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void }) {
   const [puzzles, setPuzzles] = useState<TPuzzle[] | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -69,7 +69,15 @@ export function loadCourses(): Promise<Course[]> {
     cache = out.sort((a, b) => a.importedAt - b.importedAt);
     // Read again with the current reader when the file is kept (your mapping stays).
     for (const c of cache) {
-      if ((c.parser ?? 1) >= PARSER_VERSION || !c.pgn) continue;
+      if ((c.parser ?? 1) >= PARSER_VERSION) continue;
+      if (!c.pgn) {
+        // Without the file the old reading stays, except this: a game from the first move is a page to read.
+        const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w';
+        cache = cache.map((x) =>
+          x.id === c.id ? { ...x, items: x.items.map((i) => (i.kind === 'puzzle' && i.fen.startsWith(START) ? { ...i, kind: 'lesson' as const, moves: [] } : i)) } : x,
+        );
+        continue;
+      }
       const again = reread(c, c.pgn);
       cache = cache.map((x) => (x.id === c.id ? again : x));
       if (idb) await idbSet(c.id, again, idb).catch(() => undefined);
