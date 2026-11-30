@@ -4,7 +4,7 @@ import type { RunSpec } from './SetRunner';
 import type { RunResult } from './PuzzleRun';
 import { activeProfile, useApp } from '../lib/store';
 import { allMotifs, COMBINATION_THEMES, modules, PHASE_INFO, PHASES, type Module, type Motif } from '../lib/tactics/curriculum';
-import { courseTacticIds, courseTacticLessons, courseTactics, courseTacticTests, useCoursesVersion } from '../lib/courses/courses';
+import { courses, courseTacticIds, courseTacticLessons, courseTactics, courseTacticTests, needsReimport, useCoursesVersion } from '../lib/courses/courses';
 import { CourseNotes } from './CourseNotes';
 import { loadPuzzles, pickPuzzles, type TPuzzle } from '../lib/tactics/lichess';
 import {
@@ -70,6 +70,7 @@ function ownFresh(theme: string, used: Set<string>, part: 'learn' | 'test' | 'al
 
 export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onRun: (spec: RunSpec) => void }) {
   const update = useApp((s) => s.updateTactics);
+  const setTab = useApp((s) => s.setSkillsTab);
   useCoursesVersion();
   const MODULES = modules();
   const courseTests = courseTacticTests();
@@ -316,8 +317,20 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
 
   const ratingDelta = progress.history.length > 1 ? progress.rating - progress.history[Math.max(0, progress.history.length - 11)] : 0;
 
+  const outdated = courses().filter(needsReimport);
   return (
     <div className="stack" style={{ gap: 22 }}>
+      {outdated.length > 0 && (
+        <div className="feedback bad small row wrap" style={{ gap: 10, alignItems: 'center' }}>
+          <span style={{ flex: 1, minWidth: 200 }}>
+            {outdated.map((c) => c.name).join(', ')}: imported with an older version on this device, so some puzzles start with the opponent’s
+            mistake. Import the file again under Your material; chapters and scores stay.
+          </span>
+          <button className="btn sm primary" onClick={() => setTab('courses')}>
+            Your material
+          </button>
+        </div>
+      )}
       <section className="card card-pad stack eg-hero">
         <div className="eg-hero-top">
           <div className="stack" style={{ gap: 6, flex: '1 1 280px' }}>

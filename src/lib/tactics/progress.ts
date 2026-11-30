@@ -62,6 +62,9 @@ export interface CourseRun {
 }
 
 export interface TacticsProgress {
+  /** Sets stopped halfway (Learn, Mix, Combine, course tests): the order and the results so far, by set. Synced with
+   *  the profile, so another device goes on where you stopped. */
+  partial?: Record<string, { ids: string[]; results: { id: string; rating: number; solved: boolean; ms: number; motifOk?: boolean }[] }>;
   /** Your course's chapters played in order, by motif: kept per position, so you go on where you stopped. */
   courseRuns?: Record<string, CourseRun>;
   /** Tests from your own courses (mixed tactics), by id. */

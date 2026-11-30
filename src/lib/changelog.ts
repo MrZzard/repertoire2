@@ -15,6 +15,14 @@ export interface ChangelogEntry {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.5.1',
+    date: '2026-11-30',
+    items: [
+      'A set stopped halfway is kept with your progress (and synced): another device goes on where you stopped.',
+      'Courses imported with an older version are flagged in Tactics and Your material, with a button to import the file again. Until then, games from the first move are no longer asked as puzzles.',
+    ],
+  },
+  {
     version: '1.5.0',
     date: '2026-11-30',
     items: [
