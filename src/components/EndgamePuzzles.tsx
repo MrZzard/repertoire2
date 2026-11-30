@@ -260,7 +260,7 @@ export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test
           {phase === 'solved' && <div className="feedback good">Solved at the first try.</div>}
           {phase === 'failed' && <div className="feedback bad">Not solved at the first try. It counts as a miss.</div>}
           {puzzle?.course && (phase === 'solved' || phase === 'failed') && (
-            <CourseNotes title={puzzle.course.title} source={puzzle.course.source} fen={puzzle.fen} sans={puzzle.course.sans} notes={puzzle.course.notes} />
+            <CourseNotes title={puzzle.course.title} source={puzzle.course.source} fen={puzzle.course.bookFen ?? puzzle.fen} sans={puzzle.course.sans} notes={puzzle.course.notes} />
           )}
           <div className="row wrap train-choices">
             {phase === 'solved' || phase === 'failed' ? (

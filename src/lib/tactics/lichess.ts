@@ -15,7 +15,7 @@ export interface TPuzzle {
   sans: string[];
   /** A puzzle from your own course starts from a position instead of a game (sans is empty). */
   fen?: string;
-  course?: { source: string; title: string; notes: string[]; sans: string[] };
+  course?: { source: string; title: string; notes: string[]; sans: string[]; alts?: Record<number, string[]>; bookFen?: string };
 }
 
 // Puzzles from your own courses ("c:…" ids) come from the courses on this device, never from Lichess.

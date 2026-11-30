@@ -97,10 +97,22 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
       title: `Learn: ${motif.name}`,
       subtitle: mod.title,
       showMotif: motif,
+      resumeKey: `learn:${mod.id}:${motif.theme}`,
       build: async () => {
-        if (existing?.ids.length) return inOrder(existing.ids).then((ps) => ps.sort(() => Math.random() - 0.5));
-        // Your course's examples first (in the author's order), then Lichess.
         const used = allIds(progress);
+        if (existing?.ids.length) {
+          const kept = await inOrder(existing.ids);
+          const gone = existing.ids.length - kept.length;
+          // A position of your course that is no longer there (the course was removed or read again): a fresh one instead.
+          if (gone > 0 && existing.ids.some((id) => id.startsWith('c:'))) {
+            const own = ownFresh(motif.theme, used, motif.course ? 'all' : 'learn').slice(0, gone);
+            const more = motif.course || own.length >= gone ? [] : await pickPuzzles({ theme: motif.theme, rating: progress.rating + PHASES.learn.offset, count: gone - own.length, exclude: used });
+            kept.push(...own, ...more);
+            setModule(mod.id, (st) => ({ ...st, learn: { ...st.learn, [motif.theme]: { ...st.learn[motif.theme]!, ids: kept.map((x) => x.id) } } }));
+          }
+          return kept.sort(() => Math.random() - 0.5);
+        }
+        // Your course's examples first (in the author's order), then Lichess.
         const own = ownFresh(motif.theme, used, motif.course ? 'all' : 'learn').slice(0, motif.course ? 12 : PHASES.learn.size);
         const rest = motif.course || own.length >= PHASES.learn.size ? [] : await pickPuzzles({ theme: motif.theme, rating: progress.rating + PHASES.learn.offset, count: PHASES.learn.size - own.length, exclude: used });
         const ps = [...own, ...rest];
@@ -128,6 +140,7 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
     onRun({
       title: 'Mix',
       subtitle: mod.title,
+      resumeKey: `mix:${mod.id}`,
       askMotif: mod.motifs,
       build: async () => {
         if (existing?.ids.length) return inOrder(existing.ids);
@@ -166,6 +179,7 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
     onRun({
       title: 'Combine',
       subtitle: mod.title,
+      resumeKey: `combine:${mod.id}`,
       build: async () => {
         if (existing?.ids.length) return inOrder(existing.ids);
         const exclude = allIds(progress);
@@ -267,6 +281,7 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
     onRun({
       title: `Test: ${t.title}`,
       subtitle: t.source,
+      resumeKey: `ctest:${t.id}`,
       build: () => inOrder(t.ids),
       onComplete: (results) => {
         const share = results.filter((r) => r.solved).length / results.length;
@@ -602,7 +617,7 @@ function CourseLessons({ mod, onOwn, runs }: { mod: Module; onOwn: (m: Motif) =>
       </div>
       <div className="stack" style={{ gap: 6, marginTop: 6 }}>
         {lessons.map((l) => (
-          <CourseNotes key={l.id} title={l.title} source={l.source} fen={l.fen} sans={[]} notes={l.notes} open={false} />
+          <CourseNotes key={l.id} title={l.title} source={l.source} fen={l.fen} sans={l.sans ?? []} notes={l.notes} open={false} />
         ))}
       </div>
     </details>

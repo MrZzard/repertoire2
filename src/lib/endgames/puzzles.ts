@@ -13,7 +13,7 @@ export interface Puzzle {
   themes: string[];
   /** From an imported course: where it comes from, the book line and the author's text (shown after solving), and
    *  other moves that also solve, by half-move. */
-  course?: { source: string; title: string; notes: string[]; sans: string[]; alts: Record<number, string[]> };
+  course?: { source: string; title: string; notes: string[]; sans: string[]; alts: Record<number, string[]>; bookFen?: string };
 }
 
 export type PuzzleDifficulty = 'easiest' | 'easier' | 'normal' | 'harder' | 'hardest';

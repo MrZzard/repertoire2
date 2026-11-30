@@ -6,7 +6,7 @@
 import { makeFen } from 'chessops/fen';
 import { parsePgn, startingPosition, type ChildNode, type Node, type PgnNodeData } from 'chessops/pgn';
 import { makeSanAndPlay, parseSan } from 'chessops/san';
-import { makeUci } from 'chessops/util';
+import { makeUci, parseUci } from 'chessops/util';
 import type { Position } from 'chessops/chess';
 import type { Side } from '../chess';
 
@@ -26,10 +26,14 @@ export interface CourseItem {
   fen: string;
   /** The side that solves: the side to move at the start. */
   side: Side;
-  /** Main line, UCI and SAN, from the start position. */
+  /** What you play (UCI) from fen: at most three of your moves, ending with yours. */
   moves: string[];
+  /** The whole book line (SAN) from bookFen, shown afterwards. */
   sans: string[];
-  /** Other moves that also solve, by half-move index (mates given in a variation: "1. Nf6# (1. Ne7#)"). */
+  /** The diagram as in the book (before the opponent's mistake, when the puzzle starts after it). */
+  bookFen?: string;
+  /** Other moves that also solve, by half-move index of moves: the author's variations at your move that are not
+   *  marked as mistakes and do not lose ("1. Qd6 (1. Qd3)"). */
   alts: Record<number, string[]>;
   /** The author's text, in order: before the moves, then after a move ("12... Kxh8: ..."). */
   notes: string[];
@@ -55,6 +59,10 @@ export interface ParsedCourse {
 }
 
 const BAD_NAGS = new Set([2, 4, 6]); // ?, ??, ?!
+const GOOD_NAGS = new Set([1, 3, 5]); // !, !!, !?
+/** Bump when the reading changes: courses imported before are read again from their PGN. */
+export const PARSER_VERSION = 2;
+const MAX_SOLVER_MOVES = 3;
 
 export function cleanComment(text: string): string {
   return text
@@ -156,58 +164,76 @@ export function parseCourse(pgn: string): ParsedCourse {
 
     // Main line, with the author's text, until the first move this app cannot read ("--", "Z0", a typo).
     const pos = start.clone();
-    const moves: string[] = [];
-    const sans: string[] = [];
-    const alts: Record<number, string[]> = {};
+    const plies: { uci: string; san: string; bad: boolean; alts: { uci: string; bad: boolean }[] }[] = [];
     let node: Node<PgnNodeData> = g.moves;
-    let ply = 0;
     let unreadable = false;
     while (node.children.length) {
       const [main, ...variations] = node.children as ChildNode<PgnNodeData>[];
-      // Variations at your move that also mate are accepted as solutions.
-      if (ply % 2 === 0) {
-        for (const v of variations) {
-          if (v.data.nags?.some((n) => BAD_NAGS.has(n))) continue;
-          if (!lineMates(pos.clone(), v)) continue;
-          const m = parseSan(pos, v.data.san);
-          if (m) (alts[ply] ??= []).push(makeUci(m));
-        }
+      const alts: { uci: string; bad: boolean }[] = [];
+      for (const v of variations) {
+        const m = parseSan(pos, v.data.san);
+        if (m) alts.push({ uci: makeUci(m), bad: !!v.data.nags?.some((n) => BAD_NAGS.has(n)) || !lineIsSound(pos.clone(), v) });
       }
       const m = parseSan(pos, main.data.san);
       if (!m) {
         unreadable = true;
         break;
       }
+      const uci = makeUci(m);
       const san = makeSanAndPlay(pos, m);
-      moves.push(makeUci(m));
-      sans.push(san);
+      plies.push({ uci, san, bad: !!main.data.nags?.some((n) => BAD_NAGS.has(n)), alts });
       const text = [...(main.data.startingComments ?? []), ...(main.data.comments ?? [])].join(' ');
       shapes.push(...shapesOf(text));
       const clean = cleanComment(text);
-      if (clean) notes.push(`${moveNumber(ply, side)}${san}: ${clean}`);
+      if (clean) notes.push(`${moveNumber(plies.length - 1, side)}${san}: ${clean}`);
       node = main;
-      ply++;
     }
-    if (unreadable && moves.length === 0 && node.children[0]?.data.san !== '--') {
+    if (unreadable && plies.length === 0 && node.children[0]?.data.san !== '--') {
       // A real move that cannot be played from this position: the game is broken.
       skipped++;
       continue;
     }
+    const sans = plies.map((p) => p.san);
+
+    // A whole game from the first move is something to read, not a puzzle.
+    const fromStart = !g.headers.get('FEN');
+    // Many courses start with the mistake you punish ("1... Nxe3? 2. Bd2"): the puzzle starts after it.
+    const evals = (gameComments.match(/\[%evp\s+([^\]]+)\]/)?.[1] ?? '').split(',').map(Number);
+    const swing = evals.length >= 4 && evals.every((n) => Number.isFinite(n)) ? (evals[3] - evals[2]) * (side === 'white' ? 1 : -1) : 0;
+    const offset = plies.length >= 2 && (plies[0].bad || swing <= -150) ? 1 : 0;
+    const puzzlePos = start.clone();
+    for (let i = 0; i < offset; i++) puzzlePos.play(parseUci(plies[i].uci)!);
+    // The solution: at most three of your moves, ending with yours (the rest is shown afterwards).
+    let line = plies.slice(offset);
+    // A mating line is played to the mate (up to six moves); other lines stop after your third move.
+    const toMate = line.length <= 11 && line[line.length - 1]?.san.includes('#');
+    if (!toMate) line = line.slice(0, MAX_SOLVER_MOVES * 2 - 1);
+    if (line.length % 2 === 0) line = line.slice(0, -1);
+    const moves = fromStart ? [] : line.map((p) => p.uci);
+    const alts: Record<number, string[]> = {};
+    // Only at your first move: later variations in a course mostly show what happens after a lesser try.
+    line.forEach((p, i) => {
+      if (i !== 0) return;
+      const ok = p.alts.filter((a) => !a.bad).map((a) => a.uci);
+      if (ok.length) alts[i] = ok;
+    });
+    const puzzleFen = makeFen(puzzlePos.toSetup());
 
     const kind: CourseItem['kind'] = moves.length ? 'puzzle' : 'lesson';
-    if (kind === 'lesson' && !notes.length && !isTestTitle(title)) {
+    if (kind === 'lesson' && !notes.length && !sans.length && !isTestTitle(title)) {
       // A diagram without moves or text (an intro position): nothing to train.
       continue;
     }
     items.push({
-      id: hash(`${fen}|${moves.join(' ')}|${title}`),
+      id: hash(`${fen}|${plies.map((p) => p.uci).join(' ')}|${title}`),
       chapter: current,
       title,
       kind,
-      fen,
-      side,
+      fen: kind === 'puzzle' ? puzzleFen : fen,
+      side: kind === 'puzzle' ? puzzlePos.turn : side,
       moves,
       sans,
+      bookFen: fen,
       alts,
       notes,
       shapes,
@@ -225,7 +251,10 @@ function moveNumber(ply: number, first: Side): string {
   return white ? `${n}. ` : `${n}... `;
 }
 
-function lineMates(pos: Position, start: ChildNode<PgnNodeData>): boolean {
+/** A variation at your first move counts as another solution only when it mates or the author marks it good (!, !!,
+ *  !?): an unmarked variation is as often the tempting move that fails. */
+function lineIsSound(pos: Position, start: ChildNode<PgnNodeData>): boolean {
+  if (start.data.nags?.some((x) => GOOD_NAGS.has(x))) return true;
   let n: ChildNode<PgnNodeData> | undefined = start;
   while (n) {
     const m = parseSan(pos, n.data.san);

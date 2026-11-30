@@ -12,6 +12,30 @@ export interface RunSpec extends RunOptions {
   onResult?: (r: RunResult, p: TPuzzle) => void;
   /** Saved when the whole set was played. Returns lines for the summary. */
   onComplete?: (results: RunResult[]) => string[] | void;
+  /** A scored set you can leave halfway: on this device it goes on where you stopped, with the results so far. */
+  resumeKey?: string;
+}
+
+interface Saved {
+  ids: string[];
+  results: RunResult[];
+}
+const storeKey = (k: string) => `repertoire2-run:${k}`;
+function readSaved(k: string): Saved | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(storeKey(k)) ?? 'null') as Saved | null;
+    return v && Array.isArray(v.ids) && Array.isArray(v.results) ? v : null;
+  } catch {
+    return null;
+  }
+}
+function writeSaved(k: string, v: Saved | null) {
+  try {
+    if (v) localStorage.setItem(storeKey(k), JSON.stringify(v));
+    else localStorage.removeItem(storeKey(k));
+  } catch {
+    /* ignore */
+  }
 }
 
 /** Fetches a set, runs it, and shows a summary. */
@@ -20,6 +44,7 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<{ results: RunResult[]; lines: string[] } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [resumed, setResumed] = useState<RunResult[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -28,8 +53,19 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
       .build()
       .then((ps) => {
         if (!alive) return;
-        if (!ps.length) setError('Lichess sent no puzzles for this. Try again later.');
-        else setPuzzles(ps);
+        if (!ps.length) return setError('Lichess sent no puzzles for this. Try again later.');
+        // The same set, stopped halfway: same order, the results so far.
+        const saved = spec.resumeKey ? readSaved(spec.resumeKey) : null;
+        const same = saved && saved.ids.length === ps.length && saved.results.length < ps.length && ps.every((p) => saved.ids.includes(p.id));
+        if (saved && same) {
+          const byId = new Map(ps.map((p) => [p.id, p]));
+          setResumed(saved.results);
+          setPuzzles(saved.ids.map((id) => byId.get(id)!));
+        } else {
+          if (spec.resumeKey) writeSaved(spec.resumeKey, null);
+          setResumed([]);
+          setPuzzles(ps);
+        }
       })
       .catch((e: Error) => alive && setError(e.message));
     return () => {
@@ -119,8 +155,19 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
     <PuzzleRun
       {...spec}
       puzzles={puzzles}
-      onResult={(r, p) => spec.onResult?.(r, p)}
-      onDone={(results) => setSummary({ results, lines: spec.onComplete?.(results) || [] })}
+      initialResults={resumed}
+      onResult={(r, p) => {
+        spec.onResult?.(r, p);
+        if (spec.resumeKey) {
+          const prev = readSaved(spec.resumeKey);
+          const base = prev && prev.ids.join() === puzzles.map((x) => x.id).join() ? prev.results : resumed;
+          writeSaved(spec.resumeKey, { ids: puzzles.map((x) => x.id), results: [...base.filter((x) => x.id !== r.id), r] });
+        }
+      }}
+      onDone={(results) => {
+        if (spec.resumeKey) writeSaved(spec.resumeKey, null);
+        setSummary({ results, lines: spec.onComplete?.(results) || [] });
+      }}
       onExit={onExit}
     />
   );

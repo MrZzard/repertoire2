@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { createStore, del as idbDel, get as idbGet, keys as idbKeys, set as idbSet } from 'idb-keyval';
 import { setCurriculumExtra, type CourseLesson, type CurriculumExtra, type Drill, type PuzzleTest, type Stage } from '../endgames/curriculum';
 import type { Puzzle } from '../endgames/puzzles';
-import { parseCourse, type CourseChapter, type CourseItem } from './pgn';
+import { parseCourse, PARSER_VERSION, type CourseChapter, type CourseItem } from './pgn';
 import { setTacticsExtra, type Motif } from '../tactics/curriculum';
 import { setLocalPuzzleSource, type TPuzzle } from '../tactics/lichess';
 
@@ -43,6 +43,10 @@ export interface Course {
   chapters: MappedChapter[];
   items: CourseItem[];
   skipped: number;
+  /** The file itself, so a better reading in a later version of the app can read it again. */
+  pgn?: string;
+  fileName?: string;
+  parser?: number;
   /** Side and goal of endgame positions, once the tablebase or engine has told (saved so it is asked once). */
   resolved?: Record<string, { side: 'white' | 'black'; goal: 'win' | 'draw' }>;
 }
@@ -63,6 +67,13 @@ export function loadCourses(): Promise<Course[]> {
       if (c?.items) out.push(c);
     }
     cache = out.sort((a, b) => a.importedAt - b.importedAt);
+    // Read again with the current reader when the file is kept (your mapping stays).
+    for (const c of cache) {
+      if ((c.parser ?? 1) >= PARSER_VERSION || !c.pgn) continue;
+      const again = reread(c, c.pgn);
+      cache = cache.map((x) => (x.id === c.id ? again : x));
+      if (idb) await idbSet(c.id, again, idb).catch(() => undefined);
+    }
     applyCourses();
     return cache;
   })();
@@ -270,11 +281,13 @@ export function guessTarget(kind: CourseKind, chapter: CourseChapter, items: Cou
   return { to: 'tactic-new' };
 }
 
+/** Imports a file. The same course imported again replaces the old copy and keeps your mapping and scores. */
 export function importCourse(fileName: string, pgn: string, now = Date.now()): Course {
+  const id = `c-${slug(courseName(fileName))}`;
+  const old = cache.find((c) => c.id === id);
+  if (old) return reread({ ...old, fileName }, pgn);
   const parsed = parseCourse(pgn);
   const kind = guessKind(parsed.items, parsed.chapters);
-  let id = `c-${slug(courseName(fileName))}`;
-  while (cache.some((c) => c.id === id)) id += '-2';
   return {
     id,
     name: courseName(fileName),
@@ -283,8 +296,31 @@ export function importCourse(fileName: string, pgn: string, now = Date.now()): C
     chapters: parsed.chapters.map((ch) => ({ ...ch, target: guessTarget(kind, ch, parsed.items) })),
     items: parsed.items,
     skipped: parsed.skipped,
+    pgn,
+    fileName,
+    parser: PARSER_VERSION,
   };
 }
+
+/** Reads a course's file again, keeping where each chapter goes (by its title). */
+export function reread(c: Course, pgn: string): Course {
+  const parsed = parseCourse(pgn);
+  const targets = new Map(c.chapters.map((ch) => [ch.title, ch.target]));
+  const ids = new Set(parsed.items.map((i) => i.id));
+  const resolved = Object.fromEntries(Object.entries(c.resolved ?? {}).filter(([k]) => ids.has(k)));
+  return {
+    ...c,
+    chapters: parsed.chapters.map((ch) => ({ ...ch, target: targets.get(ch.title) ?? guessTarget(c.kind, ch, parsed.items) })),
+    items: parsed.items,
+    skipped: parsed.skipped,
+    resolved,
+    pgn,
+    parser: PARSER_VERSION,
+  };
+}
+
+/** Imported with an older version of the app, without the file kept: importing it again gives the better reading. */
+export const needsReimport = (c: Course) => (c.parser ?? 1) < PARSER_VERSION && !c.pgn;
 
 /** Puzzle ids from courses carry the course: "c:<course>:<item>". */
 export const itemKey = (course: Course, item: CourseItem) => `c:${course.id}:${item.id}`;
@@ -370,7 +406,7 @@ function drillFrom(course: Course, item: CourseItem, chapter: string): Drill {
     hold: r?.goal === 'draw' ? 10 : undefined,
     task: `${course.name} · ${chapter}.`,
     hint: item.notes[0]?.slice(0, 300) || `The book plays ${item.sans[0] ?? 'on'}.`,
-    course: { source: `${course.name} · ${chapter}`, sans: item.sans, notes: item.notes, pending: !r },
+    course: { source: `${course.name} · ${chapter}`, sans: item.sans, notes: item.notes, bookFen: item.bookFen, pending: !r },
   };
 }
 
@@ -383,7 +419,7 @@ export function puzzleFrom(course: Course, item: CourseItem, theme: string): Puz
     fen: item.fen,
     solution: item.moves,
     themes: [theme],
-    course: { source: `${course.name} · ${course.chapters[item.chapter]?.title ?? ''}`, title: item.title, notes: item.notes, sans: item.sans, alts: item.alts },
+    course: { source: `${course.name} · ${course.chapters[item.chapter]?.title ?? ''}`, title: item.title, notes: item.notes, sans: item.sans, alts: item.alts, bookFen: item.bookFen },
   };
 }
 
@@ -412,7 +448,7 @@ export const courseTacticLessons = (theme: string) => tacticLessons[theme] ?? []
 export const courseTacticTests = () => tacticTests;
 
 function tpuzzleFrom(course: Course, item: CourseItem, source: string): TPuzzle {
-  return { id: itemKey(course, item), rating: 0, themes: [], solution: item.moves, sans: [], fen: item.fen, course: { source, title: item.title, notes: item.notes, sans: item.sans } };
+  return { id: itemKey(course, item), rating: 0, themes: [], solution: item.moves, sans: [], fen: item.fen, course: { source, title: item.title, notes: item.notes, sans: item.sans, alts: item.alts, bookFen: item.bookFen } };
 }
 
 /** Your own positions for a puzzle test (mating patterns), in course order. */
@@ -441,7 +477,7 @@ export function applyCourses() {
         for (const item of items) {
           const sec = sectionForFen(item.fen);
           if (item.kind === 'lesson') {
-            const lesson: CourseLesson = { id: itemKey(course, item), title: item.title, fen: item.fen, notes: item.notes, source: `${course.name} · ${ch.title}` };
+            const lesson: CourseLesson = { id: itemKey(course, item), title: item.title, fen: item.fen, notes: item.notes, sans: item.sans, source: `${course.name} · ${ch.title}` };
             (extra.lessons[sec] ??= []).push(lesson);
           } else (extra.drills[sec] ??= []).push(drillFrom(course, item, ch.title));
         }
@@ -473,7 +509,7 @@ export function applyCourses() {
         }
         const pool2 = (tactics[theme] ??= { learn: [], test: [] });
         for (const item of items) {
-          if (item.kind === 'lesson') (tLessons[theme] ??= []).push({ id: itemKey(course, item), title: item.title, fen: item.fen, notes: item.notes, source });
+          if (item.kind === 'lesson') (tLessons[theme] ??= []).push({ id: itemKey(course, item), title: item.title, fen: item.fen, notes: item.notes, sans: item.sans, source });
           else {
             const p = byId.get(itemKey(course, item))!;
             p.themes = [theme];

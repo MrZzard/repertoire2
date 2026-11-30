@@ -40,7 +40,7 @@ export interface Drill {
   hint: string;
   /** From an imported course: side and goal are settled by the tablebase (or engine) when you start; the book line and
    *  the author's text are shown as the explanation. */
-  course?: { source: string; sans: string[]; notes: string[]; pending?: boolean };
+  course?: { source: string; sans: string[]; notes: string[]; bookFen?: string; pending?: boolean };
 }
 
 export interface LearnLink {
@@ -974,6 +974,7 @@ export interface CourseLesson {
   title: string;
   fen: string;
   notes: string[];
+  sans?: string[];
   source: string;
 }
 

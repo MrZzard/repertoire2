@@ -553,7 +553,7 @@ function DrillPlayer({ drill, position, retry, onFinished, onNext, onExit }: Pla
                 {result.attempt.wrongVerdict ? ' · wrong call' : ''}
               </div>
               <div className="small">{starExplanation(result.stars)}</div>
-              {drill.course && <CourseNotes title={drill.title} source={drill.course.source} fen={drill.fen!} sans={drill.course.sans} notes={drill.course.notes} />}
+              {drill.course && <CourseNotes title={drill.title} source={drill.course.source} fen={drill.course.bookFen ?? drill.fen!} sans={drill.course.sans} notes={drill.course.notes} />}
             </div>
           )}
 
