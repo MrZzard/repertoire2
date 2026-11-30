@@ -15,6 +15,17 @@ export interface ChangelogEntry {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.5.0',
+    date: '2026-11-30',
+    items: [
+      'Learn, Mix, Combine and the tests from your courses go on where you stopped (on this device), with the results so far.',
+      'Course positions that start with the opponent’s mistake (“1… Nxe3? 2. Bd2”) now start after it, so you play the punishing move instead of the mistake.',
+      'Course lines stop after your third move (mates are played to the mate); the whole book line is shown afterwards. A game from the first move is a page to read, not a puzzle.',
+      'Importing the same course again replaces it and keeps your chapters and scores. Courses keep their file, so later improvements apply by themselves.',
+      'Fixed: the last puzzle of a set that moves on by itself could be left out of the score.',
+    ],
+  },
+  {
     version: '1.4.1',
     date: '2026-11-29',
     items: ['Playing a chapter of your course in order now goes on where you stopped (the button shows how far you are, e.g. Fork · 15/96); after the last position a new pass starts.'],

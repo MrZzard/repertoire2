@@ -7,6 +7,7 @@ import {
   deleteCourse,
   guessTarget,
   importCourse,
+  needsReimport,
   saveCourse,
   sectionForFen,
   useCoursesVersion,
@@ -128,6 +129,12 @@ function CourseCard({ course, open, onToggle }: { course: Course; open: boolean;
           </button>
         )}
       </div>
+      {needsReimport(course) && (
+        <div className="feedback info small">
+          This course is read better now (puzzles that start with the opponent’s mistake, long lines). Import the same file again: your
+          chapters and scores stay.
+        </div>
+      )}
       {open && <Mapping course={course} onKind={setKind} onTarget={setTarget} />}
     </section>
   );

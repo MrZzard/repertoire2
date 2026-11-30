@@ -347,7 +347,7 @@ function SectionCard({
             </a>
           ))}
           {lessons.map((l) => (
-            <CourseNotes key={l.id} title={l.title} source={l.source} fen={l.fen} sans={[]} notes={l.notes} open={false} />
+            <CourseNotes key={l.id} title={l.title} source={l.source} fen={l.fen} sans={l.sans ?? []} notes={l.notes} open={false} />
           ))}
         </div>
       )}

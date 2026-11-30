@@ -39,6 +39,8 @@ interface Props extends RunOptions {
   onResult: (r: RunResult, p: TPuzzle) => void;
   onDone: (results: RunResult[]) => void;
   onExit: () => void;
+  /** Going on with a set stopped halfway: the results so far (the set starts after them). */
+  initialResults?: RunResult[];
 }
 
 type Phase = 'ghosts' | 'play' | 'reply' | 'solved' | 'failed' | 'motif';
@@ -48,17 +50,20 @@ const sideName = (s: Side) => (s === 'white' ? 'White' : 'Black');
 
 export function PuzzleRun(props: Props) {
   const { puzzles, title, subtitle, onResult, onDone, onExit, timeTarget } = props;
-  const [index, setIndex] = useState(0);
-  const [results, setResults] = useState<RunResult[]>([]);
+  const [index, setIndex] = useState(props.initialResults?.length ?? 0);
+  const [results, setResults] = useState<RunResult[]>(props.initialResults ?? []);
   const totalMs = results.reduce((s, r) => s + r.ms, 0);
 
+  // A ref as well: "next" can run from a timer started before the last result was rendered.
+  const resultsRef = useRef<RunResult[]>(results);
   const finishOne = (r: RunResult, p: TPuzzle) => {
     onResult(r, p);
-    setResults((x) => [...x, r]);
+    resultsRef.current = [...resultsRef.current, r];
+    setResults(resultsRef.current);
   };
 
   const next = () => {
-    if (index + 1 >= puzzles.length) onDone(results);
+    if (index + 1 >= puzzles.length) onDone(resultsRef.current);
     else setIndex((i) => i + 1);
   };
 
@@ -240,6 +245,14 @@ function OnePuzzle({ puzzle, title, toGo, opts, header, runMs, timeTarget, last,
     const expected = playUci(s.real, puzzle.solution[s.step]);
     const mates = posFromFen(keyToFen(m.to)).isCheckmate();
     setSelected(null);
+    // Another move the author gives as good as the book's.
+    if (expected?.uci !== m.uci && !mates && puzzle.course?.alts?.[s.step]?.includes(m.uci)) {
+      applyReal(m);
+      setNote({ tone: 'good', text: `${m.san} works too. The book plays ${expected?.san ?? 'another move'}.` });
+      conclude(true);
+      if (frozen) void catchUp(st.current.moves);
+      return;
+    }
     if ((expected && expected.uci === m.uci) || mates) {
       applyReal(m);
       s.step++;
@@ -259,7 +272,7 @@ function OnePuzzle({ puzzle, title, toGo, opts, header, runMs, timeTarget, last,
       return;
     }
     s.failed = true;
-    setNote({ tone: 'bad', text: `${m.san} is not it.${expected ? ` The move was ${expected.san}.` : ''}` });
+    setNote({ tone: 'bad', text: `${m.san} is not it.${expected ? ` ${puzzle.course ? 'The book plays' : 'The move was'} ${expected.san}.` : ''}` });
     playSound('Defeat');
     // The rest of the solution plays out (on a moving board it also puts the wrong move back).
     void finishLine(false);
@@ -495,7 +508,7 @@ function OnePuzzle({ puzzle, title, toGo, opts, header, runMs, timeTarget, last,
             </button>
           </div>
           {puzzle.course ? (
-            done && <CourseNotes title={puzzle.course.title} source={puzzle.course.source} fen={puzzle.fen!} sans={puzzle.course.sans} notes={puzzle.course.notes} />
+            done && <CourseNotes title={puzzle.course.title} source={puzzle.course.source} fen={puzzle.course.bookFen ?? puzzle.fen!} sans={puzzle.course.sans} notes={puzzle.course.notes} />
           ) : (
             <div className="small">
               <a href={lichessPuzzleUrl(puzzle.id)} target="_blank" rel="noopener noreferrer">

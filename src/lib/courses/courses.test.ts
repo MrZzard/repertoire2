@@ -131,3 +131,47 @@ describe('courses sync', () => {
     expect(ch('MIXED TACTICS')).toEqual({ to: 'tactic-test' });
   });
 });
+
+describe('course puzzles are fair', () => {
+  const PGN = `[White "1. PIN"]
+[SetUp "1"]
+[FEN "8/5pp1/7k/5n2/1B6/4P2P/6P1/6K1 b - - 0 1"]
+
+1... Nxe3 $4 2. Bd2 *
+
+[White "Shown with an engine swing"]
+[SetUp "1"]
+[FEN "8/5pp1/7k/5n2/1B6/4P2P/6P1/6K1 b - - 0 1"]
+
+{[%evp 0,2,124,323,334]} 1... Nxe3 2. Bd2 *
+
+[White "A whole game"]
+
+1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7# *
+
+[White "Long line"]
+[SetUp "1"]
+[FEN "4k3/8/8/8/8/8/8/R3K3 w - - 0 1"]
+
+1. Ra7 Kd8 2. Kd2 Ke8 3. Ke3 Kd8 4. Ke4 Ke8 5. Ke5 *
+`;
+  const c = parseCourse(PGN);
+
+  it('starts after the opponent’s mistake, so you play the punishing move', () => {
+    for (const item of c.items.slice(0, 2)) {
+      expect(item.side).toBe('white');
+      expect(item.moves).toEqual(['b4d2']);
+      expect(item.sans).toEqual(['Nxe3', 'Bd2']);
+      expect(item.bookFen).toMatch(/ b - - 0 1$/);
+    }
+  });
+
+  it('keeps a game from the first move as something to read', () => {
+    expect(c.items[2].kind).toBe('lesson');
+  });
+
+  it('stops a long line after your third move (the rest is shown afterwards)', () => {
+    expect(c.items[3].moves.length).toBe(5);
+    expect(c.items[3].sans.length).toBe(9);
+  });
+});
