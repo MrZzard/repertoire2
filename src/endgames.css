@@ -223,3 +223,8 @@
   max-height: 340px;
   overflow: auto;
 }
+.tc-round {
+  font-weight: 500;
+  color: var(--mine);
+  font-size: 0.8em;
+}

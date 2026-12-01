@@ -67,8 +67,8 @@ export function CoursesPanel() {
         <div className="small" style={{ lineHeight: 1.55 }}>
           Import a course you own as a PGN file (Chessable, ChessMood, a book you typed in…). Its positions join the same training track:
           endgame positions go into the endgame sections that fit their material and are judged by the tablebase, mating patterns go into the
-          pattern tests, your positions before the Lichess ones; tactics go into Learn (the examples), Mix (the chapter tests) and the woodpecker
-          cycles of their motif. The author’s line and text are shown after you have played a position.
+          pattern tests, your positions before the Lichess ones; tactics become bonus practice per motif under Tactics → Your courses (in the
+          author’s order, with their own reviews, no rating). The author’s line and text are shown after you have played a position.
         </div>
         <div className="small muted">
           Your courses stay in this browser. With Google Drive connected (Settings) they are also kept in your own Drive, so your other devices
@@ -164,7 +164,7 @@ function Mapping({ course, onKind, onTarget }: { course: Course; onKind: (k: Cou
       ...allMotifs()
         .filter((m) => !m.course)
         .map((m) => ({ key: `tactic:${m.theme}`, label: `Motif: ${m.name}` })),
-      { key: 'tactic-new', label: 'New motif (this chapter)' },
+      { key: 'tactic-new', label: 'A chapter of its own' },
       { key: 'tactic-test', label: 'Mixed test (motif not named)' },
       { key: 'skip', label: 'Leave out' },
     ];

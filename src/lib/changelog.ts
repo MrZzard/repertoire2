@@ -15,6 +15,16 @@ export interface ChangelogEntry {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.6.0',
+    date: '2026-12-01',
+    items: [
+      'Tactics path: only Lichess puzzles, made around your rating. Your courses are bonus practice in their own section (“Your courses”), with their own reviews and no effect on the rating.',
+      'Rounds: when a module is done, start its next round — new sets at your rating of that moment. Each module grows on its own; the earlier rounds are listed on the card.',
+      'Woodpecker: the collection is filled up to 200 puzzles of the module’s motifs before the first cycle.',
+      'Learn: after two runs below the aim, the next try has the puzzles you missed plus new ones.',
+    ],
+  },
+  {
     version: '1.5.2',
     date: '2026-12-01',
     items: [

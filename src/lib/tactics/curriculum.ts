@@ -114,7 +114,8 @@ export const PHASES = {
   learn: { size: 8, pass: 7, offset: -300 },
   mix: { size: 24, pass: 0.8, offset: -150 },
   combine: { size: 16, pass: 0.7, offset: 0 },
-  woodpecker: { cycles: 3, pass: 0.85, speedup: 0.6 },
+  /** size: the collection of a round (Learn + Mix + Combine, filled up with new puzzles of the module's motifs). */
+  woodpecker: { cycles: 3, pass: 0.85, speedup: 0.6, size: 200, offset: -100 },
 } as const;
 
 export type PhaseId = 'learn' | 'mix' | 'combine' | 'woodpecker';
