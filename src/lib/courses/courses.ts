@@ -6,7 +6,7 @@ import { createStore, del as idbDel, get as idbGet, keys as idbKeys, set as idbS
 import { setCurriculumExtra, type CourseLesson, type CurriculumExtra, type Drill, type PuzzleTest, type Stage } from '../endgames/curriculum';
 import type { Puzzle } from '../endgames/puzzles';
 import { parseCourse, PARSER_VERSION, type CourseChapter, type CourseItem } from './pgn';
-import { setTacticsExtra, type Motif } from '../tactics/curriculum';
+import { motifByTheme } from '../tactics/curriculum';
 import { setLocalPuzzleSource, type TPuzzle } from '../tactics/lichess';
 
 export type CourseKind = 'endgames' | 'mates' | 'tactics';
@@ -263,13 +263,6 @@ const TACTIC_THEMES: [RegExp, string | null][] = [
   [/quiet/i, 'quietMove'],
 ];
 
-/** The module a motif of its own (no Lichess theme) joins. */
-export function moduleForChapter(title: string): string {
-  if (/block|defend|remov|interfer/i.test(title)) return 'defenders';
-  if (/windmill|\bmate\b|\bking\b|\bcheck|attack/i.test(title)) return 'king';
-  if (/pin|fork|skewer|loose|hanging/i.test(title)) return 'foundations';
-  return 'subtle';
-}
 
 export function guessTarget(kind: CourseKind, chapter: CourseChapter, items: CourseItem[]): ChapterTarget {
   const mine = items.filter((i) => i.chapter === chapter.index);
@@ -435,6 +428,15 @@ let matePool: Record<string, Puzzle[]> = {};
 let tacticPool: Record<string, { learn: TPuzzle[]; test: TPuzzle[] }> = {};
 let tacticLessons: Record<string, CourseLesson[]> = {};
 let tacticTests: CourseTacticTest[] = [];
+let tacticChapters: CourseTacticChapter[] = [];
+
+/** A motif of your courses, played in the author's order as bonus practice (outside the path, no rating). */
+export interface CourseTacticChapter {
+  theme: string;
+  name: string;
+  source: string;
+}
+export const courseTacticChapters = () => tacticChapters.filter((c) => courseTacticIds(c.theme).length || courseTacticLessons(c.theme).length);
 let tpuzzles = new Map<string, TPuzzle>();
 setLocalPuzzleSource((id) => tpuzzles.get(id));
 
@@ -472,7 +474,7 @@ export function applyCourses() {
   const pool: Record<string, Puzzle[]> = {};
   const tactics: Record<string, { learn: TPuzzle[]; test: TPuzzle[] }> = {};
   const tLessons: Record<string, CourseLesson[]> = {};
-  const extraMotifs: Record<string, Motif[]> = {};
+  const chapters: CourseTacticChapter[] = [];
   const tests: CourseTacticTest[] = [];
   const byId = new Map<string, TPuzzle>();
   for (const course of cache) {
@@ -509,12 +511,7 @@ export function applyCourses() {
           continue;
         }
         const theme = t.to === 'tactic' ? t.theme : slugTheme(course, ch);
-        if (t.to === 'tactic-new') {
-          const mod = moduleForChapter(ch.title);
-          // The author's introduction, never a note after a move (that would give the solution away).
-          const lead = items.flatMap((i) => i.notes).find((n) => !/^\d+\.+\s/.test(n)) ?? '';
-          (extraMotifs[mod] ??= []).push({ theme, name: titleCase(ch.title), lookFor: lead.length > 160 ? `${lead.slice(0, 157)}…` : lead || `From ${course.name}.`, course: true });
-        }
+        if (!chapters.some((c) => c.theme === theme)) chapters.push({ theme, name: t.to === 'tactic' ? (motifByTheme(t.theme)?.name ?? titleCase(ch.title)) : titleCase(ch.title), source: course.name });
         const pool2 = (tactics[theme] ??= { learn: [], test: [] });
         for (const item of items) {
           if (item.kind === 'lesson') (tLessons[theme] ??= []).push({ id: itemKey(course, item), title: item.title, fen: item.fen, notes: item.notes, sans: item.sans, source });
@@ -549,7 +546,7 @@ export function applyCourses() {
   tacticLessons = tLessons;
   tacticTests = tests;
   tpuzzles = byId;
-  setTacticsExtra(extraMotifs);
+  tacticChapters = chapters;
   setCurriculumExtra(extra);
   listeners.forEach((f) => f());
 }

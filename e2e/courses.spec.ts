@@ -61,8 +61,8 @@ test('your material: tactics chapters become a motif of their own and a mixed te
   await page.getByRole('tab', { name: /Tactics/ }).click();
   await page.getByLabel('Start rating').fill('1500');
   await page.getByRole('button', { name: 'Start with 1500' }).click();
-  // The windmill joins "Attacking the king" as a motif of its own.
-  await expect(page.locator('.eg-section', { hasText: 'Attacking the king' })).toBeVisible();
+  // The windmill is bonus practice in "Your courses", not a motif of the path.
+  await expect(page.locator('button.tc-motif', { hasText: 'Windmill · 1' })).toBeVisible();
   const tests = page.locator('.eg-section', { hasText: 'Mixed Tactics' });
   await tests.getByRole('button', { name: 'Take the test' }).click();
   await expect(page.locator(':text("White to move: find the best move"):visible').first()).toBeVisible();
@@ -93,54 +93,43 @@ test('your material: a chapter played in order goes on where you stopped', async
   const card = page.locator('.course-card', { hasText: 'Forks' });
   await card.locator('select').first().selectOption('tactics');
   await page.getByRole('tab', { name: /Tactics/ }).click();
-  const mod = page.locator('.eg-section', { hasText: 'Foundations' }).first();
-  if (await mod.getByRole('button', { name: 'All steps' }).isVisible()) await mod.getByRole('button', { name: 'All steps' }).click();
-  await mod.locator('summary', { hasText: 'From your courses' }).click();
-  await mod.locator('details button', { hasText: 'Fork · 2' }).click();
+  const bonus = page.locator('section', { has: page.getByRole('heading', { name: 'Your courses' }) });
+  await bonus.locator('button.tc-motif', { hasText: 'Fork · 2' }).click();
   await move(page, 'a1', 'a8');
   await expect(page.locator('.feedback.good')).toContainText('Solved');
   await page.getByRole('button', { name: 'Stop' }).click();
-  await mod.locator('summary', { hasText: 'From your courses' }).click();
-  await mod.locator('details button', { hasText: 'Fork · 1/2' }).click();
+  await bonus.locator('button.tc-motif', { hasText: 'Fork · 1/2' }).click();
   await expect(page.getByText(/2 of 2/).first()).toBeAttached();
 });
 
-// Eight one-move rook mates on different files: a whole Learn set from the course, no Lichess needed.
-const EIGHT = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
-  .map((f, i) => {
-    const top = i < 5 ? '6k1/5ppp' : 'k7/ppp5';
-    const king = i < 4 ? '7K' : 'K7';
-    const fen = `${top}/8/8/8/${king}/8/${i ? String(i) : ''}R${7 - i ? String(7 - i) : ''} w - - 0 1`;
-    return `[White "${i ? `Example ${i}` : '1. FORK'}"]\n[SetUp "1"]\n[FEN "${fen}"]\n\n1. R${f}8# *\n`;
-  })
-  .join('\n');
+// Lichess, answered here: every puzzle is the same scholar's mate (after 1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6, White mates).
+let served = 0;
+async function fakeLichess(page: import('@playwright/test').Page) {
+  await page.route(/lichess\.org\/api\/puzzle\/batch\//, (route) => {
+    const puzzles = Array.from({ length: 50 }, () => ({
+      puzzle: { id: `fake${served++}`, rating: 1200, themes: ['fork'], solution: ['h5f7'], initialPly: 5 },
+      game: { pgn: 'e4 e5 Qh5 Nc6 Bc4 Nf6' },
+    }));
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ puzzles }) });
+  });
+}
 
-test('your material: a Learn set stopped halfway goes on where you stopped', async ({ page }) => {
+test('tactics path: a Learn set stopped halfway goes on where you stopped', async ({ page }) => {
   await start(page);
+  await fakeLichess(page);
   await page.locator('nav.nav button[title="Skills"]').first().click();
   await page.getByLabel('Start rating').fill('1500');
   await page.getByRole('button', { name: 'Start with 1500' }).click();
-  await page.getByRole('tab', { name: /Your material/ }).click();
-  await page.getByTestId('course-file').setInputFiles({ name: 'Eight.pgn', mimeType: 'application/x-chess-pgn', buffer: Buffer.from(EIGHT) });
-  await page.locator('.course-card', { hasText: 'Eight' }).locator('select').first().selectOption('tactics');
-  await page.getByRole('tab', { name: /Tactics/ }).click();
   const mod = page.locator('.eg-section', { hasText: 'Foundations' }).first();
   if (await mod.getByRole('button', { name: 'All steps' }).isVisible()) await mod.getByRole('button', { name: 'All steps' }).click();
   await mod.locator('button.tc-motif', { hasText: /^Fork/ }).click();
-  await expect(page.getByText("8 to go", { exact: true }).first()).toBeAttached();
-  for (let i = 0; i < 2; i++) {
-    const before = 8 - i;
-    // The rook goes up its own file to the eighth rank: try each file (from an empty square nothing happens).
-    for (const f of 'abcdefgh') {
-      await move(page, `${f}1`, `${f}8`);
-      if (await page.getByText(`${before - 1} to go`, { exact: true }).count()) break;
-      if (await page.locator('.feedback.good').count()) break;
-    }
-    const nextBtn = page.getByRole('button', { name: /^Next/ });
-    if (await nextBtn.count()) await nextBtn.first().click();
-    await expect(page.getByText(`${before - 1} to go`, { exact: true }).first()).toBeAttached();
+  await expect(page.getByText('8 to go', { exact: true }).first()).toBeAttached();
+  for (const left of [7, 6]) {
+    await move(page, 'h5', 'f7');
+    await page.getByRole('button', { name: /^Next/ }).first().click();
+    await expect(page.getByText(`${left} to go`, { exact: true }).first()).toBeAttached();
   }
   await page.getByRole('button', { name: 'Stop' }).click();
   await mod.locator('button.tc-motif', { hasText: /^Fork/ }).click();
-  await expect(page.getByText("6 to go", { exact: true }).first()).toBeAttached();
+  await expect(page.getByText('6 to go', { exact: true }).first()).toBeAttached();
 });

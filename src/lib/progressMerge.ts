@@ -34,6 +34,8 @@ function opt<T>(a: T | undefined, b: T | undefined, f: (x: T, y: T) => T): T | u
 }
 
 export function mergeModule(a: ModuleState, b: ModuleState): ModuleState {
+  // A device that already started a later round has the newer state of this module.
+  if ((a.round ?? 1) !== (b.round ?? 1)) return (a.round ?? 1) > (b.round ?? 1) ? a : b;
   return {
     ...b,
     ...a,
@@ -84,6 +86,7 @@ export function mergeTactics(a: TacticsProgress | undefined, b: TacticsProgress 
     calc: calcScore(b.calc) > calcScore(a.calc) ? b.calc : a.calc,
     partial: byKey<Partial>(a.partial, b.partial, (x, y) => (y.results.length > x.results.length ? y : x)),
     courseRuns: byKey(a.courseRuns, b.courseRuns, mergeCourseRun),
+    courseReviews: byKey(a.courseReviews, b.courseReviews, (x, y) => (y.due > x.due ? y : x)),
     courseTests: byKey(a.courseTests, b.courseTests, mergeScore),
   };
 }

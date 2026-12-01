@@ -25,11 +25,27 @@ export interface WoodState {
   done: { correct: number; total: number; ms: number }[];
 }
 
+/** A finished round of a module: its rating at the start and the end, and the puzzles it used (never used again). */
+export interface PastRound {
+  round: number;
+  start: number;
+  end: number;
+  ids: string[];
+  at: number;
+}
+
 export interface ModuleState {
   learn: Record<string, PhaseState>;
   mix?: PhaseState;
   combine?: PhaseState;
   wood?: WoodState;
+  /** 1 for the first time through; a new round makes new sets at the rating of that moment. */
+  round?: number;
+  /** Your rating when this round started. */
+  startRating?: number;
+  /** New puzzles that fill the woodpecker collection up to its size. */
+  woodExtra?: string[];
+  past?: PastRound[];
 }
 
 export interface CustomSet {
@@ -65,6 +81,8 @@ export interface TacticsProgress {
   /** Sets stopped halfway (Learn, Mix, Combine, course tests): the order and the results so far, by set. Synced with
    *  the profile, so another device goes on where you stopped. */
   partial?: Record<string, { ids: string[]; results: { id: string; rating: number; solved: boolean; ms: number; motifOk?: boolean }[] }>;
+  /** Missed positions of your courses: their own spaced reviews (bonus, outside the path and the rating). */
+  courseReviews?: Record<string, ReviewItem>;
   /** Your course's chapters played in order, by motif: kept per position, so you go on where you stopped. */
   courseRuns?: Record<string, CourseRun>;
   /** Tests from your own courses (mixed tactics), by id. */
@@ -132,14 +150,44 @@ export function phaseResult(prev: PhaseState | undefined, ids: string[], share: 
 export const learnNeed = PHASES.learn.pass / PHASES.learn.size;
 
 /** All puzzles of a module (learn sets, mix, combine), the woodpecker collection. */
-export function moduleCollection(mod: Module, st: ModuleState | undefined, extra: (theme: string) => string[] = () => []): string[] {
+/** The woodpecker collection of the current round: Learn, Mix and Combine, filled up with new puzzles. Only puzzles from
+ *  Lichess: your own courses are bonus material outside the path. */
+export function moduleCollection(_mod: Module, st: ModuleState | undefined): string[] {
   if (!st) return [];
-  const ids = [...mod.motifs.flatMap((x) => st.learn[x.theme]?.ids ?? []), ...(st.mix?.ids ?? []), ...(st.combine?.ids ?? [])];
-  // Your course's positions of the module's motifs are part of the collection too.
-  const own = mod.motifs.flatMap((x) => extra(x.theme));
-  return [...new Set([...ids, ...own])];
+  const ids = [...Object.values(st.learn).flatMap((ph) => ph.ids), ...(st.mix?.ids ?? []), ...(st.combine?.ids ?? []), ...(st.woodExtra ?? [])];
+  return [...new Set(ids.filter((id) => !id.startsWith('c:')))];
 }
 
+/** How many new puzzles the woodpecker collection still needs (only before its first cycle starts). */
+export function woodNeed(mod: Module, st: ModuleState | undefined): number {
+  if (!st || st.wood) return 0;
+  return Math.max(0, PHASES.woodpecker.size - moduleCollection(mod, st).length);
+}
+
+/** Every puzzle a player has had in the path (current and past rounds, own sets): never picked again as new. */
+export function usedIds(p: TacticsProgress): Set<string> {
+  const ids = new Set<string>();
+  for (const st of Object.values(p.modules)) {
+    for (const ph of Object.values(st.learn)) ph.ids.forEach((i) => ids.add(i));
+    st.mix?.ids.forEach((i) => ids.add(i));
+    st.combine?.ids.forEach((i) => ids.add(i));
+    st.woodExtra?.forEach((i) => ids.add(i));
+    st.past?.forEach((r) => r.ids.forEach((i) => ids.add(i)));
+  }
+  for (const c of p.custom) c.ids.forEach((i) => ids.add(i));
+  return ids;
+}
+
+export const roundOf = (st: ModuleState | undefined) => st?.round ?? 1;
+
+/** Closes the module's round and starts the next: new sets at the current rating. */
+export function startRound(mod: Module, st: ModuleState | undefined, rating: number, now = Date.now()): ModuleState {
+  const round = roundOf(st);
+  const past: PastRound[] = st
+    ? [...(st.past ?? []), { round, start: st.startRating ?? rating, end: rating, ids: moduleCollection(mod, st), at: now }]
+    : [];
+  return { learn: {}, round: round + 1, startRating: rating, past };
+}
 export function woodMastered(w: WoodState | undefined, cycles: number = PHASES.woodpecker.cycles): boolean {
   if (!w || w.done.length < cycles) return false;
   const last = w.done[w.done.length - 1];

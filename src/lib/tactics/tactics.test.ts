@@ -135,3 +135,20 @@ describe('ladders and mixing', () => {
     for (let i = 1; i < out.length; i++) expect(out[i][0]).not.toBe(out[i - 1][0]);
   });
 });
+
+describe('rounds and the woodpecker collection', () => {
+  it('fills the collection up to its size, without positions of your courses', async () => {
+    const { moduleCollection, woodNeed, startRound, usedIds, roundOf, newProgress } = await import('./progress');
+    const { MODULES, PHASES } = await import('./curriculum');
+    const mod = MODULES[0];
+    const st = { learn: { fork: { ids: ['a', 'b', 'c:x:1'], runs: 1, last: 1, best: 1, passed: true } }, mix: { ids: ['m'], runs: 1, last: 1, best: 1, passed: true } };
+    expect(moduleCollection(mod, st)).toEqual(['a', 'b', 'm']);
+    expect(woodNeed(mod, st)).toBe(PHASES.woodpecker.size - 3);
+    expect(woodNeed(mod, { ...st, woodExtra: Array.from({ length: 300 }, (_, i) => `w${i}`) })).toBe(0);
+    const next = startRound(mod, st, 1850, 7);
+    expect(roundOf(next)).toBe(2);
+    expect(next.startRating).toBe(1850);
+    expect(next.past).toEqual([{ round: 1, start: 1850, end: 1850, ids: ['a', 'b', 'm'], at: 7 }]);
+    expect(usedIds({ ...newProgress(1500), modules: { [mod.id]: next } }).has('a')).toBe(true);
+  });
+});

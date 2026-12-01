@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Icon } from './Icon';
 import type { RunSpec } from './SetRunner';
 import type { RunResult } from './PuzzleRun';
 import { activeProfile, useApp } from '../lib/store';
-import { allMotifs, COMBINATION_THEMES, modules, PHASE_INFO, PHASES, type Module, type Motif } from '../lib/tactics/curriculum';
-import { courses, courseTacticIds, courseTacticLessons, courseTactics, courseTacticTests, needsReimport, useCoursesVersion } from '../lib/courses/courses';
+import { allMotifs, COMBINATION_THEMES, modules, motifByTheme, PHASE_INFO, PHASES, type Module, type Motif } from '../lib/tactics/curriculum';
+import { courses, courseTacticChapters, courseTacticIds, courseTacticLessons, courseTacticTests, needsReimport, useCoursesVersion } from '../lib/courses/courses';
 import { CourseNotes } from './CourseNotes';
 import { loadPuzzles, pickPuzzles, type TPuzzle } from '../lib/tactics/lichess';
 import {
@@ -18,6 +18,10 @@ import {
   moduleCollection,
   moduleProgress,
   moduleStep,
+  roundOf,
+  startRound,
+  usedIds,
+  woodNeed,
   newWood,
   nextModule,
   phaseResult,
@@ -25,6 +29,7 @@ import {
   woodMastered,
   woodTarget,
   type CourseRun,
+  type WoodState,
   type CustomSet,
   type ModuleState,
   type TacticsProgress,
@@ -42,30 +47,12 @@ const fmt = (ms: number) => {
   return s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.round((s % 3600) / 60)}m` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-function allIds(p: TacticsProgress): Set<string> {
-  const ids = new Set<string>();
-  for (const st of Object.values(p.modules)) {
-    for (const ph of Object.values(st.learn)) ph.ids.forEach((i) => ids.add(i));
-    st.mix?.ids.forEach((i) => ids.add(i));
-    st.combine?.ids.forEach((i) => ids.add(i));
-  }
-  for (const c of p.custom) c.ids.forEach((i) => ids.add(i));
-  return ids;
-}
-
 const isCombination = (p: TPuzzle) => p.themes.filter((t) => COMBINATION_THEMES.has(t)).length >= 2;
 
 /** In the order the ids were stored (a set loaded again plays the same way). */
 async function inOrder(ids: string[]): Promise<TPuzzle[]> {
   const map = await loadPuzzles(ids);
   return ids.map((id) => map.get(id)).filter((p): p is TPuzzle => !!p);
-}
-
-/** Your course's positions for a motif not yet in any set, examples first. */
-function ownFresh(theme: string, used: Set<string>, part: 'learn' | 'test' | 'all'): TPuzzle[] {
-  const pool = courseTactics(theme);
-  const list = part === 'learn' ? pool.learn : part === 'test' ? pool.test : [...pool.learn, ...pool.test];
-  return list.filter((p) => !used.has(p.id));
 }
 
 export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onRun: (spec: RunSpec) => void }) {
@@ -78,6 +65,21 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
   const next = nextModule(progress);
   const [showCustom, setShowCustom] = useState(false);
   const [openModule, setOpenModule] = useState<string | null>(next?.id ?? null);
+
+  // Positions of your courses that were missed before they became bonus material: into the course reviews.
+  useEffect(() => {
+    const own = Object.keys(progress.reviews).filter((id) => id.startsWith('c:'));
+    if (!own.length) return;
+    update((p) => {
+      const reviews = { ...p!.reviews };
+      const courseReviews = { ...p!.courseReviews };
+      for (const id of own) {
+        courseReviews[id] = reviews[id];
+        delete reviews[id];
+      }
+      return { ...p!, reviews, courseReviews };
+    });
+  }, [progress.reviews, update]);
 
   // ---- Saving results ----
   // Positions from your courses have no rating: they do not move yours.
@@ -100,36 +102,46 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
       showMotif: motif,
       resumeKey: `learn:${mod.id}:${motif.theme}`,
       build: async () => {
-        const used = allIds(progress);
+        const used = usedIds(progress);
+        const rating = progress.rating + PHASES.learn.offset;
         if (existing?.ids.length) {
-          const kept = await inOrder(existing.ids);
-          const gone = existing.ids.length - kept.length;
-          // A position of your course that is no longer there (the course was removed or read again): a fresh one instead.
-          if (gone > 0 && existing.ids.some((id) => id.startsWith('c:'))) {
-            const own = ownFresh(motif.theme, used, motif.course ? 'all' : 'learn').slice(0, gone);
-            const more = motif.course || own.length >= gone ? [] : await pickPuzzles({ theme: motif.theme, rating: progress.rating + PHASES.learn.offset, count: gone - own.length, exclude: used });
-            kept.push(...own, ...more);
+          // The same set again, without positions of your courses (bonus material, outside the path), filled up with new ones
+          // when it is short (after two misses in a row, only the missed ones stay).
+          const kept = (await inOrder(existing.ids)).filter((x) => !x.id.startsWith('c:'));
+          if (kept.length < PHASES.learn.size) {
+            const more = await pickPuzzles({ theme: motif.theme, rating, count: PHASES.learn.size - kept.length, exclude: used });
+            kept.push(...more);
             setModule(mod.id, (st) => ({ ...st, learn: { ...st.learn, [motif.theme]: { ...st.learn[motif.theme]!, ids: kept.map((x) => x.id) } } }));
           }
           return kept.sort(() => Math.random() - 0.5);
         }
-        // Your course's examples first (in the author's order), then Lichess.
-        const own = ownFresh(motif.theme, used, motif.course ? 'all' : 'learn').slice(0, motif.course ? 12 : PHASES.learn.size);
-        const rest = motif.course || own.length >= PHASES.learn.size ? [] : await pickPuzzles({ theme: motif.theme, rating: progress.rating + PHASES.learn.offset, count: PHASES.learn.size - own.length, exclude: used });
-        const ps = [...own, ...rest];
-        if (!ps.length) throw new Error('No positions left for this motif.');
-        setModule(mod.id, (st) => ({ ...st, learn: { ...st.learn, [motif.theme]: { ids: ps.map((x) => x.id), runs: 0, last: 0, best: 0, passed: false } } }));
+        const ps = await pickPuzzles({ theme: motif.theme, rating, count: PHASES.learn.size, exclude: used });
+        if (!ps.length) throw new Error('Lichess sent no puzzles for this motif. Try again later.');
+        setModule(mod.id, (st) => ({
+          ...st,
+          startRating: st.startRating ?? progress.rating,
+          learn: { ...st.learn, [motif.theme]: { ids: ps.map((x) => x.id), runs: 0, last: 0, best: 0, passed: false } },
+        }));
         return ps;
       },
       onComplete: (results) => {
         const share = results.filter((r) => r.solved).length / results.length;
-        setModule(mod.id, (st) => ({ ...st, learn: { ...st.learn, [motif.theme]: phaseResult(st.learn[motif.theme], st.learn[motif.theme]?.ids ?? results.map((r) => r.id), share, learnNeed) } }));
+        const runs = (existing?.runs ?? 0) + 1;
+        // Missed twice or more: the next try keeps the puzzles you missed and adds new ones, so it does not become a memory test.
+        const refresh = share < learnNeed && runs >= 2;
+        const missedIds = results.filter((r) => !r.solved).map((r) => r.id);
+        setModule(mod.id, (st) => {
+          const ph = phaseResult(st.learn[motif.theme], st.learn[motif.theme]?.ids ?? results.map((r) => r.id), share, learnNeed);
+          return { ...st, learn: { ...st.learn, [motif.theme]: refresh ? { ...ph, ids: missedIds } : ph } };
+        });
         if (firstRun) rateFirst(results);
         missed(results);
         return [
           share >= learnNeed
             ? `${motif.name}: passed (${Math.round(share * 100)}%). On to the next step.`
-            : `${Math.round(share * 100)}% — ${PHASES.learn.pass} of ${PHASES.learn.size} is the aim. Play the same set again: repetition is how the pattern sticks.`,
+            : refresh
+              ? `${Math.round(share * 100)}% — ${PHASES.learn.pass} of ${PHASES.learn.size} is the aim. Next time: the ones you missed, with new ones.`
+              : `${Math.round(share * 100)}% — ${PHASES.learn.pass} of ${PHASES.learn.size} is the aim. Play the same set again: repetition is how the pattern sticks.`,
         ];
       },
     });
@@ -144,20 +156,18 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
       resumeKey: `mix:${mod.id}`,
       askMotif: mod.motifs,
       build: async () => {
-        if (existing?.ids.length) return inOrder(existing.ids);
-        const exclude = allIds(progress);
+        if (existing?.ids.length && (existing.passed || !existing.ids.some((id) => id.startsWith('c:')))) return inOrder(existing.ids);
+        // A new set (or one not passed that still had positions of your courses: those are bonus material now).
+        const exclude = usedIds(progress);
         const per = Math.ceil(PHASES.mix.size / mod.motifs.length);
         const groups: TPuzzle[][] = [];
         for (const motif of mod.motifs) {
-          // Your course's test positions first (the motif is not named in a test either), then Lichess.
-          const own = ownFresh(motif.theme, exclude, motif.course ? 'all' : 'test').slice(0, per);
-          own.forEach((x) => exclude.add(x.id));
-          const ps = motif.course || own.length >= per ? [] : await pickPuzzles({ theme: motif.theme, rating: progress.rating + PHASES.mix.offset, count: per - own.length, exclude });
+          const ps = await pickPuzzles({ theme: motif.theme, rating: progress.rating + PHASES.mix.offset, count: per, exclude });
           ps.forEach((x) => exclude.add(x.id));
-          groups.push([...own, ...ps]);
+          groups.push(ps);
         }
         const ps = interleave(groups).slice(0, PHASES.mix.size);
-        setModule(mod.id, (st) => ({ ...st, mix: { ids: ps.map((x) => x.id), runs: 0, last: 0, best: 0, passed: false } }));
+        setModule(mod.id, (st) => ({ ...st, mix: { ids: ps.map((x) => x.id), runs: existing?.runs ?? 0, last: existing?.last ?? 0, best: existing?.best ?? 0, passed: false } }));
         return ps;
       },
       onComplete: (results) => {
@@ -183,11 +193,10 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
       resumeKey: `combine:${mod.id}`,
       build: async () => {
         if (existing?.ids.length) return inOrder(existing.ids);
-        const exclude = allIds(progress);
-        const lichess = mod.motifs.filter((x) => !x.course);
-        const per = Math.ceil(PHASES.combine.size / lichess.length) + 1;
+        const exclude = usedIds(progress);
+        const per = Math.ceil(PHASES.combine.size / mod.motifs.length) + 1;
         const groups: TPuzzle[][] = [];
-        for (const motif of lichess) {
+        for (const motif of mod.motifs) {
           const ps = await pickPuzzles({ theme: motif.theme, rating: progress.rating + PHASES.combine.offset, count: per, exclude, accept: isCombination, spread: 250 });
           ps.forEach((x) => exclude.add(x.id));
           groups.push(ps);
@@ -233,7 +242,41 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
 
   const runModuleWood = (mod: Module) => {
     const st = progress.modules[mod.id];
-    runWood('Woodpecker', mod.title, moduleCollection(mod, st, courseTacticIds), st?.wood, (fn) => setModule(mod.id, (s) => ({ ...s, wood: fn(s.wood ?? newWood()) })));
+    const save = (fn: (w: WoodState) => WoodState) => setModule(mod.id, (s) => ({ ...s, wood: fn(s.wood ?? newWood()) }));
+    const need = woodNeed(mod, st);
+    if (!need) return runWood('Woodpecker', mod.title, moduleCollection(mod, st), st?.wood, save);
+    // Before the first cycle: the collection is filled up to its size with new puzzles of the module's motifs, a little
+    // below your rating (a woodpecker set should be solvable: speed comes from seeing it at once).
+    const per = Math.ceil(need / mod.motifs.length) + 2;
+    let ids: string[] = [];
+    onRun({
+      title: 'Woodpecker · cycle 1',
+      subtitle: `${mod.title} · making the collection of ${PHASES.woodpecker.size}`,
+      autoNext: true,
+      build: async () => {
+        const exclude = usedIds(progress);
+        const groups: TPuzzle[][] = [];
+        for (const motif of mod.motifs) {
+          const ps = await pickPuzzles({ theme: motif.theme, rating: progress.rating + PHASES.woodpecker.offset, count: per, exclude });
+          ps.forEach((x) => exclude.add(x.id));
+          groups.push(ps);
+        }
+        const extra = interleave(groups).slice(0, need).map((x) => x.id);
+        ids = [...moduleCollection(mod, st), ...extra];
+        setModule(mod.id, (s) => ({ ...s, woodExtra: extra }));
+        return inOrder(cycleOrder(ids, 1).slice(0, WOOD_CHUNK));
+      },
+      onResult: (r) => {
+        save((cur) => advanceWood(cur, ids.length, [{ solved: r.solved, ms: r.ms }]));
+        if (!r.solved) missed([r]);
+      },
+      onComplete: (results) => [`${results.filter((r) => r.solved).length} of ${results.length} at the first try. ${ids.length - results.length} puzzles left in cycle 1.`],
+    });
+  };
+
+  const newRound = (mod: Module) => {
+    setModule(mod.id, (st) => startRound(mod, st, progress.rating));
+    setOpenModule(mod.id);
   };
 
   const runStep = (mod: Module) => {
@@ -244,24 +287,23 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
     else runModuleWood(mod);
   };
 
-  /** All of your course's positions for a motif, in the author's order: a study pass (misses go to review). */
-  const runOwn = (mod: Module, motif: Motif) => {
-    const ids = courseTacticIds(motif.theme);
-    const key = motif.theme;
-    const run = progress.courseRuns?.[key];
+  /** All of your course's positions for a motif, in the author's order: bonus practice, outside the path and the rating.
+   *  Goes on where you stopped; misses get their own spaced reviews. */
+  const runOwn = (theme: string, name: string) => {
+    const ids = courseTacticIds(theme);
+    const run = progress.courseRuns?.[theme];
     const seen = new Set((run?.done ?? []).filter((id) => ids.includes(id)));
-    // Go on where you stopped; when every position was played, a new pass starts.
     const fresh = seen.size >= ids.length;
     const left = fresh ? ids : ids.filter((id) => !seen.has(id));
     const saveRun = (fn: (r: CourseRun) => CourseRun) =>
       update((p) => {
-        const prev = p!.courseRuns?.[key] ?? { done: [], solved: 0, passes: 0 };
-        return { ...p!, courseRuns: { ...p!.courseRuns, [key]: fn(fresh && prev.done.length >= ids.length ? { ...prev, done: [], solved: 0 } : prev) } };
+        const prev = p!.courseRuns?.[theme] ?? { done: [], solved: 0, passes: 0 };
+        return { ...p!, courseRuns: { ...p!.courseRuns, [theme]: fn(fresh && prev.done.length >= ids.length ? { ...prev, done: [], solved: 0 } : prev) } };
       });
     onRun({
-      title: `Your course: ${motif.name}`,
-      subtitle: `${mod.title} · ${ids.length - left.length + 1} of ${ids.length}`,
-      showMotif: motif,
+      title: `Your course: ${name}`,
+      subtitle: `${ids.length - left.length + 1} of ${ids.length}`,
+      showMotif: motifByTheme(theme),
       build: () => inOrder(left),
       onResult: (r) => {
         saveRun((prev) => {
@@ -269,12 +311,24 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
           const complete = ids.every((id) => done.includes(id));
           return { done, solved: prev.solved + (r.solved ? 1 : 0), passes: prev.passes + (complete && !prev.done.includes(r.id) ? 1 : 0) };
         });
-        if (!r.solved) update((p) => ({ ...p!, reviews: addMisses(p!.reviews, [r.id]) }));
+        if (!r.solved) update((p) => ({ ...p!, courseReviews: addMisses(p!.courseReviews ?? {}, [r.id]) }));
       },
       onComplete: (results) => {
         const solved = results.filter((r) => r.solved).length;
-        return [`${solved} of ${results.length} at the first try. The whole chapter is done; the next time starts a new pass. Misses come back for review.`];
+        return [`${solved} of ${results.length} at the first try. The chapter is done; the next time starts a new pass. Misses come back in your course reviews.`];
       },
+    });
+  };
+
+  const courseDue = useMemo(() => dueReviews({ ...progress, reviews: progress.courseReviews ?? {} }), [progress]);
+  const runCourseReviews = () => {
+    const ids = courseDue.slice(0, 30);
+    onRun({
+      title: 'Review: your courses',
+      subtitle: 'Positions from your courses you missed, back after a pause',
+      build: () => inOrder(ids),
+      onResult: (r) => update((p) => ({ ...p!, courseReviews: reviewResult(p!.courseReviews ?? {}, r.id, r.solved) })),
+      onComplete: (results) => [`${results.filter((r) => r.solved).length} of ${results.length} right.`],
     });
   };
 
@@ -288,9 +342,13 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
         const share = results.filter((r) => r.solved).length / results.length;
         update((p) => {
           const prev = p!.courseTests?.[t.id];
-          return { ...p!, courseTests: { ...p!.courseTests, [t.id]: { runs: (prev?.runs ?? 0) + 1, last: share, best: Math.max(prev?.best ?? 0, share) } } };
+          const misses = results.filter((r) => !r.solved).map((r) => r.id);
+          return {
+            ...p!,
+            courseTests: { ...p!.courseTests, [t.id]: { runs: (prev?.runs ?? 0) + 1, last: share, best: Math.max(prev?.best ?? 0, share) } },
+            courseReviews: addMisses(p!.courseReviews ?? {}, misses),
+          };
         });
-        missed(results);
         return [`${Math.round(share * 100)}% at the first try${share >= 0.8 ? ' — passed.' : '. 80% is the aim; the misses come back for review.'}`];
       },
     });
@@ -363,10 +421,20 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
           <button className={`btn ${due.length ? 'primary' : ''}`} disabled={!due.length} onClick={runReviews}>
             <Icon name="train" size={16} /> {due.length ? `Review (${Math.min(due.length, 30)})` : 'Nothing to review'}
           </button>
-          {next && (
+          {next ? (
             <button className={`btn ${due.length ? '' : 'primary'}`} onClick={() => runStep(next)}>
-              <Icon name="next" size={16} /> Continue: {stepLabel(next)}
+              <Icon name="next" size={16} /> Continue: {next.title.split(':')[0]} · {stepLabel(next)}
             </button>
+          ) : (
+            (() => {
+              // Every module done in its round: the next round starts with the module that is furthest behind.
+              const mod = [...MODULES].sort((a, b) => roundOf(progress.modules[a.id]) - roundOf(progress.modules[b.id]))[0];
+              return mod ? (
+                <button className={`btn ${due.length ? '' : 'primary'}`} onClick={() => newRound(mod)}>
+                  <Icon name="next" size={16} /> Round {roundOf(progress.modules[mod.id]) + 1}: {mod.title.split(':')[0]} at {progress.rating}
+                </button>
+              ) : null;
+            })()
           )}
         </div>
         <div className="small muted">
@@ -387,7 +455,10 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
         <div className="studio-section-heading">
           <div>
             <h2>The path</h2>
-            <span>Each module: learn the motifs one by one → mix them → combine them → three woodpecker cycles.</span>
+            <span>
+              Each module: learn the motifs one by one → mix them → combine them → three woodpecker cycles of {PHASES.woodpecker.size}. Then a new round
+              of that module, at your rating of that moment.
+            </span>
           </div>
         </div>
         <div className="stack" style={{ gap: 12 }}>
@@ -403,8 +474,8 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
               onLearn={(m) => runLearn(mod, m)}
               onMix={() => runMix(mod)}
               onCombine={() => runCombine(mod)}
-              onOwn={(m) => runOwn(mod, m)}
-              runs={progress.courseRuns}
+              rating={progress.rating}
+              onNewRound={() => newRound(mod)}
               onWood={() => runModuleWood(mod)}
               onContinue={() => runStep(mod)}
               stepLabel={stepLabel(mod)}
@@ -412,6 +483,8 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
           ))}
         </div>
       </section>
+
+      <CourseBonus runs={progress.courseRuns} due={courseDue.length} queued={Object.keys(progress.courseReviews ?? {}).length} onOwn={runOwn} onReview={runCourseReviews} />
 
       {courseTests.length > 0 && (
         <section className="stack" style={{ gap: 12 }}>
@@ -527,8 +600,8 @@ function ModuleCard(props: {
   onLearn: (m: Motif) => void;
   onMix: () => void;
   onCombine: () => void;
-  onOwn: (m: Motif) => void;
-  runs?: Record<string, CourseRun>;
+  rating: number;
+  onNewRound: () => void;
   onWood: () => void;
   onContinue: () => void;
 }) {
@@ -536,15 +609,24 @@ function ModuleCard(props: {
   const pct = moduleProgress(mod, st);
   const step = moduleStep(mod, st);
   const learned = mod.motifs.every((m) => st?.learn[m.theme]?.passed);
-  const collection = moduleCollection(mod, st, courseTacticIds).length;
+  const collection = moduleCollection(mod, st).length;
+  const round = roundOf(st);
+  const woodSize = Math.max(collection, PHASES.woodpecker.size);
   return (
     <div className={`card card-pad stack eg-section ${step.phase === 'done' ? 'done' : ''}`}>
       <div className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h3>
             {index}. {mod.title}
+            {round > 1 || st?.past?.length ? <span className="tc-round"> · round {round}</span> : null}
           </h3>
           <div className="small muted">{mod.lead}</div>
+          {st?.startRating ? (
+            <div className="small faint">
+              {round > 1 ? `Round ${round}` : 'This round'} started at {st.startRating}
+              {st.past?.length ? ` · before: ${st.past.map((r) => `round ${r.round} ${r.start}→${r.end}`).join(', ')}` : ''}
+            </div>
+          ) : null}
         </div>
         <span className="eg-pct">{step.phase === 'done' ? '✓' : `${Math.round(pct * 100)}%`}</span>
       </div>
@@ -552,9 +634,13 @@ function ModuleCard(props: {
         <div style={{ width: `${pct * 100}%` }} />
       </div>
       <div className="row wrap" style={{ gap: 8 }}>
-        {step.phase !== 'done' && (
+        {step.phase !== 'done' ? (
           <button className={`btn sm ${current ? 'primary' : ''}`} onClick={props.onContinue}>
             <Icon name="play" size={13} /> {stepLabel}
+          </button>
+        ) : (
+          <button className="btn sm primary" onClick={props.onNewRound} title="New Learn, Mix, Combine and woodpecker sets at your rating now; this round is kept in the history">
+            <Icon name="next" size={13} /> Start round {round + 1} at {props.rating}
           </button>
         )}
         <button className="btn sm ghost" onClick={props.onToggle} aria-expanded={open}>
@@ -575,24 +661,22 @@ function ModuleCard(props: {
                   <button key={m.theme} className={`tc-motif ${ph?.passed ? 'passed' : ph?.runs ? 'tried' : ''}`} onClick={() => props.onLearn(m)} title={m.lookFor}>
                     <span className={`eg-dot ${ph?.passed ? 'mastered' : ph?.runs ? 'learning' : 'new'}`} />
                     {m.name}
-                    {courseTacticIds(m.theme).length ? <span className="faint" title="Positions from your course"> · {courseTacticIds(m.theme).length} own</span> : null}
                     {ph?.runs ? <span className="faint"> {Math.round(ph.best * 100)}%</span> : null}
                   </button>
                 );
               })}
             </div>
           </div>
-          <CourseLessons mod={mod} onOwn={props.onOwn} runs={props.runs} />
           <PhaseRow n={2} title={PHASE_INFO.mix.title} detail={`${PHASES.mix.size} puzzles, name the motif · ${Math.round(PHASES.mix.pass * 100)}%`} ph={st?.mix} locked={!learned} onRun={props.onMix} extra={st?.mix?.motifLast !== undefined ? `motifs named ${Math.round((st.mix.motifLast ?? 0) * 100)}%` : undefined} />
           <PhaseRow n={3} title={PHASE_INFO.combine.title} detail={`${PHASES.combine.size} combinations · ${Math.round(PHASES.combine.pass * 100)}%`} ph={st?.combine} locked={!st?.mix?.passed} onRun={props.onCombine} />
           <div className="tc-step">
             <div className="tc-step-head">
               <b>4. {PHASE_INFO.woodpecker.title}</b>
               <span className="small muted">
-                {collection} puzzles × {PHASES.woodpecker.cycles} cycles · {Math.round(PHASES.woodpecker.pass * 100)}% in the last
+                {woodSize} puzzles × {PHASES.woodpecker.cycles} cycles · {Math.round(PHASES.woodpecker.pass * 100)}% in the last
               </span>
             </div>
-            <WoodRow wood={st?.wood} total={collection} locked={!st?.combine?.passed} onRun={props.onWood} />
+            <WoodRow wood={st?.wood} total={st?.wood ? collection : woodSize} locked={!st?.combine?.passed} onRun={props.onWood} />
           </div>
           <div className="small muted">{PHASE_INFO[step.phase === 'done' ? 'woodpecker' : step.phase].why}</div>
         </div>
@@ -601,39 +685,48 @@ function ModuleCard(props: {
   );
 }
 
-/** The text pages of your course for this module's motifs. */
-function CourseLessons({ mod, onOwn, runs }: { mod: Module; onOwn: (m: Motif) => void; runs?: Record<string, CourseRun> }) {
-  const lessons = mod.motifs.flatMap((m) => courseTacticLessons(m.theme));
-  const own = mod.motifs.filter((m) => courseTacticIds(m.theme).length);
-  if (!lessons.length && !own.length) return null;
+/** Your courses as bonus practice: each motif in the author's order, its pages to read, reviews of what you missed. */
+function CourseBonus({ runs, due, queued, onOwn, onReview }: { runs?: Record<string, CourseRun>; due: number; queued: number; onOwn: (theme: string, name: string) => void; onReview: () => void }) {
+  const chapters = courseTacticChapters();
+  if (!chapters.length) return null;
   return (
-    <details className="tc-step">
-      <summary className="small">
-        <b>From your courses</b> · {own.reduce((n, m) => n + courseTacticIds(m.theme).length, 0)} positions
-        {lessons.length ? ` · ${lessons.length} page${lessons.length > 1 ? 's' : ''} to read` : ''}
-      </summary>
-      <div className="small muted" style={{ marginTop: 6 }}>
-        Learn takes the course’s examples first, Mix its test positions; all of them are in the woodpecker cycles. Or go through one chapter in
-        order:
+    <section className="stack" style={{ gap: 12 }}>
+      <div className="studio-section-heading">
+        <div>
+          <h2>Your courses</h2>
+          <span>Bonus practice, outside the path: each motif in the author’s order, with the author’s text afterwards. It does not change your rating.</span>
+        </div>
+        <button className={`btn sm ${due ? 'primary' : ''}`} disabled={!due} onClick={onReview}>
+          <Icon name="train" size={14} /> {due ? `Review (${Math.min(due, 30)})` : queued ? `${queued} in review` : 'Nothing to review'}
+        </button>
       </div>
-      <div className="tc-motifs" style={{ marginTop: 6 }}>
-        {own.map((m) => {
-          const total = courseTacticIds(m.theme).length;
-          const done = Math.min(total, runs?.[m.theme]?.done.length ?? 0);
+      <div className="tc-motifs">
+        {chapters.map((c) => {
+          const total = courseTacticIds(c.theme).length;
+          const done = Math.min(total, runs?.[c.theme]?.done.length ?? 0);
+          if (!total) return null;
           return (
-            <button key={m.theme} className="tc-motif" onClick={() => onOwn(m)} title={done && done < total ? 'Goes on where you stopped' : undefined}>
-              <Icon name="play" size={12} /> {m.name} · {done && done < total ? `${done}/${total}` : total}
-              {runs?.[m.theme]?.passes ? <span className="faint"> ✓{runs[m.theme].passes > 1 ? `×${runs[m.theme].passes}` : ''}</span> : null}
+            <button key={c.theme} className="tc-motif" onClick={() => onOwn(c.theme, c.name)} title={done && done < total ? 'Goes on where you stopped' : c.source}>
+              <span className={`eg-dot ${runs?.[c.theme]?.passes ? 'mastered' : done ? 'learning' : 'new'}`} />
+              {c.name} · {done && done < total ? `${done}/${total}` : total}
+              {runs?.[c.theme]?.passes ? <span className="faint"> ✓{runs[c.theme].passes > 1 ? `×${runs[c.theme].passes}` : ''}</span> : null}
             </button>
           );
         })}
       </div>
-      <div className="stack" style={{ gap: 6, marginTop: 6 }}>
-        {lessons.map((l) => (
-          <CourseNotes key={l.id} title={l.title} source={l.source} fen={l.fen} sans={l.sans ?? []} notes={l.notes} open={false} />
-        ))}
-      </div>
-    </details>
+      {chapters.some((c) => courseTacticLessons(c.theme).length) && (
+        <details className="card card-pad">
+          <summary className="small">
+            <b>Pages to read</b> · {chapters.reduce((n, c) => n + courseTacticLessons(c.theme).length, 0)}
+          </summary>
+          <div className="stack" style={{ gap: 6, marginTop: 8 }}>
+            {chapters.flatMap((c) =>
+              courseTacticLessons(c.theme).map((l) => <CourseNotes key={l.id} title={`${c.name}: ${l.title}`} source={l.source} fen={l.fen} sans={l.sans ?? []} notes={l.notes} open={false} />),
+            )}
+          </div>
+        </details>
+      )}
+    </section>
   );
 }
 
