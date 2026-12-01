@@ -15,6 +15,13 @@ export interface ChangelogEntry {
 /** Newest first. */
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.5.2',
+    date: '2026-12-01',
+    items: [
+      'Sync: training progress from two devices is now merged piece by piece (tactics steps, woodpecker, course chapters, reviews, endgames). Before, the device that saved last replaced the other one’s progress.',
+    ],
+  },
+  {
     version: '1.5.1',
     date: '2026-11-30',
     items: [
