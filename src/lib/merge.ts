@@ -13,6 +13,7 @@
 // - Which profile/repertoire is selected stays a per-device choice.
 import { mergeMistakes } from './mistakes';
 import { mergeChecks } from './checkResults';
+import { mergeEndgames, mergeTactics } from './progressMerge';
 import { cardTime, garbageCollect, type EngineFlag, type RepMove, type Repertoire, type SrsCard } from './repertoire';
 import { syncCards } from './srs';
 import type { AppData, Profile } from './store';
@@ -176,7 +177,13 @@ export function mergeData(local: AppData, remote: AppData, base?: SyncBase | nul
   const alive = (x: Stamped) => !(deleted[x.id] !== undefined && deleted[x.id] >= (x.updatedAt ?? 0));
   const baseReps = new Map((base?.repertoires ?? []).map((r) => [r.id, r]));
 
-  const profiles = unionBy<Profile>(local.profiles, remote.profiles, newer).filter(alive);
+  // A player's settings: the newer copy. Training progress: merged piece by piece, so practice on either device stays.
+  const profiles = unionBy<Profile>(local.profiles, remote.profiles, (l, r) => {
+    const n = newer(l, r);
+    const tactics = mergeTactics(l.tactics, r.tactics);
+    const endgames = mergeEndgames(l.endgames, r.endgames);
+    return { ...n, ...(tactics ? { tactics } : {}), ...(endgames ? { endgames } : {}) };
+  }).filter(alive);
   const profileIds = new Set(profiles.map((p) => p.id));
   const repertoires = unionBy<Repertoire>(local.repertoires, remote.repertoires, (l, r) => mergeRepertoire(l, r, baseReps.get(l.id))).filter(
     (r) => alive(r) && profileIds.has(r.profileId),
