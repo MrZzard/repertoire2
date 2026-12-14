@@ -24,7 +24,7 @@ These are independent dimensions, so a single three-state picker would be mislea
 
 ## Repertoire 1 migration
 
-The apps are separate but share browser origin `zeddyfree-art.github.io` when opened in the same browser profile. The original app stores data in IndexedDB `repertoire-data` (store `app`, key `data`), and its games at key `games`. Repertoire 2 uses `repertoire2-data`.
+The apps are separate but share browser origin `mrzzard.github.io` when opened in the same browser profile. The original app stores data in IndexedDB `repertoire-data` (store `app`, key `data`), and its games at key `games`. Repertoire 2 uses `repertoire2-data`.
 
 **Safety:**
 - The bridge opens the original DB without changing its version, only uses **read-only** transactions and aborts creation if the legacy DB does not exist.
