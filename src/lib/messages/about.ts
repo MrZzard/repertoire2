@@ -228,9 +228,9 @@ export const about = {
     nl: 'Feedback',
   },
   'ab.feedbackD': {
-    en: 'Found a bug or have an idea? Send an e-mail (the version and your device are filled in), or open an issue on GitHub.',
-    es: '¿Has encontrado un error o tienes una idea? Envía un correo (la versión y tu dispositivo ya vienen rellenados) o abre un issue en GitHub.',
-    nl: 'Een fout gevonden of een idee? Stuur een e-mail (de versie en je apparaat worden ingevuld), of open een issue op GitHub.',
+    en: 'Found a bug or have an idea? Send feedback as an issue on GitHub (the version and your device are filled in).',
+    es: '¿Has encontrado un error o tienes una idea? Envía tus comentarios como un issue en GitHub (la versión y tu dispositivo ya vienen rellenados).',
+    nl: 'Een fout gevonden of een idee? Stuur feedback als issue op GitHub (de versie en je apparaat worden ingevuld).',
   },
   'ab.send': {
     en: 'Send feedback',

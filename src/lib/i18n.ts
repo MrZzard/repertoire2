@@ -158,7 +158,7 @@ export function localized<K extends string>(prefix: string): Readonly<Record<K, 
 /** Every key, for tests. */
 export const messageKeys = Object.keys(MESSAGES) as MessageKey[];
 
-/** The feedback e-mail with its subject and opening lines replaced: for asking for another language. */
+/** The feedback issue link with its title and opening lines replaced: for asking for another language. */
 export function withSubjectAndBody(href: string, subject: string, body: string): string {
-  return href.replace(/subject=[^&]*/, `subject=${encodeURIComponent(subject)}`).replace(/body=/, `body=${encodeURIComponent(body)}`);
+  return href.replace(/title=[^&]*/, `title=${encodeURIComponent(subject)}`).replace(/body=/, `body=${encodeURIComponent(body)}`);
 }

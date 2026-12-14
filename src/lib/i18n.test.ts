@@ -86,8 +86,8 @@ describe('i18n', () => {
     expect(detectLang(['fr-FR'])).toBe('en-GB');
   });
 
-  it('replaces the subject and puts the request above the device details', () => {
-    const href = withSubjectAndBody('mailto:x@example.org?subject=App%20feedback&body=%0A%E2%80%94v1', 'Taal', 'Taal: ');
-    expect(href).toBe('mailto:x@example.org?subject=Taal&body=Taal%3A%20%0A%E2%80%94v1');
+  it('replaces the title and puts the request above the device details', () => {
+    const href = withSubjectAndBody('https://github.com/o/r/issues/new?title=App%20feedback&body=%0A%E2%80%94v1', 'Taal', 'Taal: ');
+    expect(href).toBe('https://github.com/o/r/issues/new?title=Taal&body=Taal%3A%20%0A%E2%80%94v1');
   });
 });

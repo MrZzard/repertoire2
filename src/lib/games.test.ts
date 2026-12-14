@@ -311,7 +311,7 @@ describe('updating games and keeping unknown data', () => {
 
 describe('pawnquestGame', () => {
   const pgn = `[Event "Pawnquest"]
-[Site "https://zeddyfree-art.github.io/pawnquest/"]
+[Site "https://mrzzard.github.io/pawnquest/"]
 [Date "2026.10.29"]
 [White "Pip"]
 [Black "Zed"]

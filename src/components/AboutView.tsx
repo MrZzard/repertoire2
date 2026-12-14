@@ -4,7 +4,7 @@ import { Fragment } from 'react';
 import { Icon } from './Icon';
 import { lang, rich, t, useLang } from '../lib/i18n';
 
-const REPO = 'https://github.com/zeddyfree-art/repertoire2';
+const REPO = 'https://github.com/MrZzard/repertoire2';
 
 /** Why the app exists, what it does, how it works and how to make your own version. Also reachable before
  *  any player exists (from the first screen) and as a link: …/chess/#about. */
@@ -111,7 +111,7 @@ export function AboutView({ standalone = false }: { standalone?: boolean }) {
         <h2>{t('ab.feedback')}</h2>
         <p>{t('ab.feedbackD')}</p>
         <div className="row wrap about-links">
-          <a className="btn sm primary" href={feedbackHref()}>
+          <a className="btn sm primary" href={feedbackHref()} target="_blank" rel="noreferrer">
             <Icon name="flag" size={14} /> {t('ab.send')}
           </a>
           <a className="btn sm" href={`${REPO}/issues`} target="_blank" rel="noreferrer">

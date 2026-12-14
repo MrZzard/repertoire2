@@ -34,12 +34,12 @@
     "vitest": "^5.0.2"
   },
   "license": "GPL-3.0-only",
-  "homepage": "https://zeddyfree-art.github.io/repertoire2/",
+  "homepage": "https://mrzzard.github.io/repertoire2/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zeddyfree-art/repertoire2.git"
+    "url": "git+https://github.com/MrZzard/repertoire2.git"
   },
   "bugs": {
-    "url": "https://github.com/zeddyfree-art/repertoire2/issues"
+    "url": "https://github.com/MrZzard/repertoire2/issues"
   }
 }

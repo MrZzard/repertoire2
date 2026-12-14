@@ -466,10 +466,9 @@ export const core = {
     nl: 'Een andere taal aanvragen',
   },
   'set.requestHelp': {
-    en: 'Opens an e-mail to the maker. Write which language you would like, and tell us if you would help translate it.',
-    us: 'Opens an email to the maker. Write which language you would like, and tell us if you would help translate it.',
-    es: 'Abre un correo para el creador. Escribe qué idioma te gustaría y dinos si ayudarías a traducirlo.',
-    nl: 'Opent een e-mail aan de maker. Schrijf welke taal je zou willen, en laat weten of je wilt helpen vertalen.',
+    en: 'Opens an issue on GitHub. Write which language you would like, and tell us if you would help translate it.',
+    es: 'Abre un issue en GitHub. Escribe qué idioma te gustaría y dinos si ayudarías a traducirlo.',
+    nl: 'Opent een issue op GitHub. Schrijf welke taal je zou willen, en laat weten of je wilt helpen vertalen.',
   },
   'set.requestSubject': {
     en: 'Repertoire 2 — language request',

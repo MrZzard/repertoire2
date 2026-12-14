@@ -34,7 +34,7 @@ Open <https://console.cloud.google.com/apis/library/drive.googleapis.com> and cl
 1. Left menu **Clients** → **Create client**.
 2. Application type: **Web application**. Name: `Repertoire web`.
 3. **Authorized JavaScript origins** → **Add URI**: `https://<your-github-user>.github.io`
-   (for this repository: `https://zeddyfree-art.github.io`). Add `http://localhost:5173` too if you
+   (for this repository: `https://mrzzard.github.io`). Add `http://localhost:5173` too if you
    develop locally. No redirect URIs are needed.
 4. **Create**, and copy the **Client ID** (it ends in `.apps.googleusercontent.com`).
 
@@ -45,19 +45,19 @@ these (they are pages of the app itself, so they always match the deployed versi
 
 | Field | Value |
 | --- | --- |
-| Application home page | `https://zeddyfree-art.github.io/chess/` |
-| Application privacy policy link | `https://zeddyfree-art.github.io/chess/privacy.html` |
-| Application terms of service link | `https://zeddyfree-art.github.io/chess/terms.html` |
-| Authorized domains | `zeddyfree-art.github.io` |
+| Application home page | `https://mrzzard.github.io/repertoire2/` |
+| Application privacy policy link | `https://mrzzard.github.io/repertoire2/privacy.html` |
+| Application terms of service link | `https://mrzzard.github.io/repertoire2/terms.html` |
+| Authorized domains | `mrzzard.github.io` |
 
 Notes:
 
 - The home page must be publicly reachable and must itself link to the privacy policy. The app does this (footer on
   every screen, and static text for crawlers that don't run JavaScript).
 - Google may ask you to *verify* the authorized domain in Google Search Console. `github.io` sites are special: you can only
-  verify your own subdomain, and only at its root (`https://zeddyfree-art.github.io/`). Project pages such as `/chess/`
+  verify your own subdomain, and only at its root (`https://mrzzard.github.io/`). Project pages such as `/chess/`
   live below that root, so for verification you would create a small extra repository named exactly
-  `zeddyfree-art.github.io` that contains Google's verification HTML file. Because the app only uses the non-sensitive
+  `mrzzard.github.io` that contains Google's verification HTML file. Because the app only uses the non-sensitive
   `drive.file` scope, you can also leave the three link fields and the authorized domain empty and skip verification.
 - The support e-mail on this page is shown to users on the consent screen. Use a dedicated address if you prefer.
 

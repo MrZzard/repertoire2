@@ -141,7 +141,7 @@ export function SettingsView() {
           </label>
           <p className="help">{t('set.languageHelp')}</p>
           <div className="row wrap" style={{ gap: 10, alignItems: 'center' }}>
-            <a className="btn" href={withSubjectAndBody(feedbackHref(), t('set.requestSubject'), t('set.requestBody'))}>
+            <a className="btn" href={withSubjectAndBody(feedbackHref(), t('set.requestSubject'), t('set.requestBody'))} target="_blank" rel="noreferrer">
               <Icon name="plus" size={14} /> {t('set.requestLanguage')}
             </a>
             <span className="help">{t('set.requestHelp')}</span>
@@ -259,10 +259,10 @@ export function SettingsView() {
             <a href="#about">{t('st.aboutApp')}</a>
             <a href="privacy.html">{t('footer.privacy')}</a>
             <a href="terms.html">{t('footer.terms')}</a>
-            <a href="https://github.com/zeddyfree-art/repertoire2" target="_blank" rel="noreferrer">
+            <a href="https://github.com/MrZzard/repertoire2" target="_blank" rel="noreferrer">
               {t('st.source')}
             </a>
-            <a href="https://github.com/zeddyfree-art/repertoire2/issues" target="_blank" rel="noreferrer">
+            <a href="https://github.com/MrZzard/repertoire2/issues" target="_blank" rel="noreferrer">
               {t('footer.problem')}
             </a>
           </div>
@@ -324,7 +324,7 @@ function SyncCard({ onRestore }: { onRestore: (d: AppData, source: string) => vo
             <div>
               {rich('st.notSetUp', {
                 link: (
-                  <a href="https://github.com/zeddyfree-art/repertoire2/blob/HEAD/docs/google-drive-setup.md" target="_blank" rel="noreferrer">
+                  <a href="https://github.com/MrZzard/repertoire2/blob/HEAD/docs/google-drive-setup.md" target="_blank" rel="noreferrer">
                     {t('st.guide')}
                   </a>
                 ),

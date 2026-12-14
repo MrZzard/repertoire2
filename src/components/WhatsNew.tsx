@@ -26,7 +26,7 @@ export function WhatsNew() {
         ))}
       </ul>
       <div className="small muted">
-        {t('news.feedback')} <a href={feedbackHref()}>{t('footer.feedback')}</a>.
+        {t('news.feedback')} <a href={feedbackHref()} target="_blank" rel="noreferrer">{t('footer.feedback')}</a>.
       </div>
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button className="btn primary" autoFocus onClick={close}>

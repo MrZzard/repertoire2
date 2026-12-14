@@ -184,7 +184,7 @@ export function mistakesToPgn(cards: readonly MistakeCard[]): string {
       const bad = c.kind === 'blunder' || c.kind === 'miss' ? '??' : c.kind === 'inaccuracy' ? '?!' : '?';
       const head = [
         `[Event "${pgnEscape(`My mistake: ${game?.label ?? 'a game'}`).replace(/"/g, "'")}"]`,
-        `[Site "https://zeddyfree-art.github.io/chess/"]`,
+        `[Site "https://mrzzard.github.io/repertoire2/"]`,
         `[Date "${new Date(c.createdAt).toISOString().slice(0, 10).replace(/-/g, '.')}"]`,
         `[Round "-"]`,
         `[White "${c.side === 'white' ? 'You' : 'Opponent'}"]`,
