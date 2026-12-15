@@ -40,8 +40,13 @@ colors:
   slate-dark: "#b2c0cb"
   brick-dark: "#e68e76"
   ochre-dark: "#e5ba75"
+  mine-green-soft-dark: "#284334"
+  slate-soft-dark: "#313e46"
+  brick-soft-dark: "#4c302b"
+  ochre-soft-dark: "#4a3e2a"
+  tree-edge-dark: "#536157"
   on-club-green: "#ffffff"
-  on-club-green-dark: "#14241b"
+  on-club-green-dark: "#161e1d"
 typography:
   display:
     fontFamily: "Georgia, 'Times New Roman', serif"
@@ -211,7 +216,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Repertoire 2
-Colors: primary: club-green #416a51; secondary: old-brass #a88348; tertiary: mine-green #3d7854; neutral: ivory-paper #f5f2eb; primary: club-green-soft #e2ece2; primary: moss #476949 (+34 more in the sidecar)
+Colors: primary: club-green #416a51; secondary: old-brass #a88348; tertiary: mine-green #3d7854; neutral: ivory-paper #f5f2eb; primary: club-green-soft #e2ece2; primary: moss #476949 (+39 more in the sidecar)
 Fonts: Georgia (display, headline, title, lede, numeral); Inter (body, section-label, eyebrow, caption)
 Spacing: xs 6px, sm 8px, md 12px, lg 16px, xl 20px, 2xl 26px
 Radius: field 8px, button 9px, card 13px, card-lg 17px, panel 20px, pill 999px
@@ -220,6 +225,7 @@ Rules:
 - The One Accent Rule. Club Green is the only colour that means "you can act here." Brass and Ochre label things; they never mark a control.
 - The Chess Meaning Rule. Mine Green, Slate, Brick and Ochre always mean the same thing (yours, theirs, gap, due) in every view.
 - The Twin Rule. Every colour token has a dark-mode twin, and new colours must too.
+- The On-Accent Rule. Anything drawn on a Club Green fill takes `--on-accent` (white in light mode, dark ink in dark mode), never a hard-coded white and never the accent itself.
 - The Serif Speaks, the Sans Works Rule. Serif is for headings and headline numbers only.
 - The Tabular Rule. Numbers that sit in columns or change in place use tabular figures (`.num`).
 - The One Lifted Hero Rule. At most one coloured, lifted block per screen.

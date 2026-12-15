@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-15T04:10:49.149Z",
+  "generatedAt": "2026-12-15T14:23:25.397Z",
   "title": "Design System: Repertoire 2",
   "extensions": {
     "colorMeta": {
@@ -574,6 +574,81 @@
           "#ffebcc"
         ]
       },
+      "mine-green-soft-dark": {
+        "role": "tertiary",
+        "displayName": "Mine Green Soft (dark mode)",
+        "canonical": "oklch(35.6% 0.042 159.0)",
+        "tonalRamp": [
+          "#070d09",
+          "#1d2821",
+          "#35473c",
+          "#4f6859",
+          "#708a7a",
+          "#96ab9e",
+          "#bfcdc4",
+          "#e8f1ec"
+        ]
+      },
+      "slate-soft-dark": {
+        "role": "tertiary",
+        "displayName": "Slate Soft (dark mode)",
+        "canonical": "oklch(35.6% 0.022 235.3)",
+        "tonalRamp": [
+          "#090c0d",
+          "#20262a",
+          "#3b4349",
+          "#57636b",
+          "#77858d",
+          "#9ca7ad",
+          "#c3cacf",
+          "#ebeff2"
+        ]
+      },
+      "brick-soft-dark": {
+        "role": "tertiary",
+        "displayName": "Brick Soft (dark mode)",
+        "canonical": "oklch(34.2% 0.042 30.5)",
+        "tonalRamp": [
+          "#100908",
+          "#2e211f",
+          "#503c39",
+          "#755a54",
+          "#987a75",
+          "#b79f9a",
+          "#d6c5c1",
+          "#f6ecea"
+        ]
+      },
+      "ochre-soft-dark": {
+        "role": "secondary",
+        "displayName": "Ochre Soft (dark mode)",
+        "canonical": "oklch(37.1% 0.036 80.0)",
+        "tonalRamp": [
+          "#0d0b07",
+          "#29241c",
+          "#494133",
+          "#6b604d",
+          "#8d816d",
+          "#ada494",
+          "#cfc8bd",
+          "#f2eee7"
+        ]
+      },
+      "tree-edge-dark": {
+        "role": "neutral",
+        "displayName": "Tree Edge (dark mode)",
+        "canonical": "oklch(47.7% 0.023 154.3)",
+        "tonalRamp": [
+          "#090c0a",
+          "#212723",
+          "#3c453e",
+          "#58655c",
+          "#79867d",
+          "#9ea8a0",
+          "#c4cbc6",
+          "#ebf0ec"
+        ]
+      },
       "on-club-green": {
         "role": "neutral",
         "displayName": "On Club Green",
@@ -592,16 +667,16 @@
       "on-club-green-dark": {
         "role": "neutral",
         "displayName": "On Club Green (dark mode)",
-        "canonical": "oklch(24.3% 0.028 158.8)",
+        "canonical": "oklch(22.7% 0.012 187.0)",
         "tonalRamp": [
-          "#070d09",
-          "#1d2721",
-          "#37433c",
-          "#526258",
-          "#74857b",
-          "#9aa9a0",
-          "#c2cec6",
-          "#e8f1eb"
+          "#090c0b",
+          "#202525",
+          "#3b4140",
+          "#57605e",
+          "#798281",
+          "#9fa6a5",
+          "#c6cccb",
+          "#ebf0ef"
         ]
       }
     },
@@ -739,7 +814,7 @@
       "refersTo": "button-primary",
       "description": "The one main action in a working area.",
       "html": "<button class=\"ds-btn ds-btn-primary\">Add move</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border, #ded7ca); background: var(--surface, #fffdf8); color: var(--text, #242b27); font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; cursor: pointer; transition: background .12s, border-color .12s; } .ds-btn:focus-visible { outline: 3px solid var(--accent, #416a51); outline-offset: 3px; } .ds-btn-primary { background: var(--accent, #416a51); border-color: var(--accent, #416a51); color: #fff; } .ds-btn-primary:hover { filter: brightness(1.08); }"
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border, #ded7ca); background: var(--surface, #fffdf8); color: var(--text, #242b27); font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; cursor: pointer; transition: background .12s, border-color .12s; } .ds-btn:focus-visible { outline: 3px solid var(--accent, #416a51); outline-offset: 3px; } .ds-btn-primary { background: var(--accent, #416a51); border-color: var(--accent, #416a51); color: var(--on-accent, #fff); } .ds-btn-primary:hover { filter: brightness(1.08); }"
     },
     {
       "name": "Default Button",
@@ -827,6 +902,11 @@
         "section": "colors"
       },
       {
+        "name": "The On-Accent Rule",
+        "body": "Anything drawn on a Club Green fill takes `--on-accent`, never a hard-coded white and never the accent itself. Accent text on an accent fill measured 1:1 and vanished.",
+        "section": "colors"
+      },
+      {
         "name": "The Serif Speaks, the Sans Works Rule",
         "body": "Serif is for headings and headline numbers only. Moves, tables, buttons, form labels and anything read at speed stay in the sans.",
         "section": "typography"
@@ -850,6 +930,7 @@
     "dos": [
       "**Do** read colours from the CSS variables (`--accent`, `--surface`, `--gap`…) so light and dark modes both work.",
       "**Do** keep Club Green for actions and selection only, and keep the chess-meaning colours to their meanings.",
+      "**Do** colour text and marks on a Club Green fill with `--on-accent`.",
       "**Do** set headings and headline numbers in Georgia and everything else in the platform sans.",
       "**Do** use `var(--shadow)` and a 1px Paper Border on every new card.",
       "**Do** keep one lifted, coloured hero per screen at most.",

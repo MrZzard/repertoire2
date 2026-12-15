@@ -40,8 +40,13 @@ colors:
   slate-dark: "#b2c0cb"
   brick-dark: "#e68e76"
   ochre-dark: "#e5ba75"
+  mine-green-soft-dark: "#284334"
+  slate-soft-dark: "#313e46"
+  brick-soft-dark: "#4c302b"
+  ochre-soft-dark: "#4a3e2a"
+  tree-edge-dark: "#536157"
   on-club-green: "#ffffff"
-  on-club-green-dark: "#14241b"
+  on-club-green-dark: "#161e1d"
 typography:
   display:
     fontFamily: "Georgia, 'Times New Roman', serif"
@@ -236,6 +241,7 @@ Tokens are set in `src/styles.css` (`:root[data-theme="light"]` and `[data-theme
 
 ### Primary
 - **Club Green** (`--accent`): the one interactive accent. Primary buttons, the active nav item, selected chips, focus rings, progress bars and chart lines. In dark mode it turns into a pale sage so it stays bright on the dark green page.
+- **On Club Green** (`--on-accent`): text and marks on a Club Green fill. White in light mode (6.2:1); Ivory Paper's dark ink in dark mode (9.2:1), because there the accent is pale. Used by the primary button, the current move in a line, the theme toggle, the active Skills tab and its badge, the current calculation depth and the drawing-count pip.
 - **Club Green Soft** (`--accent-soft`): the tint behind selected nav items, selected chips, info feedback and hover on move rows.
 - **Moss** and **Moss Light**: the two ends of the gradient on the Home "Today" session hero (`linear-gradient(119deg, moss, moss-light)`). Used nowhere else.
 - **Moss Deep**: the solid pill button that sits on the Moss hero.
@@ -268,6 +274,8 @@ Tokens are set in `src/styles.css` (`:root[data-theme="light"]` and `[data-theme
 
 **The Twin Rule.** Every colour token has a dark-mode twin, and new colours must too. Read the CSS variable; never hard-code a light-mode hex in a component.
 
+**The On-Accent Rule.** Anything drawn on a Club Green fill takes `--on-accent`, never a hard-coded white and never the accent itself. Accent text on an accent fill measured 1:1 and vanished.
+
 ## Typography
 
 **Display Font:** Georgia (with 'Times New Roman', serif)
@@ -298,7 +306,7 @@ Inter is named first but no web font ships, so most visitors see their system UI
 - **Desktop (1101px and up):** a fixed left sidebar 248px wide holds the brand (90px tall) and the nav; main content is padded 17–27px and capped at 1660px. Home caps at 1400px.
 - **Mid widths (601–1100px):** the nav moves into the top bar; the brand shrinks to the knight with the word "repertoire," and the full lockup is hidden.
 - **Phones (600px and down):** the nav becomes a fixed bottom tab bar of equal-width buttons with tiny labels, padded for the safe area; main content gets 85–88px of bottom padding to clear it.
-- **Workspaces:** Build and Train are a two-column grid of board plus side panel above 900px, one column below. The board size comes from `--board`, a `min()`/`clamp()` of viewport height, width and the `--board-hmax` cap set by `Board.tsx`, so the whole board always fits. In one column the board sticks under the top bar while the panel scrolls beneath it (`src/board-focus.css`).
+- **Workspaces:** Build and Train are a two-column grid of board plus side panel above 900px, one column below. The board size comes from `--board`, a `min()`/`clamp()` of viewport height, width and the `--board-hmax` cap set by `Board.tsx`, so the whole board always fits. Build's board column is sized to the whole board card, not the board alone (`--board-card`: the board plus 44px for the eval bar, its gap, the card padding and border), so the board never spills out of its card. In one column the board sticks under the top bar while the panel scrolls beneath it (`src/board-focus.css`).
 - **Home:** a two-column dashboard flow (hero across the top, Continue and Progress side by side, KPI row) that becomes one column at 850px.
 - **Rhythm:** gaps step through 6, 8, 12, 16, 20 and 26px; cards pad 16–26px, tighter on phones (15–20px).
 - **Breakpoints in use:** 1100, 920/900, 850, 700, 600, 480 and 360px.
@@ -335,7 +343,7 @@ Soft, generous curves throughout; nothing square except the chessboard squares.
 ### Buttons
 Soft, sure and quiet: one clear main action per area, the rest calm.
 - **Default** (`.btn`): Ivory Surface, hairline border, 34px tall, 9px corners; hover fills with Ivory Surface 2. Sizes: small 28px, large 44px.
-- **Primary** (`.btn.primary`): Club Green fill, white text in light mode and dark green text in dark mode; hover brightens slightly. In Train, primary buttons become pills.
+- **Primary** (`.btn.primary`): Club Green fill with On Club Green text (white in light mode, dark ink in dark mode); hover brightens slightly. In Train, primary buttons become pills.
 - **Ghost** (`.btn.ghost`): no border or fill until hover.
 - **Danger** (`.btn.danger`): Brick text; `.solid` fills with Brick.
 - **Session pill** (`.studio-training-button`): Moss Deep pill on the hero, 48px tall, rising 1px on hover. Secondary hero buttons are translucent dark pills with a white outline.
@@ -380,6 +388,7 @@ The chessboard sits in a 10px-padded, 16px-rounded Ivory Surface frame with the 
 ### Do:
 - **Do** read colours from the CSS variables (`--accent`, `--surface`, `--gap`…) so light and dark modes both work.
 - **Do** keep Club Green for actions and selection only, and keep the chess-meaning colours to their meanings.
+- **Do** colour text and marks on a Club Green fill with `--on-accent`.
 - **Do** set headings and headline numbers in Georgia and everything else in the platform sans.
 - **Do** use `var(--shadow)` and a 1px Paper Border on every new card.
 - **Do** keep one lifted, coloured hero per screen at most.
