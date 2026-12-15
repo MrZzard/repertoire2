@@ -209,188 +209,38 @@ components:
 
 # Design System: Repertoire 2
 
-## Overview
-
-**Creative North Star: "The Club Study"**
-
-Repertoire 2 feels like a quiet room in a chess club: ivory paper, green baize, a brass lamp, and a board on the table. The player comes here every day to train, so the room is warm but never busy. Serif headlines give the room its voice. A plain sans-serif carries the working interface, where the player reads moves, numbers and controls at speed.
-
-The mood is warm, calm and practical. Warmth comes from the paper tones, the club green and a touch of brass, not from decoration. Each screen has one clear thing to do next. On Home that is the green "Today" session hero. In Build, Train and Tree it is the board, framed as the main instrument with calm cards around it. Density is high where the owner works daily (Build's side panel, the explorer table, the tree), and the editorial serif appears only in headings and big numbers.
-
-The look is called Warm Studio in the repo (`docs/workspace-and-brand-2026-11-16.md`), and PRODUCT.md commits to keeping and improving it. Refine it; do not replace it. The identity assets are fixed: the laurel-knight mark and wordmark (`public/`), and the photographic ivory queen in the Home header.
-
-**Key Characteristics:**
-- Ivory paper page, slightly brighter ivory cards, hairline warm borders.
-- Club green as the single interactive accent; brass and ochre for small labels and highlights.
-- Georgia serif for headings, numerals and the italic lede; system sans for everything else.
-- Generous rounding (9px controls, 13–20px cards, pill-shaped main actions).
-- Soft, wide paper shadows on cards; one lifted, coloured hero per screen.
-- Light and dark modes are both first-class; every colour has a dark twin.
-- Desktop gets a fixed left sidebar; phones get a bottom tab bar; no feature is cut on phones.
-
-## Colors
-
-A warm, low-saturation palette: green on paper, with brass and earth tones that carry chess meaning (your moves, the opponent's, gaps, due cards).
-
-Tokens are set in `src/styles.css` (`:root[data-theme="light"]` and `[data-theme="dark"]`, the Warm Studio block near the end of the file) and in `src/studio.css` (`--studio-*`). The theme is always set as a `data-theme` attribute by `src/lib/appearance.ts`. The earlier blue palette at the top of `styles.css` is legacy; the Warm Studio block overrides it everywhere. Code reads the CSS variables (`--accent`, `--surface`, `--gap`…); the names below are the design names for them.
-
-### Primary
-- **Club Green** (`--accent`): the one interactive accent. Primary buttons, the active nav item, selected chips, focus rings, progress bars and chart lines. In dark mode it turns into a pale sage so it stays bright on the dark green page.
-- **Club Green Soft** (`--accent-soft`): the tint behind selected nav items, selected chips, info feedback and hover on move rows.
-- **Moss** and **Moss Light**: the two ends of the gradient on the Home "Today" session hero (`linear-gradient(119deg, moss, moss-light)`). Used nowhere else.
-- **Moss Deep**: the solid pill button that sits on the Moss hero.
-
-### Secondary
-- **Old Brass** (`--studio-gold`): eyebrow labels on workspace headers and the icons in the KPI tiles. Ornamental, small, never interactive.
-- **Ochre** (`--due`): cards due for review, and the eyebrow on Home and the repertoire cards.
-
-### Tertiary (chess meaning)
-- **Mine Green** (`--mine`): your repertoire's moves and your side.
-- **Slate** (`--opp`): the opponent's moves.
-- **Brick** (`--gap`): gaps in the repertoire, blunders and misses, destructive actions.
-- Each has a **Soft** tint for badge backgrounds; the text of a badge is always its own full colour on its soft tint.
-- Move-quality symbols use their own fixed colours (`.sym.bad`, `.sym.mistake`, `.sym.inaccuracy` in `styles.css`), with lighter twins in dark mode.
-
-### Neutral
-- **Ivory Paper** (`--bg`): the page.
-- **Ivory Surface** (`--surface`): cards, sidebar, bottom bar, default buttons, fields.
-- **Ivory Surface 2 / 3** (`--surface-2`, `--surface-3`): tab tracks, hover fills, progress tracks, inset option tiles.
-- **Paper Border** (`--border`): every hairline: card edges, dividers, chips, fields.
-- **Ink Green** (`--text`): body text; a green-tinted near-black, never pure black.
-- **Ink Muted** (`--muted`): secondary text and captions.
-- **Ink Faint** (`--faint`): hints and footnotes only.
-- **Tree Edge** (`--edge`): lines between nodes in the repertoire tree.
-
-### Named Rules
-**The One Accent Rule.** Club Green is the only colour that means "you can act here." Brass and Ochre label things; they never mark a control.
-
-**The Chess Meaning Rule.** Mine Green, Slate, Brick and Ochre always mean the same thing (yours, theirs, gap, due) in every view. Never use them for decoration or for another meaning.
-
-**The Twin Rule.** Every colour token has a dark-mode twin, and new colours must too. Read the CSS variable; never hard-code a light-mode hex in a component.
-
-## Typography
-
-**Display Font:** Georgia (with 'Times New Roman', serif)
-**Body Font:** Inter (with ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif)
-
-Inter is named first but no web font ships, so most visitors see their system UI font (Segoe UI on Windows, San Francisco on Apple devices). Treat the body face as "the platform sans."
-
-**Character:** a bookish serif for the voice of the room (greetings, section titles, the numbers that matter) beside a neutral sans that keeps dense working screens fast to scan.
-
-### Hierarchy
-- **Display** (Georgia 700, clamp 34–58px, line-height 1.06, tight tracking): the Home greeting only.
-- **Headline** (Georgia 700, clamp 26–41px): the Today hero title and workspace header titles (Build, Train, Tree use clamp 26–37px).
-- **Title** (Georgia 700, 25px, 22px on phones): panel and section headings such as "Continue where you left off."
-- **Lede** (Georgia italic, clamp 16–24px, muted): the one line under the greeting.
-- **Numeral** (Georgia 700, clamp 24–34px): KPI tiles, repertoire card stats, the training count.
-- **Body** (sans 400, 14px, line-height 1.45): all working text, controls, tables.
-- **Section label** (sans 650, 13px, caps, 0.04em, muted): `h3` labels inside working panels.
-- **Eyebrow** (sans 750–800, 10–12px, caps, 0.12–0.14em): small kicker above a headline, in Ochre or Old Brass.
-- **Caption** (sans, 11–12px, muted): stat labels, chart notes, list sub-lines.
-
-### Named Rules
-**The Serif Speaks, the Sans Works Rule.** Serif is for headings and headline numbers only. Moves, tables, buttons, form labels and anything read at speed stay in the sans.
-
-**The Tabular Rule.** Numbers that sit in columns or change in place use tabular figures (`.num`).
-
-## Layout
-
-- **Desktop (1101px and up):** a fixed left sidebar 248px wide holds the brand (90px tall) and the nav; main content is padded 17–27px and capped at 1660px. Home caps at 1400px.
-- **Mid widths (601–1100px):** the nav moves into the top bar; the brand shrinks to the knight with the word "repertoire," and the full lockup is hidden.
-- **Phones (600px and down):** the nav becomes a fixed bottom tab bar of equal-width buttons with tiny labels, padded for the safe area; main content gets 85–88px of bottom padding to clear it.
-- **Workspaces:** Build and Train are a two-column grid of board plus side panel above 900px, one column below. The board size comes from `--board`, a `min()`/`clamp()` of viewport height, width and the `--board-hmax` cap set by `Board.tsx`, so the whole board always fits. In one column the board sticks under the top bar while the panel scrolls beneath it (`src/board-focus.css`).
-- **Home:** a two-column dashboard flow (hero across the top, Continue and Progress side by side, KPI row) that becomes one column at 850px.
-- **Rhythm:** gaps step through 6, 8, 12, 16, 20 and 26px; cards pad 16–26px, tighter on phones (15–20px).
-- **Breakpoints in use:** 1100, 920/900, 850, 700, 600, 480 and 360px.
-
-## Elevation & Depth
-
-Warm Studio is soft paper. Cards sit slightly above the page with one shared, wide, faint shadow and a hairline border. Only the Today session hero is lifted and coloured, which is what makes it the first thing to do.
-
-### Shadow Vocabulary
-- **Paper** (`--shadow`; light `0 2px 4px rgba(36,43,39,.035), 0 12px 32px rgba(36,43,39,.055)`, dark `0 2px 8px rgba(0,0,0,.12), 0 14px 35px rgba(0,0,0,.18)`): every card, workspace header, board frame and KPI tile.
-- **Hero lift** (`0 10px 24px rgba(39,63,42,.10)`): the Today session hero only.
-- **Card hover** (`0 8px 28px rgba(35,49,37,.11)` with a 2px rise): repertoire cards on Home.
-- **Selected tab** (`0 2px 5px rgba(33,39,28,.07)`): the active tab inside a tab track.
-- **Toast** (`0 8px 30px rgba(0,0,0,.25)`): the inverted toast at the bottom of the screen.
-
-### Named Rules
-**The One Lifted Hero Rule.** At most one coloured, lifted block per screen. Everything else is paper.
-
-**The Shared Shadow Rule.** Cards use `var(--shadow)`, never a new shadow value, so both modes stay in step.
-
-## Shapes
-
-Soft, generous curves throughout; nothing square except the chessboard squares.
-- **Fields and small controls:** gently rounded (8px).
-- **Buttons:** 9px.
-- **Cards:** 13px (`--radius`) for working cards, 17px for workspace and repertoire cards, 19–20px for the hero, workspace header and Home panels.
-- **Pills (999px):** main actions (session buttons, train actions), chips, badges, the repertoire selector, the theme toggle and the back-to-Home link.
-- **Circles:** icon buttons in the preview and Continue list (39–46px).
-- **Board:** 5–8px corners inside a 16px-rounded board frame.
-- **Tree nodes:** 9px-rounded rectangles; the selected node gets a heavier stroke.
-
-## Components
-
-### Buttons
-Soft, sure and quiet: one clear main action per area, the rest calm.
-- **Default** (`.btn`): Ivory Surface, hairline border, 34px tall, 9px corners; hover fills with Ivory Surface 2. Sizes: small 28px, large 44px.
-- **Primary** (`.btn.primary`): Club Green fill, white text in light mode and dark green text in dark mode; hover brightens slightly. In Train, primary buttons become pills.
-- **Ghost** (`.btn.ghost`): no border or fill until hover.
-- **Danger** (`.btn.danger`): Brick text; `.solid` fills with Brick.
-- **Session pill** (`.studio-training-button`): Moss Deep pill on the hero, 48px tall, rising 1px on hover. Secondary hero buttons are translucent dark pills with a white outline.
-- **Disabled:** 45% opacity.
-
-### Chips and badges
-- **Chips** (`.chip`): 26px pills with a hairline border; selected chips take Club Green Soft with Club Green text and border.
-- **Badges** (`.badge`): small pills (11.5px, weight 600) in the chess-meaning colours, each colour's full tone on its own soft tint.
-- **Workspace chip** (`.studio-workspace-chip`): Ivory Surface 2 pill in the workspace header naming the current repertoire.
-
-### Cards / Containers
-- **Corner Style:** 13px working cards, 17px workspace cards, 20px panels.
-- **Background:** Ivory Surface on Ivory Paper; inset tiles inside cards use Ivory Surface 2.
-- **Shadow Strategy:** Paper shadow (see Elevation).
-- **Border:** 1px Paper Border always.
-- **Internal Padding:** 16px default, 22–26px on Home panels.
-
-### Inputs / Fields
-- **Style:** 34px, 1px Paper Border, 8px corners, Ivory Surface.
-- **Focus:** Club Green border plus a 3px Club Green Soft halo; keyboard focus on any control shows a 3px Club Green outline 3px out.
-- **Selects:** native options are recoloured per theme so they stay readable.
-
-### Navigation
-- **Desktop sidebar:** 51px rows, 12px corners, 20px icons with labels; the active row takes Club Green Soft and Club Green text in bold. Settings is pinned to the bottom.
-- **Phone bottom bar:** icon over a 9px label, equal widths, Ivory Surface with a top hairline and a faint upward shadow.
-- **Brand:** the full laurel-knight lockup in light mode on desktop; the knight plus the word "repertoire" in dark mode and on smaller screens; the knight alone on phones.
-
-### Tabs
-- A segmented track of Ivory Surface 2 (4px padding, 9–11px corners); the active tab is an Ivory Surface lozenge with a small shadow; inactive tabs use muted text.
-
-### Today session hero (signature)
-The Moss gradient block on Home: an eyebrow, a serif headline, one line of status, then a row of pill actions. A faint leaf motif sits in the bottom-right. It is the only coloured block on Home.
-
-### Workspace header (signature)
-Each workspace (Build, Train, Tree, Play, Games, Check) opens with the same 20px-rounded card: an Old Brass eyebrow, a serif headline, a muted line, and on the right the repertoire chip and a back-to-Home pill. A faint brass radial glow warms the top-right corner.
-
-### Board frame
-The chessboard sits in a 10px-padded, 16px-rounded Ivory Surface frame with the Paper shadow; board controls sit in their own rounded toolbar card beneath.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** read colours from the CSS variables (`--accent`, `--surface`, `--gap`…) so light and dark modes both work.
-- **Do** keep Club Green for actions and selection only, and keep the chess-meaning colours to their meanings.
-- **Do** set headings and headline numbers in Georgia and everything else in the platform sans.
-- **Do** use `var(--shadow)` and a 1px Paper Border on every new card.
-- **Do** keep one lifted, coloured hero per screen at most.
-- **Do** design desktop first and keep every function on phones; move the nav to the bottom bar under 600px.
-- **Do** keep the laurel-knight mark and wordmark exactly as supplied in `public/`.
-- **Do** honour `prefers-reduced-motion` for the small rises on hover.
-
-### Don't:
-- **Don't** replace the Warm Studio look; PRODUCT.md commits to refining it, not redesigning it.
-- **Don't** use pure black text or the legacy blue accent (`#2f6fd1`).
-- **Don't** use Old Brass, Ochre or Ink Faint for small text in light mode: they measure 3.1–3.4, 4.0 and 3.0 against the ivory surfaces, below the 4.5:1 that small text needs. Use them for icons, large text or decoration, or darken them. (They pass in dark mode.)
-- **Don't** put more small text on the light end of the Moss gradient: body text there measures 3.6 and the gold overline 2.6. Fixing both is open work.
-- **Don't** add a second accent colour or a new shadow value.
-- **Don't** redraw the knight or swap in a chess glyph; the earlier redraw changed its shape and was reverted.
+<!-- impeccable:design-map -->
+Name: Repertoire 2
+Colors: primary: club-green #416a51; secondary: old-brass #a88348; tertiary: mine-green #3d7854; neutral: ivory-paper #f5f2eb; primary: club-green-soft #e2ece2; primary: moss #476949 (+34 more in the sidecar)
+Fonts: Georgia (display, headline, title, lede, numeral); Inter (body, section-label, eyebrow, caption)
+Spacing: xs 6px, sm 8px, md 12px, lg 16px, xl 20px, 2xl 26px
+Radius: field 8px, button 9px, card 13px, card-lg 17px, panel 20px, pill 999px
+North Star: "The Club Study"
+Rules:
+- The One Accent Rule. Club Green is the only colour that means "you can act here." Brass and Ochre label things; they never mark a control.
+- The Chess Meaning Rule. Mine Green, Slate, Brick and Ochre always mean the same thing (yours, theirs, gap, due) in every view.
+- The Twin Rule. Every colour token has a dark-mode twin, and new colours must too.
+- The Serif Speaks, the Sans Works Rule. Serif is for headings and headline numbers only.
+- The Tabular Rule. Numbers that sit in columns or change in place use tabular figures (`.num`).
+- The One Lifted Hero Rule. At most one coloured, lifted block per screen.
+- The Shared Shadow Rule. Cards use `var(--shadow)`, never a new shadow value, so both modes stay in step.
+Elevation:
+- Paper: --shadow
+- Hero lift: 0 10px 24px rgba(39,63,42,.10)
+- Card hover: 0 8px 28px rgba(35,49,37,.11)
+- Selected tab: 0 2px 5px rgba(33,39,28,.07)
+- Toast: 0 8px 30px rgba(0,0,0,.25)
+Don't:
+- Don't replace the Warm Studio look; PRODUCT.md commits to refining it, not redesigning it.
+- Don't use pure black text or the legacy blue accent (`#2f6fd1`).
+- Don't use Old Brass, Ochre or Ink Faint for small text in light mode: they measure 3.1–3.4, 4.0 and 3.0 against the ivory surfaces, below the 4.5:1 that small text needs.
+- Don't put more small text on the light end of the Moss gradient: body text there measures 3.6 and the gold overline 2.6.
+- Don't add a second accent colour or a new shadow value.
+- Don't redraw the knight or swap in a chess glyph; the earlier redraw changed its shape and was reverted.
+Map: docs/workspace-and-brand-2026-11-16.md
+Map: public/
+Map: src/styles.css
+Map: src/studio.css
+Map: src/lib/appearance.ts
+Map: src/board-focus.css
+Full: .impeccable/design-full.md (read a section when you need its detail)
