@@ -1,0 +1,869 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T04:10:49.149Z",
+  "title": "Design System: Repertoire 2",
+  "extensions": {
+    "colorMeta": {
+      "club-green": {
+        "role": "primary",
+        "displayName": "Club Green",
+        "canonical": "oklch(48.6% 0.062 156.5)",
+        "tonalRamp": [
+          "#020f06",
+          "#132a1c",
+          "#2a4736",
+          "#436751",
+          "#648b72",
+          "#8dae99",
+          "#b8d2c1",
+          "#e0f5e7"
+        ]
+      },
+      "club-green-soft": {
+        "role": "primary",
+        "displayName": "Club Green Soft",
+        "canonical": "oklch(93.3% 0.017 145.4)",
+        "tonalRamp": [
+          "#090c09",
+          "#212521",
+          "#3c423c",
+          "#586058",
+          "#7a837b",
+          "#a0a7a0",
+          "#c6ccc6",
+          "#ebf0eb"
+        ]
+      },
+      "moss": {
+        "role": "primary",
+        "displayName": "Moss",
+        "canonical": "oklch(48.5% 0.064 145.9)",
+        "tonalRamp": [
+          "#040e04",
+          "#172918",
+          "#2f4730",
+          "#48674a",
+          "#698a6b",
+          "#91ad92",
+          "#bbd2bc",
+          "#e2f4e3"
+        ]
+      },
+      "moss-light": {
+        "role": "primary",
+        "displayName": "Moss Light",
+        "canonical": "oklch(59.1% 0.059 136.0)",
+        "tonalRamp": [
+          "#060e04",
+          "#1c2816",
+          "#35452d",
+          "#506546",
+          "#728867",
+          "#98ac8f",
+          "#c0d0b9",
+          "#e6f3e1"
+        ]
+      },
+      "moss-deep": {
+        "role": "primary",
+        "displayName": "Moss Deep",
+        "canonical": "oklch(37.4% 0.055 149.5)",
+        "tonalRamp": [
+          "#040e06",
+          "#18291b",
+          "#304634",
+          "#4a664f",
+          "#6b8970",
+          "#93ac97",
+          "#bcd1bf",
+          "#e3f4e6"
+        ]
+      },
+      "old-brass": {
+        "role": "secondary",
+        "displayName": "Old Brass",
+        "canonical": "oklch(63.3% 0.089 77.7)",
+        "tonalRamp": [
+          "#150800",
+          "#322000",
+          "#533b0e",
+          "#775722",
+          "#9c7a44",
+          "#bda073",
+          "#dfc7a3",
+          "#feecd0"
+        ]
+      },
+      "ivory-paper": {
+        "role": "neutral",
+        "displayName": "Ivory Paper",
+        "canonical": "oklch(96.2% 0.010 87.5)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252421",
+          "#41403b",
+          "#605d58",
+          "#82807a",
+          "#a6a49f",
+          "#cccac6",
+          "#f0eeeb"
+        ]
+      },
+      "ivory-surface": {
+        "role": "neutral",
+        "displayName": "Ivory Surface",
+        "canonical": "oklch(99.4% 0.007 88.6)",
+        "tonalRamp": [
+          "#0c0b0a",
+          "#252422",
+          "#41403d",
+          "#5f5d5a",
+          "#82807c",
+          "#a6a4a1",
+          "#cbcac7",
+          "#efeeec"
+        ]
+      },
+      "ivory-surface-2": {
+        "role": "neutral",
+        "displayName": "Ivory Surface 2",
+        "canonical": "oklch(94.4% 0.013 86.8)",
+        "tonalRamp": [
+          "#0c0b08",
+          "#262420",
+          "#423f3a",
+          "#605d56",
+          "#838078",
+          "#a7a49e",
+          "#cdcac5",
+          "#f0eeea"
+        ]
+      },
+      "ivory-surface-3": {
+        "role": "neutral",
+        "displayName": "Ivory Surface 3",
+        "canonical": "oklch(91.1% 0.016 82.8)",
+        "tonalRamp": [
+          "#0d0b08",
+          "#26241f",
+          "#433f39",
+          "#625d54",
+          "#858076",
+          "#a8a49c",
+          "#cecac3",
+          "#f1eee9"
+        ]
+      },
+      "paper-border": {
+        "role": "neutral",
+        "displayName": "Paper Border",
+        "canonical": "oklch(88.1% 0.019 83.1)",
+        "tonalRamp": [
+          "#0d0b07",
+          "#27241e",
+          "#433f37",
+          "#625d53",
+          "#857f74",
+          "#a9a49a",
+          "#cecac2",
+          "#f1eee8"
+        ]
+      },
+      "ink-green": {
+        "role": "neutral",
+        "displayName": "Ink Green",
+        "canonical": "oklch(28.1% 0.012 160.5)",
+        "tonalRamp": [
+          "#090c0a",
+          "#212523",
+          "#3c413e",
+          "#58605b",
+          "#7b827e",
+          "#a0a6a2",
+          "#c6ccc9",
+          "#ebf0ed"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "oklch(53.8% 0.015 159.6)",
+        "tonalRamp": [
+          "#090c0a",
+          "#202522",
+          "#3b423e",
+          "#57605b",
+          "#79837d",
+          "#9fa7a2",
+          "#c6ccc8",
+          "#ebf0ed"
+        ]
+      },
+      "ink-faint": {
+        "role": "neutral",
+        "displayName": "Ink Faint",
+        "canonical": "oklch(66.4% 0.015 145.4)",
+        "tonalRamp": [
+          "#090c09",
+          "#212521",
+          "#3c413c",
+          "#596059",
+          "#7b837b",
+          "#a0a7a0",
+          "#c7ccc7",
+          "#ecf0ec"
+        ]
+      },
+      "mine-green": {
+        "role": "tertiary",
+        "displayName": "Mine Green",
+        "canonical": "oklch(52.2% 0.085 155.3)",
+        "tonalRamp": [
+          "#001005",
+          "#0a2b19",
+          "#204a31",
+          "#366a4a",
+          "#588e6c",
+          "#84b193",
+          "#b1d5bc",
+          "#dbf7e3"
+        ]
+      },
+      "mine-green-soft": {
+        "role": "tertiary",
+        "displayName": "Mine Green Soft",
+        "canonical": "oklch(93.6% 0.020 154.9)",
+        "tonalRamp": [
+          "#080c09",
+          "#202621",
+          "#3a423c",
+          "#566159",
+          "#78847b",
+          "#9da8a0",
+          "#c5cdc7",
+          "#eaf0ec"
+        ]
+      },
+      "slate": {
+        "role": "tertiary",
+        "displayName": "Slate",
+        "canonical": "oklch(52.6% 0.028 262.0)",
+        "tonalRamp": [
+          "#080b11",
+          "#20242c",
+          "#3a404b",
+          "#565e6c",
+          "#788190",
+          "#9da5b2",
+          "#c5cbd6",
+          "#eaeff7"
+        ]
+      },
+      "slate-soft": {
+        "role": "tertiary",
+        "displayName": "Slate Soft",
+        "canonical": "oklch(93.7% 0.008 271.3)",
+        "tonalRamp": [
+          "#0a0b0d",
+          "#232427",
+          "#3e4043",
+          "#5c5d62",
+          "#7e8085",
+          "#a3a4a9",
+          "#c9cace",
+          "#edeef1"
+        ]
+      },
+      "brick": {
+        "role": "tertiary",
+        "displayName": "Brick",
+        "canonical": "oklch(56.0% 0.138 32.7)",
+        "tonalRamp": [
+          "#200000",
+          "#440e05",
+          "#6c2517",
+          "#973d2c",
+          "#c1604c",
+          "#df8b79",
+          "#fdb7a7",
+          "#ffe0d3"
+        ]
+      },
+      "brick-soft": {
+        "role": "tertiary",
+        "displayName": "Brick Soft",
+        "canonical": "oklch(94.0% 0.021 43.9)",
+        "tonalRamp": [
+          "#0f0a08",
+          "#2a221f",
+          "#473d39",
+          "#675a55",
+          "#8b7d77",
+          "#aea29d",
+          "#d2c8c4",
+          "#f5ede9"
+        ]
+      },
+      "ochre": {
+        "role": "secondary",
+        "displayName": "Ochre",
+        "canonical": "oklch(59.7% 0.101 75.3)",
+        "tonalRamp": [
+          "#160700",
+          "#351f00",
+          "#573902",
+          "#7b5516",
+          "#a1783a",
+          "#c19e6d",
+          "#e3c69e",
+          "#ffebcc"
+        ]
+      },
+      "ochre-soft": {
+        "role": "secondary",
+        "displayName": "Ochre Soft",
+        "canonical": "oklch(94.8% 0.030 85.6)",
+        "tonalRamp": [
+          "#0e0b05",
+          "#28231a",
+          "#453f32",
+          "#645d4c",
+          "#887f6e",
+          "#aba495",
+          "#d0cabd",
+          "#f3eee4"
+        ]
+      },
+      "tree-edge": {
+        "role": "neutral",
+        "displayName": "Tree Edge",
+        "canonical": "oklch(81.3% 0.022 83.3)",
+        "tonalRamp": [
+          "#0d0b07",
+          "#27241d",
+          "#443f36",
+          "#635d51",
+          "#867f72",
+          "#aaa499",
+          "#cfcac1",
+          "#f2eee7"
+        ]
+      },
+      "club-green-dark": {
+        "role": "primary",
+        "displayName": "Club Green (dark mode)",
+        "canonical": "oklch(79.8% 0.068 144.3)",
+        "tonalRamp": [
+          "#040f04",
+          "#172917",
+          "#2e472e",
+          "#486748",
+          "#698a68",
+          "#91ae90",
+          "#bbd2ba",
+          "#e2f4e2"
+        ]
+      },
+      "club-green-soft-dark": {
+        "role": "primary",
+        "displayName": "Club Green Soft (dark mode)",
+        "canonical": "oklch(37.2% 0.034 160.3)",
+        "tonalRamp": [
+          "#060d09",
+          "#1b2721",
+          "#34443b",
+          "#4f6358",
+          "#70867a",
+          "#97aa9f",
+          "#bfcfc6",
+          "#e6f2eb"
+        ]
+      },
+      "old-brass-dark": {
+        "role": "secondary",
+        "displayName": "Old Brass (dark mode)",
+        "canonical": "oklch(82.1% 0.076 81.0)",
+        "tonalRamp": [
+          "#130900",
+          "#2f2106",
+          "#4f3c19",
+          "#72592d",
+          "#967c4e",
+          "#b8a17b",
+          "#dac8a9",
+          "#fbedd4"
+        ]
+      },
+      "ivory-paper-dark": {
+        "role": "neutral",
+        "displayName": "Ivory Paper (dark mode)",
+        "canonical": "oklch(22.7% 0.012 187.0)",
+        "tonalRamp": [
+          "#090c0b",
+          "#202525",
+          "#3b4140",
+          "#57605e",
+          "#798281",
+          "#9fa6a5",
+          "#c6cccb",
+          "#ebf0ef"
+        ]
+      },
+      "ivory-surface-dark": {
+        "role": "neutral",
+        "displayName": "Ivory Surface (dark mode)",
+        "canonical": "oklch(27.5% 0.014 181.7)",
+        "tonalRamp": [
+          "#080c0b",
+          "#202524",
+          "#3a4240",
+          "#56605e",
+          "#788381",
+          "#9da7a5",
+          "#c5cccb",
+          "#eaf0ef"
+        ]
+      },
+      "ivory-surface-2-dark": {
+        "role": "neutral",
+        "displayName": "Ivory Surface 2 (dark mode)",
+        "canonical": "oklch(31.7% 0.016 171.2)",
+        "tonalRamp": [
+          "#080c0b",
+          "#1f2623",
+          "#39423f",
+          "#56605c",
+          "#78837f",
+          "#9da7a3",
+          "#c4cdc9",
+          "#eaf0ee"
+        ]
+      },
+      "ivory-surface-3-dark": {
+        "role": "neutral",
+        "displayName": "Ivory Surface 3 (dark mode)",
+        "canonical": "oklch(36.5% 0.021 161.7)",
+        "tonalRamp": [
+          "#080c0a",
+          "#1f2622",
+          "#39423d",
+          "#55615a",
+          "#77847d",
+          "#9ca8a1",
+          "#c4cdc8",
+          "#e9f1ec"
+        ]
+      },
+      "paper-border-dark": {
+        "role": "neutral",
+        "displayName": "Paper Border (dark mode)",
+        "canonical": "oklch(39.1% 0.021 163.6)",
+        "tonalRamp": [
+          "#080d0a",
+          "#1e2622",
+          "#38433d",
+          "#54615b",
+          "#76847d",
+          "#9ca8a2",
+          "#c3cdc8",
+          "#e9f1ed"
+        ]
+      },
+      "ink-green-dark": {
+        "role": "neutral",
+        "displayName": "Ink Green (dark mode)",
+        "canonical": "oklch(95.5% 0.011 112.4)",
+        "tonalRamp": [
+          "#0b0b09",
+          "#242421",
+          "#40403b",
+          "#5d5e58",
+          "#80817a",
+          "#a4a59f",
+          "#cacbc6",
+          "#eeefeb"
+        ]
+      },
+      "ink-muted-dark": {
+        "role": "neutral",
+        "displayName": "Ink Muted (dark mode)",
+        "canonical": "oklch(79.6% 0.018 148.1)",
+        "tonalRamp": [
+          "#090c09",
+          "#202621",
+          "#3b423c",
+          "#586058",
+          "#7a837b",
+          "#9fa7a0",
+          "#c6cdc6",
+          "#ebf0eb"
+        ]
+      },
+      "ink-faint-dark": {
+        "role": "neutral",
+        "displayName": "Ink Faint (dark mode)",
+        "canonical": "oklch(66.5% 0.023 156.6)",
+        "tonalRamp": [
+          "#080d09",
+          "#1f2621",
+          "#39433c",
+          "#556159",
+          "#77847b",
+          "#9ca8a0",
+          "#c4cdc7",
+          "#e9f1ec"
+        ]
+      },
+      "mine-green-dark": {
+        "role": "tertiary",
+        "displayName": "Mine Green (dark mode)",
+        "canonical": "oklch(78.1% 0.092 152.3)",
+        "tonalRamp": [
+          "#001003",
+          "#092c16",
+          "#1f4a2d",
+          "#356b46",
+          "#578f67",
+          "#83b28f",
+          "#b0d6b9",
+          "#daf7e1"
+        ]
+      },
+      "slate-dark": {
+        "role": "tertiary",
+        "displayName": "Slate (dark mode)",
+        "canonical": "oklch(80.0% 0.022 241.4)",
+        "tonalRamp": [
+          "#080c0f",
+          "#1e252a",
+          "#384148",
+          "#545f68",
+          "#76828c",
+          "#9ca6ae",
+          "#c3ccd3",
+          "#e9eff5"
+        ]
+      },
+      "brick-dark": {
+        "role": "tertiary",
+        "displayName": "Brick (dark mode)",
+        "canonical": "oklch(73.3% 0.113 36.0)",
+        "tonalRamp": [
+          "#1c0200",
+          "#3f1509",
+          "#652c1d",
+          "#8e4632",
+          "#b66853",
+          "#d5917e",
+          "#f4bbac",
+          "#ffe3d6"
+        ]
+      },
+      "ochre-dark": {
+        "role": "secondary",
+        "displayName": "Ochre (dark mode)",
+        "canonical": "oklch(81.2% 0.100 78.5)",
+        "tonalRamp": [
+          "#150800",
+          "#341f00",
+          "#553a01",
+          "#795615",
+          "#9f793a",
+          "#bf9f6c",
+          "#e1c69e",
+          "#ffebcc"
+        ]
+      },
+      "on-club-green": {
+        "role": "neutral",
+        "displayName": "On Club Green",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#808080",
+          "#a4a4a4",
+          "#cacaca",
+          "#eeeeee"
+        ]
+      },
+      "on-club-green-dark": {
+        "role": "neutral",
+        "displayName": "On Club Green (dark mode)",
+        "canonical": "oklch(24.3% 0.028 158.8)",
+        "tonalRamp": [
+          "#070d09",
+          "#1d2721",
+          "#37433c",
+          "#526258",
+          "#74857b",
+          "#9aa9a0",
+          "#c2cec6",
+          "#e8f1eb"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The Home greeting only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The Today hero title and workspace header titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel and section headings."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "The italic line under the Home greeting."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "KPI tiles, repertoire card stats, the training count."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All working text, controls and tables, in the platform sans."
+      },
+      "section-label": {
+        "displayName": "Section label",
+        "purpose": "Caps h3 labels inside working panels."
+      },
+      "eyebrow": {
+        "displayName": "Eyebrow",
+        "purpose": "Small caps kicker above a headline, in Ochre or Old Brass."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Stat labels, chart notes, list sub-lines."
+      }
+    },
+    "shadows": [
+      {
+        "name": "paper",
+        "value": "0 2px 4px rgba(36,43,39,.035), 0 12px 32px rgba(36,43,39,.055)",
+        "purpose": "Every card, workspace header, board frame and KPI tile (light mode; --shadow)."
+      },
+      {
+        "name": "paper-dark",
+        "value": "0 2px 8px rgba(0,0,0,.12), 0 14px 35px rgba(0,0,0,.18)",
+        "purpose": "The same paper shadow in dark mode."
+      },
+      {
+        "name": "hero-lift",
+        "value": "0 10px 24px rgba(39,63,42,.10)",
+        "purpose": "The Today session hero only."
+      },
+      {
+        "name": "card-hover",
+        "value": "0 8px 28px rgba(35,49,37,.11)",
+        "purpose": "Repertoire cards on Home, with a 2px rise."
+      },
+      {
+        "name": "tab-selected",
+        "value": "0 2px 5px rgba(33,39,28,.07)",
+        "purpose": "The active tab in a tab track."
+      },
+      {
+        "name": "toast",
+        "value": "0 8px 30px rgba(0,0,0,.25)",
+        "purpose": "The inverted toast."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px var(--accent-soft)",
+        "purpose": "Text field focus, with a Club Green border."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control",
+        "value": "0.12s",
+        "purpose": "Background and border changes on buttons."
+      },
+      {
+        "name": "lift",
+        "value": "0.17s–0.2s ease",
+        "purpose": "Hover rise of session pills and repertoire cards; removed under prefers-reduced-motion."
+      },
+      {
+        "name": "progress",
+        "value": "width 0.3s",
+        "purpose": "Progress bar fill."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sidebar",
+        "value": "1101px"
+      },
+      {
+        "name": "dashboard-two-column",
+        "value": "1100px"
+      },
+      {
+        "name": "workspace-one-column",
+        "value": "900px"
+      },
+      {
+        "name": "dashboard-one-column",
+        "value": "850px"
+      },
+      {
+        "name": "compact",
+        "value": "700px"
+      },
+      {
+        "name": "bottom-nav",
+        "value": "600px"
+      },
+      {
+        "name": "small-phone",
+        "value": "480px"
+      },
+      {
+        "name": "narrowest",
+        "value": "360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action in a working area.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Add move</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border, #ded7ca); background: var(--surface, #fffdf8); color: var(--text, #242b27); font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; cursor: pointer; transition: background .12s, border-color .12s; } .ds-btn:focus-visible { outline: 3px solid var(--accent, #416a51); outline-offset: 3px; } .ds-btn-primary { background: var(--accent, #416a51); border-color: var(--accent, #416a51); color: #fff; } .ds-btn-primary:hover { filter: brightness(1.08); }"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Every other action: paper button with a hairline border.",
+      "html": "<button class=\"ds-btn-default\">Flip board</button>",
+      "css": ".ds-btn-default { display: inline-flex; align-items: center; justify-content: center; height: 34px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border, #ded7ca); background: var(--surface, #fffdf8); color: var(--text, #242b27); font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; cursor: pointer; transition: background .12s; } .ds-btn-default:hover { background: var(--surface-2, #f0ece3); } .ds-btn-default:focus-visible { outline: 3px solid var(--accent, #416a51); outline-offset: 3px; }"
+    },
+    {
+      "name": "Session Pill",
+      "kind": "button",
+      "refersTo": "button-session",
+      "description": "The start-training pill on the Today hero.",
+      "html": "<div class=\"ds-hero\"><div class=\"ds-hero-eyebrow\">TODAY</div><div class=\"ds-hero-title\">Your next chess session</div><button class=\"ds-btn-session\">Review</button></div>",
+      "css": ".ds-hero { padding: 24px 26px; border-radius: 19px; background: linear-gradient(119deg, #476949 0%, #6e8663 100%); color: #fbfaf3; box-shadow: 0 10px 24px rgba(39,63,42,.10); font-family: Inter, ui-sans-serif, system-ui, sans-serif; } .ds-hero-eyebrow { color: #e8ce92; letter-spacing: .14em; font-weight: 750; font-size: 12px; } .ds-hero-title { font: 700 30px/1.06 Georgia, serif; letter-spacing: -.035em; margin: 10px 0 16px; color: #fffef6; } .ds-btn-session { display: inline-flex; align-items: center; min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; background: #2b4931; color: #fffdf2; font-weight: 700; font-size: 15px; cursor: pointer; transition: background .18s, transform .18s; } .ds-btn-session:hover { background: #1c3823; transform: translateY(-1px); } .ds-btn-session:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text input with a Club Green focus border and halo.",
+      "html": "<input class=\"ds-input\" placeholder=\"Repertoire name\" />",
+      "css": ".ds-input { height: 34px; padding: 0 10px; border: 1px solid var(--border, #ded7ca); border-radius: 8px; background: var(--surface, #fffdf8); color: var(--text, #242b27); font: 14px Inter, ui-sans-serif, system-ui, sans-serif; outline: none; } .ds-input:focus { border-color: var(--accent, #416a51); box-shadow: 0 0 0 3px var(--accent-soft, #e2ece2); }"
+    },
+    {
+      "name": "Chips and Badges",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Filter chips, and badges in the chess-meaning colours.",
+      "html": "<div class=\"ds-row\"><span class=\"ds-chip\">Blitz</span><span class=\"ds-chip ds-chip-on\">Rapid</span><span class=\"ds-badge ds-mine\">Mine</span><span class=\"ds-badge ds-opp\">Opponent</span><span class=\"ds-badge ds-gap\">Gap</span><span class=\"ds-badge ds-due\">Due</span></div>",
+      "css": ".ds-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-family: Inter, ui-sans-serif, system-ui, sans-serif; } .ds-chip { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border, #ded7ca); background: var(--surface, #fffdf8); color: var(--text, #242b27); font-size: 12.5px; cursor: pointer; } .ds-chip:hover { background: var(--surface-2, #f0ece3); } .ds-chip-on { background: var(--accent-soft, #e2ece2); border-color: var(--accent, #416a51); color: var(--accent, #416a51); font-weight: 600; } .ds-badge { display: inline-flex; padding: 1px 7px; border-radius: 999px; font-size: 11.5px; font-weight: 600; } .ds-mine { background: var(--mine-soft, #e0eee4); color: var(--mine, #3d7854); } .ds-opp { background: var(--opp-soft, #e8eaf0); color: var(--opp, #626b7b); } .ds-gap { background: var(--gap-soft, #f8e7e0); color: var(--gap, #b7503c); } .ds-due { background: var(--due-soft, #f7edd8); color: var(--due, #a27632); }"
+    },
+    {
+      "name": "Workspace Card",
+      "kind": "card",
+      "refersTo": "workspace-card",
+      "description": "Paper card with a serif title, as on Home and in the workspaces.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Your progress</div><div class=\"ds-card-meta\">Latest reviews · 7 days</div><div class=\"ds-kpi\">24</div><div class=\"ds-card-meta\">cards reviewed</div></div>",
+      "css": ".ds-card { max-width: 320px; padding: 22px; border: 1px solid var(--border, #ded7ca); border-radius: 17px; background: var(--surface, #fffdf8); color: var(--text, #242b27); box-shadow: 0 2px 4px rgba(36,43,39,.035), 0 12px 32px rgba(36,43,39,.055); font-family: Inter, ui-sans-serif, system-ui, sans-serif; } .ds-card-title { font: 700 25px/1.12 Georgia, serif; letter-spacing: -.02em; } .ds-card-meta { color: var(--muted, #67716b); font-size: 12px; margin-top: 4px; } .ds-kpi { font: 700 34px/1 Georgia, serif; letter-spacing: -.02em; margin-top: 16px; }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Desktop sidebar rows; the active row is Club Green on its soft tint.",
+      "html": "<nav class=\"ds-nav\"><button class=\"ds-nav-item ds-on\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z\"/></svg>Home</button><button class=\"ds-nav-item\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 2 4 14h7l-1 8 9-12h-7z\"/></svg>Train</button><button class=\"ds-nav-item\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18M3 15h18M9 3v18M15 3v18\"/></svg>Build</button></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 8px; width: 212px; padding: 18px; background: var(--surface, #fffdf8); border-right: 1px solid var(--border, #ded7ca); font-family: Inter, ui-sans-serif, system-ui, sans-serif; } .ds-nav-item { display: flex; align-items: center; gap: 12px; height: 51px; padding: 0 15px; border: 0; border-radius: 12px; background: transparent; color: var(--text, #242b27); font-size: 15px; cursor: pointer; text-align: left; } .ds-nav-item:hover { background: var(--surface-2, #f0ece3); } .ds-nav-item:focus-visible { outline: 3px solid var(--accent, #416a51); outline-offset: 3px; } .ds-on { background: var(--accent-soft, #e2ece2); color: var(--accent, #416a51); font-weight: 700; }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "custom",
+      "refersTo": "tabs",
+      "description": "Segmented tab track; the active tab is a paper lozenge.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-on\">Lichess</button><button class=\"ds-tab\">Engine</button><button class=\"ds-tab\">Notes</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 2px; padding: 4px; max-width: 360px; background: var(--surface-2, #f0ece3); border-radius: 11px; font-family: Inter, ui-sans-serif, system-ui, sans-serif; } .ds-tab { flex: 1; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted, #67716b); font-weight: 550; font-size: 14px; cursor: pointer; } .ds-tab:hover { color: var(--text, #242b27); } .ds-tab:focus-visible { outline: 3px solid var(--accent, #416a51); outline-offset: 2px; } .ds-tab-on { background: var(--surface, #fffdf8); color: var(--text, #242b27); box-shadow: 0 2px 5px rgba(33,39,28,.07); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Club Study",
+    "overview": "Repertoire 2 feels like a quiet room in a chess club: ivory paper, green baize, a brass lamp, and a board on the table. The player comes here every day to train, so the room is warm but never busy. Serif headlines give the room its voice. A plain sans-serif carries the working interface, where the player reads moves, numbers and controls at speed.\n\nThe mood is warm, calm and practical. Warmth comes from the paper tones, the club green and a touch of brass, not from decoration. Each screen has one clear thing to do next. On Home that is the green \"Today\" session hero. In Build, Train and Tree it is the board, framed as the main instrument with calm cards around it. Density is high where the owner works daily (Build's side panel, the explorer table, the tree), and the editorial serif appears only in headings and big numbers.\n\nThe look is called Warm Studio in the repo (`docs/workspace-and-brand-2026-11-16.md`), and PRODUCT.md commits to keeping and improving it. Refine it; do not replace it. The identity assets are fixed: the laurel-knight mark and wordmark (`public/`), and the photographic ivory queen in the Home header.",
+    "keyCharacteristics": [
+      "Ivory paper page, slightly brighter ivory cards, hairline warm borders.",
+      "Club green as the single interactive accent; brass and ochre for small labels and highlights.",
+      "Georgia serif for headings, numerals and the italic lede; system sans for everything else.",
+      "Generous rounding (9px controls, 13–20px cards, pill-shaped main actions).",
+      "Soft, wide paper shadows on cards; one lifted, coloured hero per screen.",
+      "Light and dark modes are both first-class; every colour has a dark twin.",
+      "Desktop gets a fixed left sidebar; phones get a bottom tab bar; no feature is cut on phones."
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Club Green is the only colour that means \"you can act here.\" Brass and Ochre label things; they never mark a control.",
+        "section": "colors"
+      },
+      {
+        "name": "The Chess Meaning Rule",
+        "body": "Mine Green, Slate, Brick and Ochre always mean the same thing (yours, theirs, gap, due) in every view. Never use them for decoration or for another meaning.",
+        "section": "colors"
+      },
+      {
+        "name": "The Twin Rule",
+        "body": "Every colour token has a dark-mode twin, and new colours must too. Read the CSS variable; never hard-code a light-mode hex in a component.",
+        "section": "colors"
+      },
+      {
+        "name": "The Serif Speaks, the Sans Works Rule",
+        "body": "Serif is for headings and headline numbers only. Moves, tables, buttons, form labels and anything read at speed stay in the sans.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Numbers that sit in columns or change in place use tabular figures (`.num`).",
+        "section": "typography"
+      },
+      {
+        "name": "The One Lifted Hero Rule",
+        "body": "At most one coloured, lifted block per screen. Everything else is paper.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Shared Shadow Rule",
+        "body": "Cards use `var(--shadow)`, never a new shadow value, so both modes stay in step.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** read colours from the CSS variables (`--accent`, `--surface`, `--gap`…) so light and dark modes both work.",
+      "**Do** keep Club Green for actions and selection only, and keep the chess-meaning colours to their meanings.",
+      "**Do** set headings and headline numbers in Georgia and everything else in the platform sans.",
+      "**Do** use `var(--shadow)` and a 1px Paper Border on every new card.",
+      "**Do** keep one lifted, coloured hero per screen at most.",
+      "**Do** design desktop first and keep every function on phones; move the nav to the bottom bar under 600px.",
+      "**Do** keep the laurel-knight mark and wordmark exactly as supplied in `public/`.",
+      "**Do** honour `prefers-reduced-motion` for the small rises on hover."
+    ],
+    "donts": [
+      "**Don't** replace the Warm Studio look; PRODUCT.md commits to refining it, not redesigning it.",
+      "**Don't** use pure black text or the legacy blue accent (`#2f6fd1`).",
+      "**Don't** use Old Brass, Ochre or Ink Faint for small text in light mode: they measure 3.1–3.4, 4.0 and 3.0 against the ivory surfaces, below the 4.5:1 that small text needs. Use them for icons, large text or decoration, or darken them. (They pass in dark mode.)",
+      "**Don't** put more small text on the light end of the Moss gradient: body text there measures 3.6 and the gold overline 2.6. Fixing both is open work.",
+      "**Don't** add a second accent colour or a new shadow value.",
+      "**Don't** redraw the knight or swap in a chess glyph; the earlier redraw changed its shape and was reverted."
+    ]
+  }
+}
