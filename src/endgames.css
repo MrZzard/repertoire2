@@ -114,7 +114,7 @@
 .tc-tab { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 620; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .tc-tab:hover { color: var(--text); }
 .tc-tab.active { background: var(--accent); color: var(--on-accent, #fff); }
-.tc-tab-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--due); color: #fff; font-size: 11px; display: inline-grid; place-items: center; }
+.tc-tab-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--due); color: var(--on-due); font-size: 11px; display: inline-grid; place-items: center; }
 .tc-tab.active .tc-tab-badge { background: var(--on-accent, #fff); color: var(--accent); }
 
 .tc-spark { width: 100%; max-width: 360px; height: 40px; }

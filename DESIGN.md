@@ -14,15 +14,15 @@ colors:
   ivory-surface-3: "#e7e1d6"
   paper-border: "#ded7ca"
   ink-green: "#242b27"
-  ink-muted: "#67716b"
+  ink-muted: "#5c6660"
   ink-faint: "#8e968e"
-  mine-green: "#3d7854"
+  mine-green: "#3b7451"
   mine-green-soft: "#e0eee4"
-  slate: "#626b7b"
+  slate: "#606979"
   slate-soft: "#e8eaf0"
-  brick: "#b7503c"
+  brick: "#ac4b38"
   brick-soft: "#f8e7e0"
-  ochre: "#a27632"
+  ochre: "#8a6329"
   ochre-soft: "#f7edd8"
   tree-edge: "#c9c1b2"
   club-green-dark: "#a3c9a2"
@@ -47,6 +47,8 @@ colors:
   tree-edge-dark: "#536157"
   on-club-green: "#ffffff"
   on-club-green-dark: "#161e1d"
+  on-ochre: "#ffffff"
+  on-ochre-dark: "#161e1d"
 typography:
   display:
     fontFamily: "Georgia, 'Times New Roman', serif"
@@ -216,7 +218,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Repertoire 2
-Colors: primary: club-green #416a51; secondary: old-brass #a88348; tertiary: mine-green #3d7854; neutral: ivory-paper #f5f2eb; primary: club-green-soft #e2ece2; primary: moss #476949 (+39 more in the sidecar)
+Colors: primary: club-green #416a51; secondary: old-brass #a88348; tertiary: mine-green #3b7451; neutral: ivory-paper #f5f2eb; primary: club-green-soft #e2ece2; primary: moss #476949 (+39 more in the sidecar)
 Fonts: Georgia (display, headline, title, lede, numeral); Inter (body, section-label, eyebrow, caption)
 Spacing: xs 6px, sm 8px, md 12px, lg 16px, xl 20px, 2xl 26px
 Radius: field 8px, button 9px, card 13px, card-lg 17px, panel 20px, pill 999px
@@ -225,7 +227,8 @@ Rules:
 - The One Accent Rule. Club Green is the only colour that means "you can act here." Brass and Ochre label things; they never mark a control.
 - The Chess Meaning Rule. Mine Green, Slate, Brick and Ochre always mean the same thing (yours, theirs, gap, due) in every view.
 - The Twin Rule. Every colour token has a dark-mode twin, and new colours must too.
-- The On-Accent Rule. Anything drawn on a Club Green fill takes `--on-accent` (white in light mode, dark ink in dark mode), never a hard-coded white and never the accent itself.
+- The On-Accent Rule. Anything drawn on a Club Green fill takes `--on-accent` (white in light mode, dark ink in dark mode), never a hard-coded white and never the accent itself. An Ochre fill takes `--on-due` the same way.
+- The Readable Ink Rule. Ink Muted is the lightest text colour; Ink Faint is for borders, dividers and dots, never text. `src/lib/textContrast.test.ts` checks both, and board coordinates come from `coordColors` in `src/lib/boardTheme.ts`, shaded to 3:1 on their square.
 - The Serif Speaks, the Sans Works Rule. Serif is for headings and headline numbers only.
 - The Tabular Rule. Numbers that sit in columns or change in place use tabular figures (`.num`).
 - The One Lifted Hero Rule. At most one coloured, lifted block per screen.
@@ -239,7 +242,7 @@ Elevation:
 Don't:
 - Don't replace the Warm Studio look; PRODUCT.md commits to refining it, not redesigning it.
 - Don't use pure black text or the legacy blue accent (`#2f6fd1`).
-- Don't use Old Brass, Ochre or Ink Faint for small text in light mode: they measure 3.1–3.4, 4.0 and 3.0 against the ivory surfaces, below the 4.5:1 that small text needs.
+- Don't use Old Brass or Ink Faint for small text in light mode: they measure 3.1–3.4 and 3.0 against the ivory surfaces, below the 4.5:1 that small text needs.
 - Don't put more small text on the light end of the Moss gradient: body text there measures 3.6 and the gold overline 2.6.
 - Don't add a second accent colour or a new shadow value.
 - Don't redraw the knight or swap in a chess glyph; the earlier redraw changed its shape and was reverted.

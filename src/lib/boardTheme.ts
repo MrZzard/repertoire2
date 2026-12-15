@@ -4,6 +4,7 @@
 // board is two square colours drawn as a small SVG; a picture board is the image itself. Either way behind every board
 // in the app, with the coordinates and the last move's tint to match.
 import { useSyncExternalStore } from 'react';
+import { mix, readableOn } from './contrast';
 
 export interface BoardTheme {
   label: string;
@@ -13,6 +14,8 @@ export interface BoardTheme {
   lastMove?: string;
   /** A picture of the whole board (in public/boards), instead of the two colours. */
   image?: string;
+  /** A picture's light and dark squares, each the average of all 32 sampled from the picture. */
+  squares?: { light: string; dark: string };
 }
 
 export const BOARD_THEMES = {
@@ -24,13 +27,13 @@ export const BOARD_THEMES = {
   graphite: { label: 'Graphite', light: '#d9dce1', dark: '#8e96a1', lastMove: 'rgba(255, 214, 102, 0.55)' },
   iris: { label: 'Iris', light: '#d3cff3', dark: '#7d70dc', lastMove: 'rgba(238, 150, 232, 0.62)' },
   // Lichess' boards; `light` and `dark` are its coordinate colours for them.
-  wood: { label: 'Wood', light: '#caaf7d', dark: '#7b5330', image: 'wood4.jpg' },
-  maple: { label: 'Maple', light: '#e8ceab', dark: '#bc7944', image: 'maple.jpg' },
-  marble: { label: 'Marble', light: '#93ab91', dark: '#4f644e', image: 'marble.jpg' },
-  blueMarble: { label: 'Blue marble', light: '#eae6dd', dark: '#7c7f87', image: 'blue-marble.jpg' },
-  leather: { label: 'Leather', light: '#d1d1c9', dark: '#c28e16', image: 'leather.jpg' },
-  olive: { label: 'Olive', light: '#b8b19f', dark: '#6d6655', image: 'olive.jpg' },
-  icc: { label: 'ICC', light: '#ececec', dark: '#c1c18e', image: 'ic.png' },
+  wood: { label: 'Wood', light: '#caaf7d', dark: '#7b5330', image: 'wood4.jpg', squares: { light: '#c4a46f', dark: '#7f5533' } },
+  maple: { label: 'Maple', light: '#e8ceab', dark: '#bc7944', image: 'maple.jpg', squares: { light: '#dfbe92', dark: '#b97642' } },
+  marble: { label: 'Marble', light: '#93ab91', dark: '#4f644e', image: 'marble.jpg', squares: { light: '#839984', dark: '#647b64' } },
+  blueMarble: { label: 'Blue marble', light: '#eae6dd', dark: '#7c7f87', image: 'blue-marble.jpg', squares: { light: '#e5e1d7', dark: '#959daa' } },
+  leather: { label: 'Leather', light: '#d1d1c9', dark: '#c28e16', image: 'leather.jpg', squares: { light: '#cecec6', dark: '#bf8b12' } },
+  olive: { label: 'Olive', light: '#b8b19f', dark: '#6d6655', image: 'olive.jpg', squares: { light: '#ada694', dark: '#837b68' } },
+  icc: { label: 'ICC', light: '#ececec', dark: '#c1c18e', image: 'ic.png', squares: { light: '#ececec', dark: '#c1c18e' } },
 } satisfies Record<string, BoardTheme>;
 
 export type BoardThemeName = keyof typeof BOARD_THEMES;
@@ -59,16 +62,31 @@ export function boardBackground(t: BoardTheme): string {
   return t.image ? `url("${import.meta.env.BASE_URL}boards/${t.image}")` : boardImage(t.light, t.dark);
 }
 
-/** A colour mixed towards black by `amount` (0–1). */
-function darken(hex: string, amount: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const ch = (shift: number) => Math.round(((n >> shift) & 255) * (1 - amount));
-  return `#${[16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('')}`;
+/** The colours of a board's light and dark squares. */
+export function squareColors(t: BoardTheme): { light: string; dark: string } {
+  return t.squares ?? { light: t.light, dark: t.dark };
+}
+
+// Contrast the coordinates need on their own square. A picture's squares vary around their average, so it gets a margin.
+const COORD_CONTRAST = 3;
+const PICTURE_COORD_CONTRAST = 3.5;
+
+/**
+ * The coordinates' colours on the light and on the dark squares. Each starts from the board's own look, then is
+ * shaded only as far as it needs to read on its square: a plain board's labels are its dark square colour, lightly
+ * darkened on the light squares and deeply on the dark ones; a picture board's, as on Lichess, are the colour of the
+ * other kind of square.
+ */
+export function coordColors(t: BoardTheme): { onLight: string; onDark: string } {
+  const squares = squareColors(t);
+  const min = t.image ? PICTURE_COORD_CONTRAST : COORD_CONTRAST;
+  const [onLight, onDark] = t.image ? [t.dark, t.light] : [mix(t.dark, '#000000', 0.1), mix(t.dark, '#000000', 0.55)];
+  return { onLight: readableOn(onLight, squares.light, min), onDark: readableOn(onDark, squares.dark, min) };
 }
 
 const listeners = new Set<() => void>();
 
-/** Puts the chosen board on every board of the app (the default brown is chessground's own). */
+/** Puts the chosen board on every board of the app (the default brown board is chessground's own; its coordinates are ours). */
 export function applyBoardTheme(name: BoardThemeName = boardThemeName()) {
   if (typeof document === 'undefined') return;
   let el = document.getElementById('board-theme') as HTMLStyleElement | null;
@@ -78,19 +96,17 @@ export function applyBoardTheme(name: BoardThemeName = boardThemeName()) {
     document.head.appendChild(el);
   }
   const t: BoardTheme = BOARD_THEMES[name];
-  el.textContent =
+  const coords = coordColors(t);
+  const board =
     name === 'brown'
       ? ''
       : t.image
-        ? // As on Lichess: each label in the colour of the other kind of square, with a little shadow.
-          `cg-board { background-color: ${t.dark}; background-image: ${boardBackground(t)}; background-size: 100% 100%; }
-.cg-wrap coords:is(.ranks, .files) coord { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
-.cg-wrap coords:is(.ranks, .files) coord.coord-light { color: ${t.dark}; }
-.cg-wrap coords:is(.ranks, .files) coord.coord-dark { color: ${t.light}; }
-${t.lastMove ? `cg-board square.last-move { background-color: ${t.lastMove}; }` : ''}`
-        : `cg-board { background-color: ${t.light}; background-image: ${boardImage(t.light, t.dark)}; }
-.cg-wrap coords:is(.ranks, .files) coord.coord-light { color: ${darken(t.dark, 0.1)}; }
-.cg-wrap coords:is(.ranks, .files) coord.coord-dark { color: ${darken(t.dark, 0.55)}; }
+        ? `cg-board { background-color: ${t.dark}; background-image: ${boardBackground(t)}; background-size: 100% 100%; }
+.cg-wrap coords:is(.ranks, .files) coord { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }`
+        : `cg-board { background-color: ${t.light}; background-image: ${boardImage(t.light, t.dark)}; }`;
+  el.textContent = `${board}
+.cg-wrap coords:is(.ranks, .files) coord.coord-light { color: ${coords.onLight}; }
+.cg-wrap coords:is(.ranks, .files) coord.coord-dark { color: ${coords.onDark}; }
 ${t.lastMove ? `cg-board square.last-move { background-color: ${t.lastMove}; }` : ''}`;
 }
 

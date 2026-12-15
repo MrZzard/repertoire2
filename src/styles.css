@@ -111,8 +111,9 @@ h3 {
   color: var(--muted);
 }
 
+/* Quiet text. As dark as --muted: anything lighter falls below 4.5:1 contrast. --faint itself is for borders and dots. */
 .faint {
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .small {
@@ -521,14 +522,7 @@ cg-container {
   padding: 0 0.3em 0.2em 0;
 }
 
-/* Brown on both square colours: these squares are too light for light lettering to stay readable. */
-.cg-wrap coords:is(.ranks, .files) coord.coord-light {
-  color: #93754f;
-}
-
-.cg-wrap coords:is(.ranks, .files) coord.coord-dark {
-  color: #5f4a30;
-}
+/* Their colours come from the chosen board theme (coordColors in src/lib/boardTheme.ts), shaded to read on their square. */
 
 .board-area {
   display: flex;
@@ -636,7 +630,7 @@ cg-container {
 }
 
 .line-bar .mn {
-  color: var(--faint);
+  color: var(--muted);
   font-size: 12.5px;
   margin-left: 4px;
 }
@@ -792,7 +786,7 @@ cg-container {
 .explorer-table th {
   text-align: left;
   font-weight: 600;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 11.5px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -1068,13 +1062,13 @@ cg-container {
 .tree-svg .size-label {
   font-weight: 500;
   font-size: 11px;
-  fill: var(--faint);
+  fill: var(--muted);
 }
 
 .tree-svg .ply-label {
   font-weight: 500;
   font-size: 11px;
-  fill: var(--faint);
+  fill: var(--muted);
 }
 
 .legend {
@@ -1480,7 +1474,7 @@ a.btn {
   gap: 4px 18px;
   padding: 18px 16px 24px;
   font-size: 12.5px;
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .site-footer a {
@@ -1499,7 +1493,7 @@ a.btn {
   gap: 4px;
   padding: 0 6px;
   font-size: 12.5px;
-  color: var(--faint);
+  color: var(--muted);
   white-space: nowrap;
 }
 
@@ -2293,7 +2287,7 @@ a.btn {
 
 .tile-sub {
   font-size: 12px;
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .insights-grid {
@@ -2494,7 +2488,7 @@ a.btn {
 }
 
 .trend .axis {
-  fill: var(--faint);
+  fill: var(--muted);
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -2688,7 +2682,7 @@ a.btn {
   place-items: center;
   cursor: grab;
   touch-action: none;
-  color: var(--faint);
+  color: var(--muted);
   border-radius: 0 0 8px 8px;
 }
 
@@ -3321,20 +3315,26 @@ html {
   --surface-3: #e7e1d6;
   --border: #ded7ca;
   --text: #242b27;
-  --muted: #67716b;
+  /* The lightest text: 4.5:1 or more on every surface, --surface-3 included. */
+  --muted: #5c6660;
+  /* Borders, dividers and dots only: as text it would fall below 4.5:1. */
   --faint: #8e968e;
   --accent: #416a51;
   --accent-soft: #e2ece2;
   /* Text on an accent background. */
   --on-accent: #fff;
-  --mine: #3d7854;
+  /* --mine, --opp and --gap are just dark enough to read as text on their own soft tints. */
+  --mine: #3b7451;
   --mine-soft: #e0eee4;
-  --opp: #626b7b;
+  --opp: #606979;
   --opp-soft: #e8eaf0;
-  --gap: #b7503c;
+  --gap: #ac4b38;
   --gap-soft: #f8e7e0;
-  --due: #a27632;
+  /* Dark enough to read as text on --due-soft and under white text. */
+  --due: #8a6329;
   --due-soft: #f7edd8;
+  /* Text on a due-coloured background. */
+  --on-due: #fff;
   --edge: #c9c1b2;
   --shadow: 0 2px 4px rgba(36, 43, 39, .035), 0 12px 32px rgba(36, 43, 39, .055);
   --radius: 13px;
@@ -3361,6 +3361,8 @@ html {
   --gap-soft: #4c302b;
   --due: #e5ba75;
   --due-soft: #4a3e2a;
+  /* The due colour is light here, so text on it is dark. */
+  --on-due: #161e1d;
   --edge: #536157;
   --shadow: 0 2px 8px rgba(0,0,0,.12), 0 14px 35px rgba(0,0,0,.18);
   --radius: 13px;

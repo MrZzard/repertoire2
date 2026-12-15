@@ -178,7 +178,7 @@
 .studio-chart-line { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .studio-chart-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 .studio-chart-labels { display: flex; justify-content: space-between; gap: 4px; color: var(--muted); font-size: 10px; }
-.studio-chart-note { font-size: 10px; color: var(--faint); line-height: 1.4; margin-top: 9px; }
+.studio-chart-note { font-size: 10px; color: var(--muted); line-height: 1.4; margin-top: 9px; }
 .studio-chart-empty {
   flex: 1; min-height: 140px; display: flex; flex-direction: column;
   justify-content: center; align-items: center; gap: 10px;
