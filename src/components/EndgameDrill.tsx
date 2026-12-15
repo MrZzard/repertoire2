@@ -50,11 +50,11 @@ export function DrillSession({ drills, title, onExit }: { drills: Drill[]; title
         <h2>{t('egr.done', { title })}</h2>
         <div className="stat-row">
           <div className="stat">
-            <b style={{ color: 'var(--mine)' }}>{clean}</b>
+            <b className="tone-mine">{clean}</b>
             <span>{t('egr.passed')}</span>
           </div>
           <div className="stat">
-            <b style={{ color: results.length - clean ? 'var(--gap)' : undefined }}>{results.length - clean}</b>
+            <b className={results.length - clean ? 'tone-gap' : undefined}>{results.length - clean}</b>
             <span>{t('egr.missed')}</span>
           </div>
         </div>

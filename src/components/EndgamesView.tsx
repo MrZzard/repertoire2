@@ -104,15 +104,15 @@ export function EndgamesView() {
               <span>{t('egv.new')}</span>
             </div>
             <div className="stat" title={t('egv.learningTitle')}>
-              <b style={{ color: sum.learning ? 'var(--accent)' : undefined }}>{sum.learning}</b>
+              <b className={sum.learning ? 'tone-accent' : undefined}>{sum.learning}</b>
               <span>{t('egv.learning')}</span>
             </div>
             <div className="stat" title={t('egv.masteredTitle')}>
-              <b style={{ color: sum.mastered ? 'var(--mine)' : undefined }}>{sum.mastered}</b>
+              <b className={sum.mastered ? 'tone-mine' : undefined}>{sum.mastered}</b>
               <span>{t('egv.mastered')}</span>
             </div>
             <div className="stat" title={t('egv.dueTitle')}>
-              <b style={{ color: sum.due ? 'var(--due)' : undefined }}>{sum.due}</b>
+              <b className={sum.due ? 'tone-due' : undefined}>{sum.due}</b>
               <span>{t('egv.due')}</span>
             </div>
           </div>

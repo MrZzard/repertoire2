@@ -306,7 +306,7 @@ export function BuildView() {
             </span>
             {tab === 'engine' && engineOn && (
               <span>
-                <i style={{ background: '#7a3db8' }} />
+                <i className="engine-key" />
                 {t('bv.engine')}
               </span>
             )}
@@ -564,7 +564,7 @@ function RepMoves({
               {m.san}
               <Nags nags={m.nags} />
               {label?.symbol && (
-                <span style={{ color: 'var(--gap)' }} title={t('bv.engineWorse', { pawns: (flag!.loss / 100).toFixed(1), best: flag!.bestSan })}>
+                <span className="tone-gap" title={t('bv.engineWorse', { pawns: (flag!.loss / 100).toFixed(1), best: flag!.bestSan })}>
                   {label.symbol}
                 </span>
               )}

@@ -2,23 +2,46 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contrast } from './contrast';
 
-// Text colours against the surfaces they sit on, read from the theme tokens in styles.css (WCAG 1.4.3: 4.5:1 for
+// Text colours against the surfaces they sit on, read from the theme tokens in tokens.css (WCAG 1.4.3: 4.5:1 for
 // normal text). Guards against a token tweak quietly pushing text below the line again.
 
 const srcDir = new URL('../', import.meta.url);
+const tokenCss = readFileSync(new URL('tokens.css', srcDir), 'utf8');
 const styles = readFileSync(new URL('styles.css', srcDir), 'utf8');
+const css = readdirSync(srcDir)
+  .filter((f) => f.endsWith('.css'))
+  .map((f) => [f, readFileSync(new URL(f, srcDir), 'utf8')] as const);
 
-/** The custom properties of every `:root[data-theme="<theme>"] { … }` block, later blocks winning. */
+/** The body of the `:root[data-theme="<theme>"] { … }` block in tokens.css. */
+function block(theme: 'light' | 'dark'): string {
+  const match = tokenCss.match(new RegExp(`:root\\[data-theme="${theme}"\\]\\s*\\{([^}]*)\\}`));
+  if (!match) throw new Error(`no ${theme} block in tokens.css`);
+  return match[1];
+}
+
+/** The hex colour tokens of a theme, by name without the leading dashes. */
 function tokens(theme: 'light' | 'dark'): Record<string, string> {
   const out: Record<string, string> = {};
-  const block = new RegExp(`:root\\[data-theme="${theme}"\\]\\s*\\{([^}]*)\\}`, 'g');
-  for (const [, body] of styles.matchAll(block)) {
-    for (const [, name, value] of body.matchAll(/--([\w-]+):\s*#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\s*;/g)) {
-      out[name] = `#${value.length === 3 ? [...value].map((c) => c + c).join('') : value}`;
-    }
+  for (const [, name, value] of block(theme).matchAll(/--([\w-]+):\s*#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})\s*;/g)) {
+    out[name] = `#${value.length === 3 ? [...value].map((c) => c + c).join('') : value}`;
   }
   return out;
 }
+
+const names = (theme: 'light' | 'dark') => [...block(theme).matchAll(/--([\w-]+):/g)].map((m) => m[1]);
+
+describe('one token set', () => {
+  it('every light token has a dark twin, and the other way round', () => {
+    expect(names('dark').sort()).toEqual(names('light').sort());
+  });
+
+  it('only tokens.css defines theme tokens', () => {
+    for (const [file, text] of css) {
+      if (file === 'tokens.css') continue;
+      expect(text, file).not.toMatch(/:root(\[data-theme=[^\]]*\])?\s*\{[^}]*--[\w-]+:\s*(#|rgba?\()/);
+    }
+  });
+});
 
 const surfaces = ['bg', 'surface', 'surface-2', 'surface-3', 'accent-soft', 'mine-soft', 'opp-soft', 'gap-soft', 'due-soft'];
 
@@ -31,12 +54,8 @@ describe.each(['light', 'dark'] as const)('%s theme text contrast', (theme) => {
     }
   });
 
-  it('--on-accent reads at 4.5:1 on the accent', () => {
-    expect(contrast(t['on-accent'], t.accent)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('--on-due reads at 4.5:1 on the due colour', () => {
-    expect(contrast(t['on-due'], t.due)).toBeGreaterThanOrEqual(4.5);
+  it.each(['accent', 'mine', 'gap', 'due'])('--on-%s reads at 4.5:1 on its fill', (fill) => {
+    expect(contrast(t[`on-${fill}`], t[fill])).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(['accent', 'mine', 'opp', 'gap', 'due'])('--%s text reads at 4.5:1 on its own soft tint and on the surfaces', (c) => {
@@ -47,10 +66,6 @@ describe.each(['light', 'dark'] as const)('%s theme text contrast', (theme) => {
 });
 
 describe('--faint', () => {
-  const css = readdirSync(srcDir)
-    .filter((f) => f.endsWith('.css'))
-    .map((f) => [f, readFileSync(new URL(f, srcDir), 'utf8')] as const);
-
   it('is never a text colour: it is for borders, dividers and dots', () => {
     for (const [file, text] of css) expect(text, file).not.toMatch(/(^|[\s;{])color:\s*var\(--faint\)/);
   });

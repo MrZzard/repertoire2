@@ -216,7 +216,7 @@ export function ImportPgnDialog({ rep, onClose }: { rep: Repertoire; onClose: ()
               <span>{t('ip.new')}</span>
             </div>
             <div className="stat" title={t('ip.halfMoves', { c: count(replacing.removed) })}>
-              <b style={{ color: replacing.removed ? 'var(--gap)' : undefined }}>{count(toMoves(replacing.removed))}</b>
+              <b className={replacing.removed ? 'tone-gap' : undefined}>{count(toMoves(replacing.removed))}</b>
               <span>{t('ip.removed')}</span>
             </div>
             {keepProgress && (

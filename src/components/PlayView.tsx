@@ -1429,7 +1429,7 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
       <div className="stack">
         <div className="card card-pad stack">
           <div className="row">
-            <span className="avatar" style={{ background: '#6b5bd6', width: 28, height: 28 }}>
+            <span className="avatar maia" style={{ width: 28, height: 28 }}>
               M
             </span>
             <div>

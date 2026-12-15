@@ -89,7 +89,6 @@ export function StudioDashboard({ repertoires, activeId, plan, onPick, onOpen, o
           <h1>{greeting}</h1>
           <p>{t('db.lead')}</p>
         </div>
-        <div className="studio-royal-mark" aria-hidden="true"><span>♚</span><span>♔</span><strong>♚</strong></div>
       </header>
 
       <div className="studio-dashboard-flow">

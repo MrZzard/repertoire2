@@ -81,11 +81,11 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
         <h2>{t('sr.done', { title: spec.title })}</h2>
         <div className="stat-row">
           <div className="stat">
-            <b style={{ color: 'var(--mine)' }}>{solved}</b>
+            <b className="tone-mine">{solved}</b>
             <span>{t('sr.firstTry')}</span>
           </div>
           <div className="stat">
-            <b style={{ color: summary.results.length - solved ? 'var(--gap)' : undefined }}>{summary.results.length - solved}</b>
+            <b className={summary.results.length - solved ? 'tone-gap' : undefined}>{summary.results.length - solved}</b>
             <span>{t('sr.missed')}</span>
           </div>
           <div className="stat">
