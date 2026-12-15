@@ -11,7 +11,11 @@
     "typecheck": "tsc --noEmit",
     "postinstall": "node scripts/copy-assets.mjs",
     "fetch-maia": "node scripts/fetch-maia.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "check": "npm test && npm run build",
+    "once": "sh ./sandbox/sandbox.sh dev-loop --once",
+    "afk": "sh ./sandbox/sandbox.sh dev-loop",
+    "sandbox": "sh ./sandbox/sandbox.sh"
   },
   "dependencies": {
     "@lichess-org/chessground": "^10.1.1",

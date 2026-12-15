@@ -1,0 +1,2 @@
+# LF: bash rejects CRLF scripts, and the sandbox image copies its scripts from this checkout.
+* text eol=lf

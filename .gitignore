@@ -4,6 +4,8 @@ public/stockfish
 *.log
 .DS_Store
 public/maia3
+# Holds the cost cap the sandbox mounts read-only, see sandbox/README.md.
+.claude/dev.json
 
 # Playwright smoke tests
 test-results
