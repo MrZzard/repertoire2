@@ -20,10 +20,16 @@ if [ ! -d .git ]; then
   rmdir .clone
 fi
 
-# The impeccable hook keeps its state in these files, which the owner's .gitignore doesn't list. Untracked, they would
-# block every session, since a track stops at uncommitted changes. Checked on each run, so an older clone gets them too.
-for state in '.impeccable/hook.cache.json' '.impeccable/hook.pending.json' '.impeccable/config.local.json'; do
-  grep -qxF "$state" .git/info/exclude 2>/dev/null || echo "$state" >> .git/info/exclude
+# Files the sandbox itself puts in the clone: the mounted .claude/dev.json, and the impeccable hook's state. Untracked,
+# they would block every session, since a track stops at uncommitted changes, and the .gitignore of whatever commit
+# the clone has checked out may not list them. Checked on each run, so an older clone gets them too.
+for own in '.claude/dev.json' '.impeccable/hook.cache.json' '.impeccable/hook.pending.json' '.impeccable/config.local.json'; do
+  grep -qxF "$own" .git/info/exclude 2>/dev/null || echo "$own" >> .git/info/exclude
 done
+
+# The repository is a fork, so with a terminal attached gh asks which of the fork and its parent `{owner}/{repo}` means,
+# and fails where nothing can answer it (dev-loop's `gh api 'repos/{owner}/{repo}/...'`). This is what
+# `gh repo set-default` records for the fork itself, written without the network call.
+git config remote.origin.gh-resolved base
 
 exec "$@"
