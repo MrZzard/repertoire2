@@ -38,8 +38,8 @@ RUN git config --system credential.https://github.com.helper '!gh auth git-crede
 
 # Created here so the named volumes, and the folders of the bind mounts inside the workspace volume,
 # start owned by `node`: Docker would create a missing one owned by root, and the checkout couldn't write there.
-RUN mkdir -p /home/node/.claude /home/node/agent-work/workspace /workspace/node_modules /workspace/.claude \
- && chown -R node:node /home/node/.claude /home/node/agent-work /workspace
+RUN mkdir -p /home/node/.claude /home/node/.cache/ms-playwright /home/node/agent-work/workspace /workspace/node_modules /workspace/.claude \
+ && chown -R node:node /home/node/.claude /home/node/.cache /home/node/agent-work /workspace
 
 COPY --chmod=755 clone-workspace.sh /usr/local/bin/clone-workspace
 ENTRYPOINT ["clone-workspace"]

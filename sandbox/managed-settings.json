@@ -1,4 +1,11 @@
 {
+  "permissions": {
+    "allow": [
+      "Read(//home/node/.claude/skills/impeccable/**)",
+      "Bash(/home/node/.claude/skills/impeccable/scripts/impeccable *)",
+      "Bash(impeccable *)"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

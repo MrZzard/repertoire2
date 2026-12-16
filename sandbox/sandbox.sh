@@ -30,8 +30,11 @@ mkdir -p "$HOME/.claude/projects/$repo_project-sandbox"
 transcripts=$(cd "$HOME/.claude/projects/$repo_project-sandbox" && pwd -W)
 
 # The image's impeccable engine is the one your impeccable skill pins, checked against the skill's own checksum list.
+# The skill itself is mounted read-only too, so a session can run /impeccable as a ticket asks. Its launcher is pointed
+# at the image's engine (IMPECCABLE_BIN), so it never downloads one.
 impeccable_scripts="$HOME/.claude/skills/impeccable/scripts"
-[ -f "$impeccable_scripts/VERSION" ] || { echo "Install the impeccable skill in ~/.claude/skills/impeccable: the sandbox runs its design hook, see sandbox/README.md" >&2; exit 1; }
+[ -f "$impeccable_scripts/VERSION" ] || { echo "Install the impeccable skill in ~/.claude/skills/impeccable: the sandbox runs its design hook and its skill, see sandbox/README.md" >&2; exit 1; }
+impeccable_skill=$(cd "$HOME/.claude/skills/impeccable" && pwd -W)
 read -r impeccable_version _ < "$impeccable_scripts/VERSION"
 impeccable_sha=$(awk -v v="$impeccable_version" '$1 == v && $2 == "impeccable-linux-x64" { print $3 }' "$impeccable_scripts/engine-checksums.txt")
 [ -n "$impeccable_sha" ] || { echo "No checksum for impeccable engine $impeccable_version (linux-x64) in $impeccable_scripts/engine-checksums.txt" >&2; exit 1; }
@@ -52,12 +55,15 @@ exec docker run --rm -it --init \
   --mount "type=bind,source=$work,target=/home/node/agent-work/workspace" \
   --mount "type=bind,source=$dev_plugin,target=/opt/dev,readonly" \
   --mount "type=bind,source=$core_plugin,target=/opt/core,readonly" \
+  --mount "type=bind,source=$impeccable_skill,target=/home/node/.claude/skills/impeccable,readonly" \
   --mount type=volume,source=repertoire2-node-modules,target=/workspace/node_modules \
+  --mount type=volume,source=repertoire2-playwright,target=/home/node/.cache/ms-playwright \
   --mount type=volume,source=repertoire2-claude,target=/home/node/.claude \
   --mount "type=bind,source=$usage,target=/home/node/.claude/usage" \
   --mount "type=bind,source=$transcripts,target=/home/node/.claude/projects/-workspace" \
   -e REPOSITORY_URL="$(git -C "$repo" remote get-url origin)" \
   -e ENABLE_CLAUDEAI_MCP_SERVERS=false \
+  -e IMPECCABLE_BIN=/usr/local/bin/impeccable \
   -e ANTHROPIC_API_KEY \
   -e GH_TOKEN="$RALPH_GH_TOKEN" \
   -e GIT_AUTHOR_NAME="$git_name" -e GIT_COMMITTER_NAME="$git_name" \
