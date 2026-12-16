@@ -1,18 +1,86 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FIELD = 'input:not([disabled]):not([type="hidden"]):not([type="file"]), select:not([disabled]), textarea:not([disabled])';
+
+/** The controls of this dialog that Tab reaches, in order; those of a dialog opened on top of it are its own. */
+function focusables(d: HTMLDialogElement, selector = FOCUSABLE) {
+  return [...d.querySelectorAll<HTMLElement>(selector)].filter((el) => el.closest('dialog') === d && el.getClientRects().length > 0);
+}
+
+/**
+ * A modal dialog: the native `<dialog>` opened with `showModal()`, so the page behind it is inert. Focus moves in
+ * when it opens (to an `autoFocus` control, else its first field, else its primary button), Tab and Shift+Tab cycle
+ * inside it, and focus goes back to the control that opened it when it closes, by any route.
+ */
 export function Dialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  // The content mounts once the dialog is open: React's `autoFocus` focuses an element as it mounts, and an element
+  // in a closed dialog cannot take focus.
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const d = ref.current!;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    d.showModal();
+    setOpen(true);
+    const onCancel = (e: Event) => {
+      e.preventDefault();
+      close.current();
+    };
+    // The browser may close it on its own (a second Escape without a user action in between is not cancelable).
+    const onNativeClose = () => close.current();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab' || (e.target as Element).closest('dialog') !== d) return;
+      const all = focusables(d);
+      if (!all.length) return;
+      const [first, last] = [all[0], all[all.length - 1]];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === d)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && at === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    d.addEventListener('cancel', onCancel);
+    d.addEventListener('close', onNativeClose);
+    d.addEventListener('keydown', onKey);
+    return () => {
+      d.removeEventListener('cancel', onCancel);
+      d.removeEventListener('close', onNativeClose);
+      d.removeEventListener('keydown', onKey);
+      if (d.open) d.close();
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+
   useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    addEventListener('keydown', h);
-    return () => removeEventListener('keydown', h);
-  }, [onClose]);
+    const d = ref.current;
+    if (!open || !d || (d.contains(document.activeElement) && document.activeElement !== d)) return;
+    (focusables(d, FIELD)[0] ?? focusables(d, '.btn.primary, .btn.danger')[0] ?? focusables(d)[0])?.focus();
+  }, [open]);
+
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="dialog card" role="dialog" aria-modal aria-label={title}>
+    <dialog
+      ref={ref}
+      className="overlay"
+      aria-label={title}
+      onMouseDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        // The press's own focus change would run after the dialog is gone and take focus off its opener.
+        e.preventDefault();
+        onClose();
+      }}
+    >
+      <div className="dialog card">
         <h2>{title}</h2>
-        {children}
+        {open && children}
       </div>
-    </div>
+    </dialog>
   );
 }
 

@@ -1289,6 +1289,20 @@ cg-container {
   padding: 16px;
 }
 
+/* The overlay is a native modal <dialog>: drop the browser's own box, size and backdrop so it looks as before. */
+dialog.overlay {
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  overflow: visible;
+}
+dialog.overlay:not([open]) { display: none; }
+dialog.overlay::backdrop { background: transparent; }
+
 .dialog {
   width: min(520px, 100%);
   max-height: calc(100vh - 32px);
