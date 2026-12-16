@@ -13,13 +13,10 @@ import { initInstall } from './lib/install';
 import { initPersistence } from './lib/persist';
 import { applyBoardTheme } from './lib/boardTheme';
 import { initAppearance } from './lib/appearance';
+import './tokens.css';
 import './styles.css';
 import './studio.css';
 import './workspace.css';
-import './studio-finish.css';
-import './studio-migration.css';
-import './studio-round-a.css';
-import './studio-round-b.css';
 import './endgames.css';
 import './board-focus.css';
 

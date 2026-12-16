@@ -79,11 +79,11 @@ export function MistakesTrain() {
           <>
             <div className="stat-row">
               <div className="stat">
-                <b style={{ color: 'var(--due)' }}>{c.due}</b>
+                <b className="tone-due">{c.due}</b>
                 <span>{t('tr.due')}</span>
               </div>
               <div className="stat">
-                <b style={{ color: 'var(--accent)' }}>{c.fresh}</b>
+                <b className="tone-accent">{c.fresh}</b>
                 <span>{t('tr.new')}</span>
               </div>
               <div className="stat">
@@ -156,7 +156,7 @@ export function MistakesTrain() {
         </div>
       )}
       <div className="card card-pad help stack" style={{ gap: 6 }}>
-        <b style={{ color: 'var(--text)' }}>{t('mt.howTitle')}</b>
+        <b className="tone-text">{t('mt.howTitle')}</b>
         <div>{t('mt.how1')}</div>
         <div>{t('mt.how2')}</div>
       </div>
@@ -456,11 +456,11 @@ export function MistakeSession({ initial, onExit, onDone }: { initial: MistakeCa
         <h2>{t('tr.sessionDone')}</h2>
         <div className="stat-row">
           <div className="stat">
-            <b style={{ color: 'var(--mine)' }}>{score.good}</b>
+            <b className="tone-mine">{score.good}</b>
             <span>{t('mt.found')}</span>
           </div>
           <div className="stat">
-            <b style={{ color: 'var(--gap)' }}>{score.bad}</b>
+            <b className="tone-gap">{score.bad}</b>
             <span>{t('mt.missedSoon')}</span>
           </div>
         </div>

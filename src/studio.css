@@ -1,29 +1,166 @@
 /*
- * Warm Studio A2 — dashboard / navigation skin.
- * Intentionally isolated from styles.css so chessboard behaviour and training
- * algorithms stay in the original components. All metrics come from app data.
+ * Warm Studio: the app shell (sidebar, phone bottom bar, brand), Home, About and the first run.
+ * The workspaces (Build, Train, Tree, Play, Games, Check, Settings) are in workspace.css.
+ * Colours come from tokens.css; the few literal colours here are the fixed Home hero, the same in both themes.
  */
-:root {
-  --studio-gold: #a88348;
-  --studio-green-deep: #2b492f;
-  --studio-green-mid: #637d58;
-  --studio-outline: rgba(74, 72, 52, .11);
+
+/* ---------- Shell: sidebar on wide screens ---------- */
+
+@media (min-width: 1101px) {
+  .app { padding-left: 248px; }
+  .topbar { min-height: 76px; padding: 15px 30px; align-items: center; background: var(--bg); }
+  .topbar-left { gap: 12px; }
+  .topbar .brand {
+    position: fixed; left: 0; top: 0; z-index: 22;
+    width: 248px; height: 90px; padding: 0 12px;
+    background: var(--surface); border-right: 1px solid var(--border);
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 24px; font-weight: 700;
+  }
+  .topbar .nav {
+    position: fixed; z-index: 21; left: 0; top: 90px; bottom: 0;
+    width: 248px; padding: 18px 18px 20px;
+    display: flex; flex-direction: column; gap: 8px;
+    background: var(--surface); border-right: 1px solid var(--border);
+    overflow-y: auto;
+  }
+  .topbar .nav button {
+    width: 100%; height: 51px; padding: 0 15px; gap: 12px; border-radius: 12px;
+    justify-content: flex-start; font-size: 15px;
+  }
+  .topbar .nav button span.label { display: inline; }
+  .topbar .nav button.on { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+  .topbar .nav button svg { flex: none; width: 20px; height: 20px; }
+  .studio-nav-spacer { flex: 1; min-height: 30px; }
+  .topbar .nav .studio-nav-settings { margin-top: auto; }
+  .topbar-right .topbar-settings { display: none; }
+  .app > main { max-width: 1660px; padding: 17px 27px 38px; }
+  .app > .site-footer { margin-left: 0; }
 }
-:root[data-theme="dark"] {
-  --studio-gold: #dec08c;
-  --studio-green-deep: #263f30;
-  --studio-green-mid: #4d7152;
-  --studio-outline: rgba(229, 235, 215, .13);
+@media (max-width: 1100px) {
+  .studio-nav-spacer, .topbar .nav .studio-nav-settings { display: none; }
 }
 
-.studio-home { gap: 26px; }
+/* ---------- Shell: bottom bar on phones, which leaves the board and study content more room ---------- */
+
+@media (max-width: 600px) {
+  .topbar .nav {
+    position: fixed; bottom: 0; top: auto; left: 0; right: 0;
+    z-index: 90; display: flex; width: 100vw; max-width: 100vw; box-sizing: border-box;
+    justify-content: space-around; gap: 0; padding: 5px 4px max(8px, env(safe-area-inset-bottom));
+    overflow: hidden; isolation: isolate;
+    background: var(--surface); border-top: 1px solid var(--border);
+    box-shadow: 0 -3px 20px rgba(18,28,21,.06);
+  }
+  .topbar .nav button {
+    flex: 1; min-width: 0; height: 46px; padding: 5px 0; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 2px; border-radius: 8px;
+  }
+  .topbar .nav button span.label { display: block; font-size: 9px; font-weight: 600; }
+  .topbar .nav button svg { width: 18px; height: 18px; }
+  .topbar .nav .badge { display: none; }
+  .app > main { padding-bottom: calc(85px + env(safe-area-inset-bottom)); }
+  .site-footer { position: relative; z-index: 0; padding-bottom: 88px; }
+}
+
+/* ---------- Brand: the original lockup on wide light screens, the knight and name elsewhere ---------- */
+
+.topbar .studio-brand {
+  display: flex; align-items: center; justify-content: center;
+  gap: 0; min-width: 0; overflow: hidden;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.topbar .studio-brand-original {
+  display: none; width: min(100%, 226px); height: auto;
+  max-height: 74px; object-fit: contain;
+}
+.topbar .studio-brand-compact { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.topbar .studio-brand-knight {
+  display: block; width: 42px; height: 42px;
+  flex: none; object-fit: contain;
+}
+.topbar .studio-brand .studio-brand-compact span {
+  display: inline; font-size: 22px;
+  line-height: 1; font-weight: 700; letter-spacing: -.035em;
+  color: var(--text);
+}
+.topbar .studio-knight-dark { display: none; }
+:root[data-theme="dark"] .topbar .studio-knight-light { display: none; }
+:root[data-theme="dark"] .topbar .studio-knight-dark { display: block; }
+@media (min-width: 1101px) {
+  :root:not([data-theme="dark"]) .topbar .studio-brand-original { display: block; }
+  :root:not([data-theme="dark"]) .topbar .studio-brand-compact { display: none; }
+}
+@media (max-width: 1100px) {
+  .topbar .studio-brand-knight { width: 32px; height: 32px; }
+  .topbar .studio-brand .studio-brand-compact span { font-size: 19px; }
+}
+@media (max-width: 700px) {
+  .topbar .studio-brand { flex: none; }
+  .topbar .studio-brand .studio-brand-compact span { display: none; }
+}
+
+/* The logo inside a page (About, first run): on a light plate in dark mode, where it would vanish. */
+.studio-inline-brand {
+  display: block;
+  border-radius: 12px;
+  object-fit: contain;
+  background: transparent;
+  flex: none;
+}
+:root[data-theme="dark"] .studio-inline-brand { background: #efe9db; }
+
+/* ---------- Appearance: the light/dark icon pill in the header ---------- */
+
+.studio-appearance-toggle {
+  display: inline-flex; align-items: center; gap: 1px; flex: none;
+  padding: 3px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface-2);
+}
+.studio-appearance-toggle button {
+  display: grid; place-items: center; flex: none;
+  width: 30px; height: 30px; padding: 0; border: 0;
+  border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+}
+.studio-appearance-toggle button:hover { color: var(--text); }
+.studio-appearance-toggle button.on { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 600px) {
+  .studio-appearance-toggle { padding: 2px; }
+  .studio-appearance-toggle button { width: 27px; height: 27px; }
+}
+
+/* ---------- Section heading: a serif title with a quiet note (Home, Skills) ---------- */
+
+.studio-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.studio-section-heading h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 25px; }
+.studio-section-heading span { color: var(--muted); font-size: 13px; }
+
+/* ---------- Home ---------- */
+
+.studio-home { max-width: 1400px; margin: 0 auto; gap: 26px; }
 .studio-dashboard { display: grid; gap: 20px; min-width: 0; }
+
+/* The editorial heading, over the warm chess-queen illustration. Masked from the left so the heading stays readable. */
 .studio-editorial-head {
   position: relative; isolation: isolate;
   min-height: 155px; display: flex; align-items: center;
   padding: 12px 14px; overflow: hidden;
   background: radial-gradient(ellipse at 78% 18%, rgba(207,187,146,.28), transparent 44%);
 }
+.studio-editorial-head::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0; bottom: 0; right: 0;
+  width: min(66%, 820px);
+  pointer-events: none;
+  background: url('/warm-studio-hero-hires.svg') right center / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,.75) 30%, #000 65%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,.75) 30%, #000 65%);
+  opacity: .94;
+}
+:root[data-theme="dark"] .studio-editorial-head::before { opacity: .22; filter: saturate(.75); }
 .studio-editorial-copy { position: relative; z-index: 2; }
 .studio-editorial-head h1 {
   font-family: Georgia, 'Times New Roman', serif;
@@ -35,35 +172,48 @@
   color: var(--muted); margin: 0;
   font: italic clamp(16px,1.9vw,24px)/1.35 Georgia, 'Times New Roman', serif;
 }
-.studio-royal-mark {
-  position: absolute; z-index: 1; inset: 0 4% 0 auto;
-  pointer-events: none; width: 300px; height: 180px;
-  color: #b19059; opacity: .5;
+@media (max-width: 700px) {
+  .studio-editorial-head { min-height: 130px; padding: 12px 2px; }
+  .studio-editorial-head::before { width: 75%; opacity: .46; }
+  :root[data-theme="dark"] .studio-editorial-head::before { opacity: .12; }
+  .studio-editorial-head h1 { font-size: clamp(31px,8.5vw,47px); }
+  .studio-editorial-head p { max-width: 65%; line-height: 1.3; font-size: 16px; }
 }
-.studio-royal-mark span,
-.studio-royal-mark strong {
-  position: absolute; display: block; font-family: Georgia,serif; font-weight: 400;
-  text-shadow: 8px 10px 28px rgba(76,68,47,.16);
-}
-.studio-royal-mark span:first-child { font-size: 92px; left: 5px; top: 62px; filter: blur(10px); opacity: .35; }
-.studio-royal-mark span:nth-child(2) { font-size: 112px; left: 86px; top: 32px; filter: blur(8px); opacity: .44; }
-.studio-royal-mark strong { font-size: 172px; right: 6px; top: -43px; filter: blur(.8px); opacity: .52; }
-:root[data-theme="dark"] .studio-royal-mark { opacity: .24; }
 
-.studio-dashboard-primary {
+/* The dashboard: today's training first, then Continue and progress, the figures, and a line to replay. */
+.studio-dashboard-flow {
   display: grid;
-  grid-template-columns: minmax(0, .98fr) minmax(0, 1.17fr);
-  gap: 20px; align-items: stretch;
+  grid-template-columns: minmax(0,1fr) minmax(0,1.13fr);
+  gap: 19px;
+  align-items: stretch;
 }
-.studio-dashboard-left { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.studio-dashboard-flow > * { min-width: 0; }
+.studio-dashboard-flow > .studio-training-hero { grid-column: 1 / -1; }
+.studio-dashboard-flow > .studio-continue-card { grid-column: 1; grid-row: auto; }
+.studio-dashboard-flow > .studio-progress-card { grid-column: 2; grid-row: auto; }
+.studio-dashboard-flow > .studio-kpi-row { grid-column: 1 / -1; }
+.studio-dashboard-flow > .studio-featured-card { grid-column: 1 / -1; }
+@media (max-width: 1100px) {
+  .studio-dashboard-flow { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .studio-dashboard-flow > .studio-featured-card { display: none; }
+}
+@media (max-width: 850px) {
+  .studio-dashboard-flow { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .studio-dashboard-flow > .studio-training-hero,
+  .studio-dashboard-flow > .studio-continue-card,
+  .studio-dashboard-flow > .studio-progress-card,
+  .studio-dashboard-flow > .studio-kpi-row { grid-column: 1; }
+}
+
+/* Today's training: the one lifted hero of Home, moss green in both themes. */
 .studio-training-hero {
   position: relative; overflow: hidden;
-  border-radius: 19px; min-height: 270px;
+  border-radius: 19px; min-height: 214px;
   background: linear-gradient(119deg, #476949 0%, #6e8663 100%);
   color: #fbfaf3;
   padding: 29px 30px 25px;
   display: flex; flex-direction: column; align-items: flex-start;
-  justify-content: space-between;
+  justify-content: space-between; gap: 20px;
   box-shadow: 0 10px 24px rgba(39,63,42,.10);
 }
 .studio-training-hero > div:first-child { position: relative; z-index: 2; }
@@ -76,20 +226,41 @@
   letter-spacing: -.035em; margin: 11px 0 16px;
 }
 .studio-training-hero p { margin: 0; color: #f4f5eb; font-size: clamp(14px,1.35vw,17px); }
-.studio-training-button {
+.studio-home-training-actions {
   position: relative; z-index: 2;
-  display: inline-flex; align-items: center; justify-content: center; gap: 11px;
-  min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px;
-  background: #2b4931; color: #fffdf2; font-weight: 700; font-size: 15px; cursor: pointer;
-  transition: background .18s, transform .18s;
+  display: flex; flex-wrap: wrap; gap: 11px;
+  align-items: center; width: 100%;
 }
+.studio-home-training-actions > button {
+  min-height: 47px;
+  border-radius: 100px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  font-weight: 750; padding: 11px 21px; font-size: 14px;
+  transition: background .17s ease, transform .17s ease;
+}
+.studio-home-training-actions > button:enabled:hover { transform: translateY(-1px); }
+.studio-home-training-actions > button:disabled { opacity: .65; cursor: default; }
+.studio-home-training-actions button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.studio-training-button { position: relative; z-index: 2; border: 0; background: #2b4931; color: #fffdf2; }
 .studio-training-button:hover { background: #1c3823; transform: translateY(-1px); }
-.studio-training-button:focus-visible { outline-color: #fff; }
+.studio-training-secondary {
+  border: 1px solid rgba(255,255,255,.6);
+  color: #fffef7; background: rgba(25,53,35,.19);
+}
+.studio-training-secondary:enabled:hover { background: rgba(25,53,35,.35); }
 .studio-leaf-motif {
   position: absolute; right: 5px; bottom: -61px; color: #d3c68c;
   opacity: .35; font-size: 210px; transform: rotate(-30deg); line-height: 1; pointer-events: none;
 }
+@media (max-width: 850px) {
+  .studio-training-hero { padding: 23px; }
+}
+@media (max-width: 600px) {
+  .studio-home-training-actions { flex-direction: column; align-items: stretch; gap: 9px; }
+  .studio-home-training-actions > button { width: 100%; min-height: 46px; }
+}
 
+/* The figures: three tiles. */
 .studio-kpi-row { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 13px; }
 .studio-kpi {
   display: flex; flex-direction: column; gap: 6px; min-height: 121px;
@@ -98,16 +269,32 @@
   padding: 17px 17px 14px;
 }
 .studio-kpi svg { color: var(--studio-gold); }
-.studio-kpi strong { font: 700 clamp(24px,2.2vw,34px)/1 Georgia,serif; letter-spacing: -.02em; }
+/* Longhands, not the font shorthand: the minifier moves a shorthand after font-variant-numeric, which resets it. */
+.studio-kpi strong {
+  font-family: Georgia,serif; font-size: clamp(24px,2.2vw,34px); font-weight: 700; line-height: 1;
+  letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+}
 .studio-kpi span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+@media (max-width: 700px) {
+  .studio-kpi { min-height: 112px; padding: 13px 10px; }
+  .studio-kpi strong { font-size: 26px; }
+  .studio-kpi span { font-size: 10px; }
+}
+@media (max-width: 600px) {
+  .studio-kpi-row { gap: 8px; }
+  .studio-kpi { padding: 12px 8px; min-height: 95px; }
+  .studio-kpi strong { font-size: 24px; }
+  .studio-kpi span { white-space: normal; }
+}
 
+/* A line to replay on a small board (wide screens only: the dashboard hides it at 1100 px and below). */
 .studio-featured-card {
-  min-width: 0; display: flex; gap: 23px; align-items: center; justify-content: center;
-  padding: 21px; border-radius: 20px;
+  min-width: 0; display: flex; gap: 26px; align-items: center; justify-content: flex-start;
+  padding: 17px 22px; border-radius: 20px;
   background: var(--surface); border: 1px solid var(--border);
   box-shadow: var(--shadow);
 }
-.studio-preview-stage { flex: 1 1 320px; max-width: 390px; min-width: 0; aspect-ratio: 1; }
+.studio-preview-stage { flex: 0 1 240px; width: 240px; max-width: 240px; min-width: 0; aspect-ratio: 1; }
 .studio-preview-stage .studio-preview-board {
   width: 100%; height: 100%; --board: 100%;
   aspect-ratio: 1;
@@ -115,7 +302,7 @@
   box-shadow: 0 3px 13px rgba(43,51,35,.10);
 }
 .studio-preview-stage .cg-wrap { width: 100%; height: 100%; }
-.studio-featured-detail { display: flex; flex: 0 1 195px; min-width: 150px; min-height: 340px; flex-direction: column; gap: 13px; justify-content: center; }
+.studio-featured-detail { display: flex; flex: 1 1 260px; min-width: 150px; min-height: 260px; flex-direction: column; gap: 13px; justify-content: center; }
 .studio-card-kicker { color: var(--muted); letter-spacing: .035em; font-size: 12px; font-weight: 600; }
 .studio-featured-picker {
   display: block; background: var(--surface-2); border: 1px solid var(--border);
@@ -156,21 +343,42 @@
 .studio-no-repertoire p { color: var(--muted); margin: 0; max-width: 280px; }
 .studio-empty-piece { font-size: 78px; color: var(--accent); }
 
-.studio-dashboard-secondary {
-  display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 20px; align-items: stretch;
-}
+/* Continue and progress: two panels side by side. */
 .studio-progress-card, .studio-continue-card {
-  min-width: 0; background: var(--surface);
+  min-width: 0; min-height: 310px; background: var(--surface);
   border: 1px solid var(--border); border-radius: 19px;
   padding: 24px 26px; box-shadow: var(--shadow);
 }
 .studio-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .studio-panel-head h2 { font: 700 25px/1.12 Georgia,serif; letter-spacing: -.02em; }
 .studio-panel-head > span { color: var(--muted); font-size: 11px; white-space: nowrap; }
+@media (max-width: 850px) {
+  .studio-progress-card, .studio-continue-card { min-height: 0; }
+}
+@media (max-width: 700px) {
+  .studio-progress-card, .studio-continue-card { padding: 20px; }
+  .studio-panel-head > span { white-space: normal; text-align: right; }
+}
+
+/* Progress: across which repertoires (a real scope, not an average of percentages), a weekly chart and the facts. */
+.studio-scope-tabs {
+  display: flex; gap: 5px; flex-wrap: wrap;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 4px; margin-top: 14px;
+}
+.studio-scope-tabs button {
+  flex: 1 1 auto; border: none; background: transparent;
+  color: var(--muted); border-radius: 9px; padding: 9px 11px;
+  font-size: 11px; font-weight: 700; cursor: pointer;
+}
+.studio-scope-tabs button.on {
+  color: var(--accent); background: var(--surface);
+  box-shadow: 0 1px 6px rgba(28, 43, 30, .07);
+}
+.studio-scope-hint { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
 .studio-progress-content {
-  display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,.9fr);
-  gap: 22px; margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--border);
+  display: grid; grid-template-columns: minmax(0,1fr);
+  gap: 17px; margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--border);
 }
 .studio-weekly-chart { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .studio-weekly-chart svg { width: 100%; height: auto; min-height: 110px; }
@@ -185,7 +393,10 @@
   text-align: center; color: var(--muted); font-size: 12px; line-height: 1.4;
 }
 .studio-chart-empty svg { height: 29px; }
-.studio-progress-stats { min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.studio-progress-stats {
+  min-width: 0; display: flex; flex-direction: column; gap: 9px;
+  max-height: 265px; overflow-y: auto; padding-right: 2px;
+}
 .studio-progress-fact {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: 37px; padding: 8px 10px;
@@ -200,11 +411,17 @@
 .studio-progress-by-rep b { font-size: 10px; }
 .studio-progress-track { height: 5px; overflow: hidden; margin-top: 6px; border-radius: 30px; background: var(--surface-3); }
 .studio-progress-track i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.studio-progress-empty { color: var(--muted); font-size: 12px; padding: 12px 3px; }
+@media (max-width: 650px) {
+  .studio-scope-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .studio-scope-tabs button { white-space: nowrap; min-width: max-content; }
+}
 
+/* Continue: where you left off. */
 .studio-continue-card { display: flex; flex-direction: column; }
 .studio-continue-card .studio-panel-head { margin-bottom: 15px; }
 .studio-continue-item {
-  width: 100%; flex: 1; display: flex; align-items: center; gap: 12px;
+  width: 100%; flex: 0 1 auto; display: flex; align-items: center; gap: 12px;
   min-height: 68px; padding: 12px 2px;
   border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text);
   text-align: left; cursor: pointer;
@@ -221,183 +438,116 @@
 .studio-continue-item small { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.35; }
 .studio-continue-item > svg:last-child { color: var(--accent); flex: none; }
 
+/* The repertoire library: one card per repertoire. */
 .studio-home .studio-section-heading { margin-top: 8px; scroll-margin-top: 110px; }
 .studio-home .studio-section-heading h2 { font-size: 27px; }
 .studio-home .studio-section-heading span { display: block; margin-top: 5px; }
 .studio-home .studio-section-heading .btn { flex: none; }
-.studio-home .studio-repertoire-grid { gap: 16px; }
-.studio-home .rep-card { transition: box-shadow .2s, transform .2s; }
+.studio-repertoire-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 335px), 1fr)); gap: 16px; }
+.studio-home .rep-card {
+  position: relative;
+  padding: 22px;
+  gap: 17px;
+  border-radius: 17px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  transition: box-shadow .2s, transform .2s;
+}
+.studio-home .rep-card:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(35,49,37,.11); }
+.studio-home .rep-card.active { outline: none; border-color: var(--accent); }
+.studio-home .rep-card .side-icon { width: 43px; height: 43px; border-radius: 13px; font-size: 27px; }
+.studio-home .rep-card .stat-row {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 6px; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+}
+.studio-home .rep-card .stat { text-align: center; }
+.studio-home .rep-card .stat b { font-size: 23px; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; }
+.studio-home .rep-card .stat span { font-size: 11px; }
+.studio-home .rep-card .progress { border-radius: 100px; overflow: hidden; }
+.studio-repertoire-label { color: var(--due); letter-spacing: .12em; font-weight: 700; font-size: 10px; }
+.studio-repertoire-actions { margin-top: auto; padding-top: 3px; }
+.studio-repertoire-actions .btn { border-radius: 9px; }
 
-/* Desktop: the complete sidebar navigation of the visual reference. */
-@media (min-width: 1101px) {
-  .app { padding-left: 248px; }
-  .topbar { padding: 15px 30px; min-height: 76px; background: var(--bg); }
-  .topbar .brand { width: 248px; height: 90px; padding-left: 25px; }
-  .topbar .brand-mark { font-size: 34px; }
-  .topbar .nav {
-    width: 248px; top: 90px; padding: 18px 18px 20px; gap: 8px;
-  }
-  .topbar .nav button { font-size: 15px; height: 51px; gap: 12px; }
-  .topbar .nav button svg { width: 20px; height: 20px; }
-  .topbar .nav button.on { font-weight: 700; }
-  .studio-nav-spacer { flex: 1; min-height: 30px; }
-  .topbar-right .topbar-settings { display: none; }
-  .app > main { padding: 17px 27px 38px; max-width: 1660px; }
-  .topbar .nav .studio-nav-settings { margin-top: auto; }
+/* Two separate choices per repertoire: used in your games, and trained with spaced repetition. */
+.studio-rep-use {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; padding: 3px 0 5px;
 }
-@media (max-width: 1100px) {
-  .studio-nav-spacer, .topbar .nav .studio-nav-settings { display: none; }
-  .studio-dashboard-primary { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
-  .studio-featured-card { flex-direction: column; align-items: stretch; }
-  .studio-preview-stage { width: min(100%, 360px); flex: none; align-self: center; }
-  .studio-featured-detail { min-height: auto; flex: none; width: 100%; }
-  .studio-preview-nav { margin-top: 0; }
+.studio-repertoire-grid .rep-card .studio-rep-use { min-height: 39px; }
+.studio-purpose-group {
+  display: inline-flex; align-items: center; padding: 3px;
+  border: 1px solid var(--border); border-radius: 100px;
+  background: var(--surface-2);
 }
-@media (max-width: 920px) {
-  .studio-dashboard-primary, .studio-dashboard-secondary { grid-template-columns: minmax(0,1fr); }
-  .studio-dashboard-primary { gap: 16px; }
-  .studio-dashboard-left { order: 0; }
-  .studio-featured-card { order: 1; flex-direction: row; }
-  .studio-preview-stage { flex: 1 1 320px; width: auto; }
-  .studio-featured-detail { flex: 0 1 220px; min-width: 170px; width: auto; }
+.studio-purpose-group button {
+  border: 0; border-radius: 100px; padding: 7px 10px;
+  background: transparent; color: var(--muted);
+  font-size: 11px; font-weight: 650; cursor: pointer;
 }
+.studio-purpose-group button.on {
+  color: var(--accent); background: var(--surface);
+  box-shadow: 0 1px 5px rgba(28, 43, 30, .11);
+}
+.studio-purpose-group button:focus-visible,
+.studio-srs-switch:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.studio-srs-switch {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  padding: 8px; font-size: 11px; font-weight: 650;
+  border-radius: 9px; color: var(--muted);
+  background: var(--surface-2);
+}
+.studio-srs-switch:has(input:checked) { color: var(--accent); }
+.studio-srs-switch input { margin: 0; accent-color: var(--accent); width: 15px; height: 15px; cursor: pointer; }
+.studio-repertoire-grid .rep-card:has(.studio-srs-switch input:not(:checked)) { border-style: dashed; }
 @media (max-width: 700px) {
-  .studio-editorial-head { min-height: 130px; padding: 12px 2px; }
-  .studio-editorial-head h1 { font-size: clamp(31px,8.5vw,47px); }
-  .studio-editorial-head p { max-width: 65%; line-height: 1.3; font-size: 16px; }
-  .studio-royal-mark { right: -16%; transform: scale(.75); transform-origin: right top; }
-  .studio-training-hero { min-height: 235px; padding: 26px; }
-  .studio-kpi { min-height: 112px; padding: 13px 10px; }
-  .studio-kpi strong { font-size: 26px; }
-  .studio-kpi span { font-size: 10px; }
-  .studio-featured-card { flex-direction: column; gap: 16px; padding: 19px; }
-  .studio-preview-stage { width: min(100%, 390px); flex: none; }
-  .studio-featured-detail { align-self: stretch; flex: none; width: 100%; min-height: auto; }
-  .studio-featured-detail h2 { font-size: 26px; }
-  .studio-preview-nav { justify-content: flex-start; }
-  .studio-open-builder { align-self: flex-start; }
-  .studio-progress-content { grid-template-columns: minmax(0,1fr); }
-  .studio-progress-card, .studio-continue-card { padding: 20px; }
-  .studio-panel-head > span { white-space: normal; text-align: right; }
   .studio-home .studio-section-heading { align-items: center; gap: 8px; }
   .studio-home .studio-section-heading h2 { font-size: 22px; }
   .studio-home .studio-section-heading span { font-size: 11px; }
   .studio-home .studio-section-heading .btn { font-size: 12px; padding: 0 8px; }
+  .studio-repertoire-grid { grid-template-columns: minmax(0,1fr); }
+  .studio-home .rep-card { padding: 17px; }
 }
-/* A seven-item bottom navigation on phones leaves the board and study content more room. */
-@media (max-width: 600px) {
-  .topbar .nav {
-    position: fixed; bottom: 0; top: auto; left: 0; right: 0;
-    z-index: 90; display: flex; width: 100%;
-    justify-content: space-around; gap: 0; padding: 5px 4px max(7px,env(safe-area-inset-bottom));
-    background: var(--surface); border-top: 1px solid var(--border);
-    box-shadow: 0 -3px 20px rgba(18,28,21,.06);
-  }
-  .topbar .nav button {
-    flex: 1; min-width: 0; height: 46px; padding: 5px 0;
-    display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 2px; border-radius: 8px;
-  }
-  .topbar .nav button span.label { display: block; font-size: 9px; font-weight: 600; }
-  .topbar .nav button svg { width: 18px; height: 18px; }
-  .topbar .nav .badge { display: none; }
-  .app > main { padding-bottom: 88px; }
-  .site-footer { padding-bottom: 88px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .studio-training-button, .studio-home .rep-card { transition: none; }
+@media (max-width: 650px) {
+  .studio-rep-use { gap: 6px; }
+  .studio-purpose-group button { padding: 7px 9px; }
 }
 
+/* ---------- About ---------- */
 
-/* The header uses the reference's light/dark icon-pill rather than a native select. */
-.studio-appearance-toggle {
-  display: inline-flex; align-items: center; gap: 1px; flex: none;
-  padding: 3px; border: 1px solid var(--border); border-radius: 999px;
-  background: var(--surface-2);
+.studio-about { max-width: 1070px; margin-inline: auto; }
+.studio-about .card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
 }
-.studio-appearance-toggle button {
-  display: grid; place-items: center; flex: none;
-  width: 30px; height: 30px; padding: 0; border: 0;
-  border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+.studio-about .about-head {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 18px; padding: 19px; box-shadow: var(--shadow);
 }
-.studio-appearance-toggle button:hover { color: var(--text); }
-.studio-appearance-toggle button.on { background: var(--accent); color: var(--on-accent, #fff); }
-@media (max-width: 600px) {
-  .studio-appearance-toggle { padding: 2px; }
-  .studio-appearance-toggle button { width: 27px; height: 27px; }
-}
-
-
-/* Original warm chess-queen illustration, optimized for the header.
-   Left-to-right masking keeps headings readable on all screen sizes. */
-.studio-editorial-head::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  top: 0; bottom: 0; right: 0;
-  width: min(66%, 820px);
-  pointer-events: none;
-  background: url('/warm-studio-hero-hires.svg') right center / cover no-repeat;
-  mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,.75) 30%, #000 65%);
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,.75) 30%, #000 65%);
-  opacity: .94;
-}
-.studio-editorial-head .studio-royal-mark { display: none; }
-:root[data-theme="dark"] .studio-editorial-head::before { opacity: .22; filter: saturate(.75); }
-@media (max-width: 700px) {
-  .studio-editorial-head::before { width: 75%; opacity: .46; }
-  :root[data-theme="dark"] .studio-editorial-head::before { opacity: .12; }
-}
-
-
-/* Brand identity v2: show the actual commissioned wordmark and knight, not a chess glyph.
-   Use the warm lockup in light mode and the knight + readable text in dark mode. */
-.topbar .studio-brand {
-  display: flex; align-items: center; justify-content: center;
-  gap: 0; min-width: 0; overflow: hidden;
+.studio-about .about-head h1 { font: 700 clamp(27px,3vw,40px)/1.15 Georgia,serif; }
+.studio-about .card > .section { padding: clamp(19px,2.7vw,30px); }
+.studio-about h2 {
   font-family: Georgia, 'Times New Roman', serif;
-}
-.topbar .studio-brand-logo {
-  display: block; width: min(100%, 224px); height: auto;
-  max-height: 80px; object-fit: contain;
-}
-.topbar .studio-brand-compact { display: none; align-items: center; gap: 9px; min-width: 0; }
-.topbar .studio-brand-knight {
-  display: block; width: 42px; height: 42px;
-  flex: none; object-fit: contain;
-}
-.topbar .studio-brand .studio-brand-compact span {
-  display: inline !important; font-size: 22px;
-  line-height: 1; font-weight: 700; letter-spacing: -.035em;
-  color: var(--text);
-}
-.topbar .studio-brand .studio-brand-compact { display: flex; }
-.topbar .studio-brand-logo { display: none; }
-.topbar .studio-knight-light { display: block; }
-.topbar .studio-knight-dark { display: none; }
-:root[data-theme="dark"] .topbar .studio-knight-light { display: none; }
-:root[data-theme="dark"] .topbar .studio-knight-dark { display: block; }
-:root[data-theme="dark"] .topbar .studio-brand-logo { display: none; }
-:root[data-theme="dark"] .topbar .studio-brand-compact { display: flex; }
-@media (min-width: 1101px) {
-  .topbar .studio-brand { padding: 0 12px; }
-}
-@media (max-width: 1100px) {
-  .topbar .studio-brand-logo { display: none; }
-  .topbar .studio-brand-compact { display: flex; }
-  .topbar .studio-brand-knight { width: 32px; height: 32px; }
-  .topbar .studio-brand .studio-brand-compact span { font-size: 19px; }
-}
-@media (max-width: 700px) {
-  .topbar .studio-brand { flex: none; }
-  .topbar .studio-brand .studio-brand-compact span { display: none !important; }
+  font-size: clamp(20px,2.2vw,27px);
+  letter-spacing: -.025em;
 }
 
-.studio-inline-brand {
-  display: block;
-  border-radius: 12px;
-  object-fit: contain;
-  background: transparent;
-  flex: none;
+/* ---------- First run ---------- */
+
+.studio-onboarding {
+  background: radial-gradient(ellipse at 72% 10%,rgba(171,143,86,.11),transparent 42%),var(--bg);
 }
-:root[data-theme="dark"] .studio-inline-brand { background: #efe9db; }
+.studio-onboarding > .card {
+  border: 1px solid var(--border); border-radius: 22px;
+  background: var(--surface); box-shadow: 0 18px 55px rgba(34,46,36,.09);
+  padding: clamp(22px,4vw,35px);
+}
+.studio-onboarding > .card h2 { font: 700 28px Georgia,'Times New Roman',serif; }
+.studio-onboarding .btn.primary { border-radius: 99px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-training-button, .studio-home .rep-card,
+  .studio-scope-tabs button, .studio-purpose-group button { transition: none; }
+}

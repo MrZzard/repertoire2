@@ -712,22 +712,22 @@ export function TreeView() {
           <h3>{t('tv2.legend')}</h3>
           <div className="legend" style={{ flexDirection: 'column', gap: 6 }}>
             <span>
-              <i style={{ background: 'var(--mine-soft)', border: '1.5px solid var(--mine)' }} />
+              <i className="key-mine" />
               {t('tv2.lMine')}
             </span>
             <span>
-              <i style={{ background: 'var(--surface)', border: '1.5px solid var(--opp)' }} />
+              <i className="key-opp" />
               {t('tv2.lOpp')}
             </span>
             <span>
-              <i style={{ background: 'var(--gap-soft)', border: '1.5px dashed var(--gap)' }} />
+              <i className="key-gap" />
               {t('tv2.lGap')}
             </span>
             <span>
-              <i style={{ border: '1.5px dashed var(--faint)' }} />{t('tv2.lTransposition')}
+              <i className="key-transposition" />{t('tv2.lTransposition')}
             </span>
             <span>
-              <i style={{ background: 'var(--due)', borderRadius: '50%' }} />
+              <i className="key-due" />
               {t('tv2.lDue')}
             </span>
             <span>{t('tv2.lThickness')}</span>

@@ -175,11 +175,11 @@ export function PuzzleSession({ test, count: asked, difficulty, onExit }: { test
         <h2>{t('egr.done', { title: test.title })}</h2>
         <div className="stat-row">
           <div className="stat">
-            <b style={{ color: 'var(--mine)' }}>{score.solved}</b>
+            <b className="tone-mine">{score.solved}</b>
             <span>{t('epz.firstTry')}</span>
           </div>
           <div className="stat">
-            <b style={{ color: score.failed ? 'var(--gap)' : undefined }}>{score.failed}</b>
+            <b className={score.failed ? 'tone-gap' : undefined}>{score.failed}</b>
             <span>{t('egr.missed')}</span>
           </div>
         </div>

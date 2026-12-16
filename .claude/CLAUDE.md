@@ -28,5 +28,5 @@ This repository is MrZzard's fork of a GPLv3 project owned by `zeddyfree-art`. T
 
 ## Rules
 
-- Keep the files the owner's repo also has close to theirs, and put fork-only material in new files (this one, `sandbox/`), so merging the owner's updates stays easy.
+- Prefer the cleanest code over staying close to the owner's files: the fork may restructure shared files freely, and the owner's later changes are ported by hand when they conflict.
 - GPLv3: keep the license and existing copyright notices; the code can't be relicensed.

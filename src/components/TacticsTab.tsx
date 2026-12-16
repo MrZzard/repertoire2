@@ -403,11 +403,11 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
           </div>
           <div className="stat-row eg-stats">
             <div className="stat" title={t('tt.modulesTitle')}>
-              <b style={{ color: 'var(--mine)' }}>{MODULES.filter((m) => moduleStep(m, progress.modules[m.id]).phase === 'done').length}</b>
+              <b className="tone-mine">{MODULES.filter((m) => moduleStep(m, progress.modules[m.id]).phase === 'done').length}</b>
               <span>{t('tt.ofModules', { n: MODULES.length })}</span>
             </div>
             <div className="stat" title={t('tt.toReviewTitle')}>
-              <b style={{ color: due.length ? 'var(--due)' : undefined }}>{due.length}</b>
+              <b className={due.length ? 'tone-due' : undefined}>{due.length}</b>
               <span>{t('tt.toReview')}</span>
             </div>
             <div className="stat" title={t('tt.queueTitle')}>

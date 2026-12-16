@@ -316,11 +316,11 @@ export function LineReviewSession({
             <span>{t('lr.lines', { n: score.lines })}</span>
           </div>
           <div className="stat">
-            <b style={{ color: 'var(--mine)' }}>{score.good}</b>
+            <b className="tone-mine">{score.good}</b>
             <span>{t('tr.rightFirst')}</span>
           </div>
           <div className="stat">
-            <b style={{ color: 'var(--gap)' }}>{score.bad}</b>
+            <b className="tone-gap">{score.bad}</b>
             <span>{t('tr.wrongSoon')}</span>
           </div>
           <div className="stat">

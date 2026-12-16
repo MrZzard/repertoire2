@@ -177,7 +177,7 @@ export function TodayTrain() {
       </div>
       <details className="card card-pad help">
         <summary>
-          <b style={{ color: 'var(--text)' }}>{t('td.howTitle')}</b>
+          <b className="tone-text">{t('td.howTitle')}</b>
         </summary>
         <div className="stack" style={{ gap: 6, marginTop: 8 }}>
           <div>{t('td.how1')}</div>
@@ -325,11 +325,11 @@ function TodayDone({ score, onBack }: { score: SessionScore; onBack: () => void 
       <h2>{t('td.done')}</h2>
       <div className="stat-row">
         <div className="stat">
-          <b style={{ color: 'var(--mine)' }}>{score.good}</b>
+          <b className="tone-mine">{score.good}</b>
           <span>{t('tr.rightFirst')}</span>
         </div>
         <div className="stat">
-          <b style={{ color: 'var(--gap)' }}>{score.bad}</b>
+          <b className="tone-gap">{score.bad}</b>
           <span>{t('tr.wrongSoon')}</span>
         </div>
         <div className="stat">

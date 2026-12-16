@@ -226,11 +226,12 @@ North Star: "The Club Study"
 Rules:
 - The One Accent Rule. Club Green is the only colour that means "you can act here." Brass and Ochre label things; they never mark a control.
 - The Chess Meaning Rule. Mine Green, Slate, Brick and Ochre always mean the same thing (yours, theirs, gap, due) in every view.
-- The Twin Rule. Every colour token has a dark-mode twin, and new colours must too.
-- The On-Accent Rule. Anything drawn on a Club Green fill takes `--on-accent` (white in light mode, dark ink in dark mode), never a hard-coded white and never the accent itself. An Ochre fill takes `--on-due` the same way.
+- The One Token File Rule. Every theme colour is defined once per theme, in `src/tokens.css`; no other stylesheet defines theme tokens, and components never hard-code a theme colour. `src/lib/textContrast.test.ts` enforces it.
+- The Twin Rule. Every colour token has a dark-mode twin, and new colours must too (the same test checks that the light and dark sets match).
+- The On-Fill Rule. Each colour used as a fill has a matching text colour: `--on-accent`, `--on-mine`, `--on-gap`, `--on-due` (white in light mode, dark ink in dark mode, where the fills are pale). Text on a fill takes it, never a hard-coded white and never the fill colour itself.
 - The Readable Ink Rule. Ink Muted is the lightest text colour; Ink Faint is for borders, dividers and dots, never text. `src/lib/textContrast.test.ts` checks both, and board coordinates come from `coordColors` in `src/lib/boardTheme.ts`, shaded to 3:1 on their square.
 - The Serif Speaks, the Sans Works Rule. Serif is for headings and headline numbers only.
-- The Tabular Rule. Numbers that sit in columns or change in place use tabular figures (`.num`).
+- The Tabular Rule. Numbers that sit in columns or change in place use tabular figures (`.num`). A count in a chess-meaning colour takes a `.tone-*` class (`tone-mine`, `tone-gap`, `tone-due`, `tone-accent`, `tone-text`), not an inline colour.
 - The One Lifted Hero Rule. At most one coloured, lifted block per screen.
 - The Shared Shadow Rule. Cards use `var(--shadow)`, never a new shadow value, so both modes stay in step.
 Elevation:
@@ -248,8 +249,10 @@ Don't:
 - Don't redraw the knight or swap in a chess glyph; the earlier redraw changed its shape and was reverted.
 Map: docs/workspace-and-brand-2026-11-16.md
 Map: public/
-Map: src/styles.css
-Map: src/studio.css
+Map: src/tokens.css (every colour, once per theme)
+Map: src/styles.css (base and shared components)
+Map: src/studio.css (shell, brand, Home, About, first run)
+Map: src/workspace.css (Build, Train, Tree, Play, Games, Check, Settings)
 Map: src/lib/appearance.ts
 Map: src/board-focus.css
 Full: .impeccable/design-full.md (read a section when you need its detail)

@@ -170,11 +170,11 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
           <>
             <div className="stat-row">
               <div className="stat">
-                <b style={{ color: 'var(--due)' }}>{c.due}</b>
+                <b className="tone-due">{c.due}</b>
                 <span>{t('tr.due')}</span>
               </div>
               <div className="stat">
-                <b style={{ color: 'var(--accent)' }}>{c.fresh}</b>
+                <b className="tone-accent">{c.fresh}</b>
                 <span>{t('tr.new')}</span>
               </div>
               <div className="stat">
@@ -259,7 +259,7 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
       )}
       <details className="card card-pad help">
         <summary>
-          <b style={{ color: 'var(--text)' }}>{t('tv.howTitle')}</b>
+          <b className="tone-text">{t('tv.howTitle')}</b>
         </summary>
         <div className="stack" style={{ gap: 6, marginTop: 8 }}>
           {(['tv.how1', 'tv.how2', 'tv.how3', 'tv.how4', 'tv.how5'] as const).map((k) => (
@@ -663,11 +663,11 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
         <h2>{t('tr.sessionDone')}</h2>
         <div className="stat-row">
           <div className="stat">
-            <b style={{ color: 'var(--mine)' }}>{score.good}</b>
+            <b className="tone-mine">{score.good}</b>
             <span>{t('tr.rightFirst')}</span>
           </div>
           <div className="stat">
-            <b style={{ color: 'var(--gap)' }}>{score.bad}</b>
+            <b className="tone-gap">{score.bad}</b>
             <span>{t('tr.wrongSoon')}</span>
           </div>
           <div className="stat">

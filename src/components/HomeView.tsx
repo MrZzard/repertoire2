@@ -225,11 +225,11 @@ export function HomeView() {
                 <span>{t('lr.lines', { n: st.lineEnds })}</span>
               </div>
               <div className="stat" title={rep.trainDepth ? t('hv.dueTitleDepth', { n: rep.trainDepth }) : t('hv.dueTitle')}>
-                <b style={{ color: srs.due ? 'var(--due)' : undefined }}>{srs.due}</b>
+                <b className={srs.due ? 'tone-due' : undefined}>{srs.due}</b>
                 <span>{t('tr.due')}</span>
               </div>
               <div className="stat" title={rep.trainDepth ? t('hv.newTitleDepth', { n: rep.trainDepth }) : t('hv.newTitle')}>
-                <b style={{ color: srs.fresh ? 'var(--accent)' : undefined }}>{srs.fresh}</b>
+                <b className={srs.fresh ? 'tone-accent' : undefined}>{srs.fresh}</b>
                 <span>{t('tr.new')}</span>
               </div>
             </div>

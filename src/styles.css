@@ -2,61 +2,6 @@
 @import '@lichess-org/chessground/assets/chessground.brown.css';
 @import '@lichess-org/chessground/assets/chessground.cburnett.css';
 
-:root {
-  --bg: #f5f4f0;
-  --surface: #ffffff;
-  --surface-2: #f0eee8;
-  --surface-3: #e7e4dc;
-  --border: #e0ddd5;
-  --text: #1f1e1b;
-  --muted: #6d6a63;
-  --faint: #9a968d;
-  --accent: #2f6fd1;
-  --accent-soft: #e3ecfb;
-  --mine: #2c8a55;
-  --mine-soft: #e1f2e8;
-  --opp: #4f5b6b;
-  --opp-soft: #e9ecf0;
-  --gap: #d0502b;
-  --gap-soft: #fbe7e0;
-  --due: #c98a00;
-  --due-soft: #fbf0d6;
-  --white-bar: #f4f4f4;
-  --black-bar: #3a3a3a;
-  --draw-bar: #a8a8a8;
-  --edge: #cbc6b9;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.05);
-  --radius: 10px;
-  --board: min(var(--board-hmax, calc(100vh - 190px)), calc(100vw - 560px), 720px);
-  color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161614;
-    --surface: #1f1f1c;
-    --surface-2: #272723;
-    --surface-3: #31312c;
-    --border: #36352f;
-    --text: #ecebe6;
-    --muted: #a6a39a;
-    --faint: #77746c;
-    --accent: #6ea2f0;
-    --accent-soft: #1f2d45;
-    --mine: #5cc48a;
-    --mine-soft: #1c3527;
-    --opp: #a3afc0;
-    --opp-soft: #2a2f37;
-    --gap: #f07a55;
-    --gap-soft: #43251b;
-    --due: #f0b43a;
-    --due-soft: #3d311a;
-    --edge: #4a4841;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 16px rgba(0, 0, 0, 0.25);
-    color-scheme: dark;
-  }
-}
-
 * {
   box-sizing: border-box;
 }
@@ -71,7 +16,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  letter-spacing: -.008em;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -88,6 +34,11 @@ h2,
 h3 {
   margin: 0;
   line-height: 1.2;
+}
+
+h1,
+h2 {
+  letter-spacing: -.025em;
 }
 
 h2 {
@@ -110,6 +61,13 @@ h3 {
 .muted {
   color: var(--muted);
 }
+
+/* A number or word in a chess-meaning colour: yours, a gap, due, new (the accent), or plain text. */
+.tone-mine { color: var(--mine); }
+.tone-gap { color: var(--gap); }
+.tone-due { color: var(--due); }
+.tone-accent { color: var(--accent); }
+.tone-text { color: var(--text); }
 
 /* Quiet text. As dark as --muted: anything lighter falls below 4.5:1 contrast. --faint itself is for borders and dots. */
 .faint {
@@ -149,7 +107,7 @@ h3 {
   gap: 6px;
   height: 34px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--surface);
   cursor: pointer;
@@ -169,7 +127,7 @@ h3 {
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: var(--on-accent, #fff);
+  color: var(--on-accent);
 }
 
 .btn.primary:hover:not(:disabled) {
@@ -180,7 +138,7 @@ h3 {
 .btn.mine {
   background: var(--mine);
   border-color: var(--mine);
-  color: #fff;
+  color: var(--on-mine);
 }
 
 .btn.danger {
@@ -190,7 +148,7 @@ h3 {
 .btn.danger.solid {
   background: var(--gap);
   border-color: var(--gap);
-  color: #fff;
+  color: var(--on-gap);
 }
 
 .btn.ghost {
@@ -319,6 +277,19 @@ textarea.input {
   border-bottom: 0;
 }
 
+/* After .input's outline: none, so focused fields show the ring too. */
+:where(button, input, select, textarea, a):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Native dropdown options, readable in both themes. */
+select option,
+select optgroup {
+  color: var(--text);
+  background: var(--surface);
+}
+
 /* ---------- App shell ---------- */
 
 .app {
@@ -368,17 +339,6 @@ textarea.input {
   white-space: nowrap;
 }
 
-.brand-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--text);
-  color: var(--surface);
-  display: grid;
-  place-items: center;
-  font-size: 17px;
-}
-
 .profile-switch {
   display: flex;
   gap: 4px;
@@ -418,6 +378,11 @@ textarea.input {
   font-weight: 700;
 }
 
+/* The practice opponent (Maia) has a colour of its own; players have the one they chose. */
+.avatar.maia {
+  background: #6b5bd6;
+}
+
 .nav {
   display: flex;
   gap: 2px;
@@ -447,13 +412,6 @@ textarea.input {
   color: var(--accent);
 }
 
-.rep-select {
-  flex: 0 1 auto;
-  min-width: 120px;
-  max-width: 240px;
-  font-weight: 600;
-}
-
 main {
   flex: 1;
   padding: 20px;
@@ -463,6 +421,10 @@ main {
 }
 
 /* ---------- Board ---------- */
+
+:root {
+  --board: min(var(--board-hmax, calc(100vh - 190px)), calc(100vw - 560px), 720px);
+}
 
 .depth-value {
   min-width: 5.5em;
@@ -650,7 +612,7 @@ cg-container {
 
 .line-move.current {
   background: var(--accent);
-  color: var(--on-accent, #fff);
+  color: var(--on-accent);
 }
 
 .line-move.unsaved {
@@ -660,7 +622,7 @@ cg-container {
 }
 
 .line-move.unsaved.current {
-  color: var(--on-accent, #fff);
+  color: var(--on-accent);
 }
 
 .line-move.future {
@@ -1087,6 +1049,13 @@ cg-container {
   vertical-align: -2px;
   margin-right: 4px;
 }
+
+/* The tree's legend: one swatch per kind of node, drawn like the node itself. */
+.legend i.key-mine { background: var(--mine-soft); border: 1.5px solid var(--mine); }
+.legend i.key-opp { background: var(--surface); border: 1.5px solid var(--opp); }
+.legend i.key-gap { background: var(--gap-soft); border: 1.5px dashed var(--gap); }
+.legend i.key-transposition { border: 1.5px dashed var(--faint); }
+.legend i.key-due { background: var(--due); border-radius: 50%; }
 
 .mini-board {
   --board: 100%;
@@ -1568,7 +1537,7 @@ a.btn {
   padding: 0 4px;
   border-radius: 99px;
   background: var(--accent);
-  color: var(--on-accent, #fff);
+  color: var(--on-accent);
   font-size: 10px;
   font-weight: 700;
   line-height: 16px;
@@ -1709,14 +1678,6 @@ a.btn {
   display: flex;
   gap: 14px;
   align-items: center;
-}
-
-.about-head .brand-mark {
-  width: 46px;
-  height: 46px;
-  border-radius: 11px;
-  font-size: 28px;
-  flex: none;
 }
 
 .about h1 {
@@ -1866,20 +1827,16 @@ a.btn {
 }
 
 .sym.bad {
-  color: #d03b3b;
+  color: var(--blunder);
 }
 
 .sym.mistake {
-  color: #c06a00;
+  color: var(--mistake);
 }
 
 .sym.inaccuracy {
-  color: #4f7fb8;
+  color: var(--inaccuracy);
 }
-
- :root[data-theme='dark'] .sym.bad { color: #f0726a; }
-:root[data-theme='dark'] .sym.mistake { color: #f0a640; }
-:root[data-theme='dark'] .sym.inaccuracy { color: #82aee6; }
 
 .badge.kind-blunder,
 .badge.kind-miss {
@@ -1976,11 +1933,9 @@ a.btn {
 }
 
 .key-engine {
-  color: #7a3db8;
+  color: var(--engine);
   font-weight: 600;
 }
-
-:root[data-theme='dark'] .key-engine { color: #b88ae6; }
 
 .acc-table {
   width: 100%;
@@ -2242,14 +2197,6 @@ a.btn {
 
 /* ---------- Insights ---------- */
 
-.insights {
-  --s1: #2a78d6;
-  --s2: #eb6834;
-  --s3: #1baf7a;
-}
-
-:root[data-theme='dark'] .insights { --s1: #3987e5; --s2: #d95926; --s3: #199e70; }
-
 .filter-sep {
   width: 1px;
   align-self: stretch;
@@ -2427,15 +2374,15 @@ a.btn {
 }
 
 .s1 {
-  background: var(--s1);
+  background: var(--series-1);
 }
 
 .s2 {
-  background: var(--s2);
+  background: var(--series-2);
 }
 
 .s3 {
-  background: var(--s3);
+  background: var(--series-3);
 }
 
 .split-bar {
@@ -2887,12 +2834,17 @@ label.row.disabled {
 }
 
 /* The colour of the gap arrows on the board, in the legend under Build. */
+/* The engine's arrows, in the Build legend. */
+.legend .engine-key {
+  background: var(--arrow-engine);
+}
+
 .gap-key {
   display: inline-block;
   width: 18px;
   height: 4px;
   border-radius: 2px;
-  background: #d0502b;
+  background: var(--arrow-gap);
   vertical-align: middle;
 }
 
@@ -3304,218 +3256,4 @@ html {
   padding-left: 20px;
   display: grid;
   gap: 6px;
-}
-
-
-/* Repertoire 2 — Warm Studio A2: appearance tokens and restrained surface refresh. */
-:root[data-theme="light"] {
-  --bg: #f5f2eb;
-  --surface: #fffdf8;
-  --surface-2: #f0ece3;
-  --surface-3: #e7e1d6;
-  --border: #ded7ca;
-  --text: #242b27;
-  /* The lightest text: 4.5:1 or more on every surface, --surface-3 included. */
-  --muted: #5c6660;
-  /* Borders, dividers and dots only: as text it would fall below 4.5:1. */
-  --faint: #8e968e;
-  --accent: #416a51;
-  --accent-soft: #e2ece2;
-  /* Text on an accent background. */
-  --on-accent: #fff;
-  /* --mine, --opp and --gap are just dark enough to read as text on their own soft tints. */
-  --mine: #3b7451;
-  --mine-soft: #e0eee4;
-  --opp: #606979;
-  --opp-soft: #e8eaf0;
-  --gap: #ac4b38;
-  --gap-soft: #f8e7e0;
-  /* Dark enough to read as text on --due-soft and under white text. */
-  --due: #8a6329;
-  --due-soft: #f7edd8;
-  /* Text on a due-coloured background. */
-  --on-due: #fff;
-  --edge: #c9c1b2;
-  --shadow: 0 2px 4px rgba(36, 43, 39, .035), 0 12px 32px rgba(36, 43, 39, .055);
-  --radius: 13px;
-  color-scheme: light;
-}
-:root[data-theme="dark"] {
-  --bg: #161e1d;
-  --surface: #202a28;
-  --surface-2: #2a3531;
-  --surface-3: #35423b;
-  --border: #3b4942;
-  --text: #f0f1e9;
-  --muted: #b5c0b6;
-  --faint: #89988e;
-  --accent: #a3c9a2;
-  --accent-soft: #30463a;
-  /* The accent is light here, so text on it is dark. */
-  --on-accent: #161e1d;
-  --mine: #8ac99b;
-  --mine-soft: #284334;
-  --opp: #b2c0cb;
-  --opp-soft: #313e46;
-  --gap: #e68e76;
-  --gap-soft: #4c302b;
-  --due: #e5ba75;
-  --due-soft: #4a3e2a;
-  /* The due colour is light here, so text on it is dark. */
-  --on-due: #161e1d;
-  --edge: #536157;
-  --shadow: 0 2px 8px rgba(0,0,0,.12), 0 14px 35px rgba(0,0,0,.18);
-  --radius: 13px;
-  color-scheme: dark;
-}
-body {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  letter-spacing: -.008em;
-}
-h1, h2 { letter-spacing: -.025em; }
-.card { border-radius: var(--radius); }
-.btn { border-radius: 9px; }
-:where(button, input, select, textarea, a):focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
-.appearance-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  padding: 3px 7px;
-  border-radius: 9px;
-  white-space: nowrap;
-}
-.appearance-control select {
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  max-width: 76px;
-  font-size: 12px;
-}
-.appearance-label { color: var(--muted); font-size: 11px; }
-@media (max-width: 700px) {
-  .appearance-label { display: none; }
-  .appearance-control { padding: 3px 4px; }
-}
-/* Override legacy OS-only dark component rules when light is explicitly selected. */
-:root[data-theme="light"] { scrollbar-color: #b9b3a6 #f5f2eb; }
-
-/* Keep native dropdown options readable in both appearance modes. */
-:root[data-theme='dark'] select option,
-:root[data-theme='dark'] select optgroup { color: #f0f1e9; background: #202a28; }
-:root[data-theme='light'] select option,
-:root[data-theme='light'] select optgroup { color: #242b27; background: #fffdf8; }
-
-
-/* Warm Studio — first functional dashboard and desktop navigation pass. */
-@media (min-width: 1101px) {
-  .app { padding-left: 226px; }
-  .topbar { min-height: 76px; padding: 16px 28px; align-items: center; }
-  .topbar-left { gap: 12px; }
-  .topbar .brand {
-    position: fixed; left: 0; top: 0; z-index: 22;
-    width: 226px; height: 88px; padding: 0 24px;
-    background: var(--surface); border-right: 1px solid var(--border);
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: 24px; font-weight: 700;
-  }
-  .topbar .brand span { display: inline; }
-  .topbar .brand-mark { background: none; color: var(--accent); font-size: 32px; width: 34px; height: 34px; }
-  .topbar .nav {
-    position: fixed; z-index: 21; left: 0; top: 88px; bottom: 0;
-    width: 226px; padding: 14px 14px 90px;
-    display: flex; flex-direction: column; gap: 7px;
-    background: var(--surface); border-right: 1px solid var(--border);
-    overflow-y: auto;
-  }
-  .topbar .nav button {
-    width: 100%; height: 46px; padding: 0 15px; border-radius: 12px;
-    justify-content: flex-start; font-size: 14px;
-  }
-  .topbar .nav button span.label { display: inline; }
-  .topbar .nav button.on { background: var(--accent-soft); color: var(--accent); }
-  .topbar .nav button svg { flex: none; }
-  .topbar .rep-select { max-width: 320px; }
-  .app > main { max-width: 1620px; padding: 30px 34px; }
-  .app > .site-footer { margin-left: 0; }
-}
-.studio-home { max-width: 1400px; margin: 0 auto; }
-.studio-welcome {
-  min-height: 180px; position: relative; overflow: hidden;
-  display: flex; align-items: center;
-  padding: 24px 30px;
-  border-radius: 20px;
-  background: radial-gradient(ellipse at 84% 35%, rgba(174,150,100,.17), transparent 38%), var(--surface);
-  border: 1px solid var(--border);
-}
-.studio-welcome-copy { position: relative; z-index: 1; }
-.studio-eyebrow { color: var(--due); font-size: 11px; font-weight: 800; letter-spacing: .14em; }
-.studio-welcome h1 {
-  margin: 8px 0; font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(30px, 3.6vw, 52px); font-weight: 700;
-  line-height: 1.13;
-}
-.studio-welcome p { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: clamp(16px, 1.7vw, 22px); color: var(--muted); }
-.studio-welcome-piece { position: absolute; right: 6%; top: -76px; font-size: 250px; color: var(--due); opacity: .17; line-height: 1; pointer-events: none; }
-.studio-today {
-  display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  padding: 26px 32px; border-radius: 20px;
-  color: #f8f5e9; background: linear-gradient(115deg, #39593d, #6d8662);
-  box-shadow: 0 10px 30px rgba(25,45,31,.10);
-}
-.studio-today .studio-eyebrow { color: #dfc78f; }
-.studio-today h2 { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(26px, 2.8vw, 40px); margin: 8px 0; }
-.studio-today p { margin: 0; color: #f0f0e7; font-size: 15px; }
-.studio-start {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  border: 0; border-radius: 100px; padding: 15px 23px;
-  color: white; background: #263e2b; cursor: pointer; font-weight: 700; white-space: nowrap;
-}
-.studio-start:hover { background: #192d20; }
-.studio-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.studio-section-heading h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 25px; }
-.studio-section-heading span { color: var(--muted); font-size: 13px; }
-.studio-home .rep-card { border-radius: 17px; }
-@media (max-width: 700px) {
-  .studio-welcome { min-height: 150px; padding: 20px; }
-  .studio-welcome-piece { font-size: 165px; top: -32px; right: -14px; }
-  .studio-today { flex-direction: column; align-items: stretch; padding: 24px; }
-  .studio-start { width: 100%; }
-}
-
-
-/* Warm Studio — refined repertoire library cards and calmer home composition. */
-.studio-welcome { min-height: 162px; }
-.studio-welcome h1 { margin-top: 0; }
-.studio-repertoire-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 335px), 1fr)); gap: 18px; }
-.studio-home .rep-card {
-  position: relative;
-  padding: 22px;
-  gap: 17px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-}
-.studio-home .rep-card:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(35,49,37,.11); }
-.studio-home .rep-card.active { outline: none; border-color: var(--accent); }
-.studio-home .rep-card .side-icon { width: 43px; height: 43px; border-radius: 13px; font-size: 27px; }
-.studio-home .rep-card .stat-row {
-  display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
-  gap: 6px; padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
-}
-.studio-home .rep-card .stat { text-align: center; }
-.studio-home .rep-card .stat b { font-size: 23px; font-family: Georgia, 'Times New Roman', serif; font-weight: 700; }
-.studio-home .rep-card .stat span { font-size: 11px; }
-.studio-repertoire-label { color: var(--due); letter-spacing: .12em; font-weight: 700; font-size: 10px; }
-.studio-repertoire-actions { margin-top: auto; padding-top: 3px; }
-.studio-repertoire-actions .btn { border-radius: 9px; }
-.studio-home .rep-card .progress { border-radius: 100px; overflow: hidden; }
-@media (max-width: 700px) {
-  .studio-home .rep-card { padding: 17px; }
-  .studio-repertoire-grid { grid-template-columns: minmax(0,1fr); }
 }

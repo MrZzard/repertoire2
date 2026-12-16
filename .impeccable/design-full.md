@@ -237,11 +237,12 @@ The look is called Warm Studio in the repo (`docs/workspace-and-brand-2026-11-16
 
 A warm, low-saturation palette: green on paper, with brass and earth tones that carry chess meaning (your moves, the opponent's, gaps, due cards).
 
-Tokens are set in `src/styles.css` (`:root[data-theme="light"]` and `[data-theme="dark"]`, the Warm Studio block near the end of the file) and in `src/studio.css` (`--studio-*`). The theme is always set as a `data-theme` attribute by `src/lib/appearance.ts`. The earlier blue palette at the top of `styles.css` is legacy; the Warm Studio block overrides it everywhere. Code reads the CSS variables (`--accent`, `--surface`, `--gap`…); the names below are the design names for them.
+Every token is set once per theme in `src/tokens.css` (`:root[data-theme="light"]`, which also applies on the bare `:root`, and `:root[data-theme="dark"]`), the `--studio-*` labels included. The theme is always set as a `data-theme` attribute by `src/lib/appearance.ts`. `src/lib/textContrast.test.ts` checks that no other stylesheet defines theme tokens and that both sets have the same names. Code reads the CSS variables (`--accent`, `--surface`, `--gap`…); the names below are the design names for them.
 
 ### Primary
 - **Club Green** (`--accent`): the one interactive accent. Primary buttons, the active nav item, selected chips, focus rings, progress bars and chart lines. In dark mode it turns into a pale sage so it stays bright on the dark green page.
 - **On Club Green** (`--on-accent`): text and marks on a Club Green fill. White in light mode (6.2:1); Ivory Paper's dark ink in dark mode (9.2:1), because there the accent is pale. Used by the primary button, the current move in a line, the theme toggle, the active Skills tab and its badge, the current calculation depth and the drawing-count pip.
+- **On Mine Green** (`--on-mine`) and **On Brick** (`--on-gap`): text on a Mine Green or Brick fill (the "saved as a card" button in game review, the Delete button of confirm dialogs). White in light mode (5.5:1); dark ink in dark mode (8.8:1 and 6.9:1).
 - **Club Green Soft** (`--accent-soft`): the tint behind selected nav items, selected chips, info feedback and hover on move rows.
 - **Moss** and **Moss Light**: the two ends of the gradient on the Home "Today" session hero (`linear-gradient(119deg, moss, moss-light)`). Used nowhere else.
 - **Moss Deep**: the solid pill button that sits on the Moss hero.
@@ -274,7 +275,7 @@ Tokens are set in `src/styles.css` (`:root[data-theme="light"]` and `[data-theme
 
 **The Twin Rule.** Every colour token has a dark-mode twin, and new colours must too. Read the CSS variable; never hard-code a light-mode hex in a component.
 
-**The On-Accent Rule.** Anything drawn on a Club Green fill takes `--on-accent`, never a hard-coded white and never the accent itself. Accent text on an accent fill measured 1:1 and vanished.
+**The On-Fill Rule.** Anything drawn on a fill takes that fill's `--on-*` colour (`--on-accent`, `--on-mine`, `--on-gap`, `--on-due`), never a hard-coded white and never the fill itself. Accent text on an accent fill measured 1:1 and vanished; white on the pale dark-mode Mine Green measured 1.9:1.
 
 ## Typography
 
@@ -388,7 +389,8 @@ The chessboard sits in a 10px-padded, 16px-rounded Ivory Surface frame with the 
 ### Do:
 - **Do** read colours from the CSS variables (`--accent`, `--surface`, `--gap`…) so light and dark modes both work.
 - **Do** keep Club Green for actions and selection only, and keep the chess-meaning colours to their meanings.
-- **Do** colour text and marks on a Club Green fill with `--on-accent`.
+- **Do** colour text and marks on a fill with its `--on-*` colour (`--on-accent`, `--on-mine`, `--on-gap`, `--on-due`).
+- **Do** add a new colour to `src/tokens.css`, with its dark twin, rather than in a component or a feature stylesheet.
 - **Do** set headings and headline numbers in Georgia and everything else in the platform sans.
 - **Do** use `var(--shadow)` and a 1px Paper Border on every new card.
 - **Do** keep one lifted, coloured hero per screen at most.
