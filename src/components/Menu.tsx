@@ -12,6 +12,7 @@ export interface MenuItem {
 export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => {
@@ -27,7 +28,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   }, [open]);
   return (
     <div className="menu-wrap" ref={ref} onClick={(e) => e.stopPropagation()}>
-      <button className="btn sm icon ghost" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button ref={trigger} className="btn sm icon ghost" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         <Icon name="more" size={18} />
       </button>
       {open && (
@@ -38,6 +39,9 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
               role="menuitem"
               className={`menu-item ${it.danger ? 'danger' : ''}`}
               onClick={() => {
+                // Focus goes back to the ⋯ button before the item unmounts, so a dialog the item opens has it to
+                // return focus to.
+                trigger.current?.focus();
                 setOpen(false);
                 it.onClick();
               }}
