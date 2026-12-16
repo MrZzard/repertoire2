@@ -36,7 +36,9 @@ export function Dialog({ title, children, onClose }: { title: string; children: 
     // The browser may close it on its own (a second Escape without a user action in between is not cancelable).
     // A caller that keeps the dialog mounted (busy, say) would leave it closed: invisible, with the page usable.
     // The caller's close is committed at once, so a dialog still on the page after it is one the caller kept open.
+    // A `close` event is queued, so it can arrive once the dialog is open again (StrictMode's remount): ignore it.
     const onNativeClose = () => {
+      if (d.open) return;
       flushSync(() => close.current());
       if (d.isConnected && !d.open) d.showModal();
     };
