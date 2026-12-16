@@ -7,6 +7,7 @@ colors:
   moss: "#476949"
   moss-light: "#6e8663"
   moss-deep: "#2b4931"
+  moss-deep-hover: "#1c3823"
   old-brass: "#a88348"
   ivory-paper: "#f5f2eb"
   ivory-surface: "#fffdf8"
@@ -49,6 +50,29 @@ colors:
   on-club-green-dark: "#161e1d"
   on-ochre: "#ffffff"
   on-ochre-dark: "#161e1d"
+  on-mine-green: "#ffffff"
+  on-mine-green-dark: "#161e1d"
+  on-brick: "#ffffff"
+  on-brick-dark: "#161e1d"
+  blunder-red: "#d03b3b"
+  blunder-red-dark: "#f0726a"
+  mistake-amber: "#c06a00"
+  mistake-amber-dark: "#f0a640"
+  inaccuracy-blue: "#4f7fb8"
+  inaccuracy-blue-dark: "#82aee6"
+  engine-violet: "#7a3db8"
+  engine-violet-dark: "#b88ae6"
+  series-blue: "#2a78d6"
+  series-blue-dark: "#3987e5"
+  series-orange: "#eb6834"
+  series-orange-dark: "#d95926"
+  series-green: "#1baf7a"
+  series-green-dark: "#199e70"
+  arrow-engine-violet: "#7a3db8"
+  arrow-gap-orange: "#d0502b"
+  bar-white-wins: "#f4f4f4"
+  bar-draw: "#a8a8a8"
+  bar-black-wins: "#3a3a3a"
 typography:
   display:
     fontFamily: "Georgia, 'Times New Roman', serif"
@@ -218,7 +242,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Repertoire 2
-Colors: primary: club-green #416a51; secondary: old-brass #a88348; tertiary: mine-green #3b7451; neutral: ivory-paper #f5f2eb; primary: club-green-soft #e2ece2; primary: moss #476949 (+39 more in the sidecar)
+Colors: primary: club-green #416a51; secondary: old-brass #a88348; tertiary: mine-green #3b7451; neutral: ivory-paper #f5f2eb; primary: club-green-soft #e2ece2; primary: moss #476949 (+65 more in the frontmatter, among them the data colours: move quality, chart series, board arrows, results bars)
 Fonts: Georgia (display, headline, title, lede, numeral); Inter (body, section-label, eyebrow, caption)
 Spacing: xs 6px, sm 8px, md 12px, lg 16px, xl 20px, 2xl 26px
 Radius: field 8px, button 9px, card 13px, card-lg 17px, panel 20px, pill 999px
@@ -226,7 +250,7 @@ North Star: "The Club Study"
 Rules:
 - The One Accent Rule. Club Green is the only colour that means "you can act here." Brass and Ochre label things; they never mark a control.
 - The Chess Meaning Rule. Mine Green, Slate, Brick and Ochre always mean the same thing (yours, theirs, gap, due) in every view.
-- The One Token File Rule. Every theme colour is defined once per theme, in `src/tokens.css`; no other stylesheet defines theme tokens, and components never hard-code a theme colour. `src/lib/textContrast.test.ts` enforces it.
+- The One Token File Rule. Every theme colour is defined once per theme, in `src/tokens.css`; no other stylesheet defines theme tokens, and components never hard-code a theme colour. `src/lib/textContrast.test.ts` enforces it. Colours that stay the same in both themes (the Moss hero, the board arrows, the results bars) sit once in that file's plain `:root` block.
 - The Twin Rule. Every colour token has a dark-mode twin, and new colours must too (the same test checks that the light and dark sets match).
 - The On-Fill Rule. Each colour used as a fill has a matching text colour: `--on-accent`, `--on-mine`, `--on-gap`, `--on-due` (white in light mode, dark ink in dark mode, where the fills are pale). Text on a fill takes it, never a hard-coded white and never the fill colour itself.
 - The Readable Ink Rule. Ink Muted is the lightest text colour; Ink Faint is for borders, dividers and dots, never text. `src/lib/textContrast.test.ts` checks both, and board coordinates come from `coordColors` in `src/lib/boardTheme.ts`, shaded to 3:1 on their square.

@@ -209,7 +209,7 @@
 .studio-training-hero {
   position: relative; overflow: hidden;
   border-radius: 19px; min-height: 214px;
-  background: linear-gradient(119deg, #476949 0%, #6e8663 100%);
+  background: linear-gradient(119deg, var(--moss) 0%, var(--moss-light) 100%);
   color: #fbfaf3;
   padding: 29px 30px 25px;
   display: flex; flex-direction: column; align-items: flex-start;
@@ -241,8 +241,8 @@
 .studio-home-training-actions > button:enabled:hover { transform: translateY(-1px); }
 .studio-home-training-actions > button:disabled { opacity: .65; cursor: default; }
 .studio-home-training-actions button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.studio-training-button { position: relative; z-index: 2; border: 0; background: #2b4931; color: #fffdf2; }
-.studio-training-button:hover { background: #1c3823; transform: translateY(-1px); }
+.studio-training-button { position: relative; z-index: 2; border: 0; background: var(--moss-deep); color: #fffdf2; }
+.studio-training-button:hover { background: var(--moss-deep-hover); transform: translateY(-1px); }
 .studio-training-secondary {
   border: 1px solid rgba(255,255,255,.6);
   color: #fffef7; background: rgba(25,53,35,.19);

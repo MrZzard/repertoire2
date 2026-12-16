@@ -7,6 +7,7 @@ colors:
   moss: "#476949"
   moss-light: "#6e8663"
   moss-deep: "#2b4931"
+  moss-deep-hover: "#1c3823"
   old-brass: "#a88348"
   ivory-paper: "#f5f2eb"
   ivory-surface: "#fffdf8"
@@ -14,15 +15,15 @@ colors:
   ivory-surface-3: "#e7e1d6"
   paper-border: "#ded7ca"
   ink-green: "#242b27"
-  ink-muted: "#67716b"
+  ink-muted: "#5c6660"
   ink-faint: "#8e968e"
-  mine-green: "#3d7854"
+  mine-green: "#3b7451"
   mine-green-soft: "#e0eee4"
-  slate: "#626b7b"
+  slate: "#606979"
   slate-soft: "#e8eaf0"
-  brick: "#b7503c"
+  brick: "#ac4b38"
   brick-soft: "#f8e7e0"
-  ochre: "#a27632"
+  ochre: "#8a6329"
   ochre-soft: "#f7edd8"
   tree-edge: "#c9c1b2"
   club-green-dark: "#a3c9a2"
@@ -47,6 +48,31 @@ colors:
   tree-edge-dark: "#536157"
   on-club-green: "#ffffff"
   on-club-green-dark: "#161e1d"
+  on-ochre: "#ffffff"
+  on-ochre-dark: "#161e1d"
+  on-mine-green: "#ffffff"
+  on-mine-green-dark: "#161e1d"
+  on-brick: "#ffffff"
+  on-brick-dark: "#161e1d"
+  blunder-red: "#d03b3b"
+  blunder-red-dark: "#f0726a"
+  mistake-amber: "#c06a00"
+  mistake-amber-dark: "#f0a640"
+  inaccuracy-blue: "#4f7fb8"
+  inaccuracy-blue-dark: "#82aee6"
+  engine-violet: "#7a3db8"
+  engine-violet-dark: "#b88ae6"
+  series-blue: "#2a78d6"
+  series-blue-dark: "#3987e5"
+  series-orange: "#eb6834"
+  series-orange-dark: "#d95926"
+  series-green: "#1baf7a"
+  series-green-dark: "#199e70"
+  arrow-engine-violet: "#7a3db8"
+  arrow-gap-orange: "#d0502b"
+  bar-white-wins: "#f4f4f4"
+  bar-draw: "#a8a8a8"
+  bar-black-wins: "#3a3a3a"
 typography:
   display:
     fontFamily: "Georgia, 'Times New Roman', serif"
@@ -237,15 +263,15 @@ The look is called Warm Studio in the repo (`docs/workspace-and-brand-2026-11-16
 
 A warm, low-saturation palette: green on paper, with brass and earth tones that carry chess meaning (your moves, the opponent's, gaps, due cards).
 
-Every token is set once per theme in `src/tokens.css` (`:root[data-theme="light"]`, which also applies on the bare `:root`, and `:root[data-theme="dark"]`), the `--studio-*` labels included. The theme is always set as a `data-theme` attribute by `src/lib/appearance.ts`. `src/lib/textContrast.test.ts` checks that no other stylesheet defines theme tokens and that both sets have the same names. Code reads the CSS variables (`--accent`, `--surface`, `--gap`…); the names below are the design names for them.
+Every token is set once per theme in `src/tokens.css` (`:root[data-theme="light"]`, which also applies on the bare `:root`, and `:root[data-theme="dark"]`), the `--studio-gold` label included. Colours that stay the same in both themes (the Moss hero, the board arrows, the results bars) sit once in that file's plain `:root` block. The theme is always set as a `data-theme` attribute by `src/lib/appearance.ts`. `src/lib/textContrast.test.ts` checks that no other stylesheet defines theme tokens and that both sets have the same names. Code reads the CSS variables (`--accent`, `--surface`, `--gap`…); the names below are the design names for them.
 
 ### Primary
 - **Club Green** (`--accent`): the one interactive accent. Primary buttons, the active nav item, selected chips, focus rings, progress bars and chart lines. In dark mode it turns into a pale sage so it stays bright on the dark green page.
 - **On Club Green** (`--on-accent`): text and marks on a Club Green fill. White in light mode (6.2:1); Ivory Paper's dark ink in dark mode (9.2:1), because there the accent is pale. Used by the primary button, the current move in a line, the theme toggle, the active Skills tab and its badge, the current calculation depth and the drawing-count pip.
 - **On Mine Green** (`--on-mine`) and **On Brick** (`--on-gap`): text on a Mine Green or Brick fill (the "saved as a card" button in game review, the Delete button of confirm dialogs). White in light mode (5.5:1); dark ink in dark mode (8.8:1 and 6.9:1).
 - **Club Green Soft** (`--accent-soft`): the tint behind selected nav items, selected chips, info feedback and hover on move rows.
-- **Moss** and **Moss Light**: the two ends of the gradient on the Home "Today" session hero (`linear-gradient(119deg, moss, moss-light)`). Used nowhere else.
-- **Moss Deep**: the solid pill button that sits on the Moss hero.
+- **Moss** and **Moss Light** (`--moss`, `--moss-light`): the two ends of the gradient on the Home "Today" session hero (`linear-gradient(119deg, var(--moss), var(--moss-light))`). The same in both themes; used nowhere else.
+- **Moss Deep** (`--moss-deep`, hover `--moss-deep-hover`): the solid pill button that sits on the Moss hero.
 
 ### Secondary
 - **Old Brass** (`--studio-gold`): eyebrow labels on workspace headers and the icons in the KPI tiles. Ornamental, small, never interactive.
@@ -256,7 +282,14 @@ Every token is set once per theme in `src/tokens.css` (`:root[data-theme="light"
 - **Slate** (`--opp`): the opponent's moves.
 - **Brick** (`--gap`): gaps in the repertoire, blunders and misses, destructive actions.
 - Each has a **Soft** tint for badge backgrounds; the text of a badge is always its own full colour on its soft tint.
-- Move-quality symbols use their own fixed colours (`.sym.bad`, `.sym.mistake`, `.sym.inaccuracy` in `styles.css`), with lighter twins in dark mode.
+
+### Data colours
+Colours for data, not for actions or chess meaning. Each is a token in `src/tokens.css`; keep them out of controls and decoration.
+- **Move quality** (`--blunder`, `--mistake`, `--inaccuracy`): the `??`, `?` and `?!` symbols on moves, with lighter twins in dark mode.
+- **Engine Violet** (`--engine`): the engine's moves in the move key; **Arrow Engine Violet** (`--arrow-engine`) is the same colour for the engine arrow's key, kept fixed because the board brushes in `src/components/Board.tsx` don't change with the theme.
+- **Arrow Gap Orange** (`--arrow-gap`): the key for the gap arrow on the board, fixed for the same reason.
+- **Chart series** (`--series-1`, `--series-2`, `--series-3`): blue, orange and green lines in Insights, each with a dark twin.
+- **Results bars** (`--white-bar`, `--draw-bar`, `--black-bar`): White's and Black's sides in the win/draw/loss bars, the eval bar beside the board and the eval graph. The same in both themes so they read as the pieces' colours.
 
 ### Neutral
 - **Ivory Paper** (`--bg`): the page.
@@ -265,7 +298,7 @@ Every token is set once per theme in `src/tokens.css` (`:root[data-theme="light"
 - **Paper Border** (`--border`): every hairline: card edges, dividers, chips, fields.
 - **Ink Green** (`--text`): body text; a green-tinted near-black, never pure black.
 - **Ink Muted** (`--muted`): secondary text and captions.
-- **Ink Faint** (`--faint`): hints and footnotes only.
+- **Ink Faint** (`--faint`): borders, dividers and dots only, never text (2.99:1 on Ivory Surface).
 - **Tree Edge** (`--edge`): lines between nodes in the repertoire tree.
 
 ### Named Rules
@@ -274,6 +307,10 @@ Every token is set once per theme in `src/tokens.css` (`:root[data-theme="light"
 **The Chess Meaning Rule.** Mine Green, Slate, Brick and Ochre always mean the same thing (yours, theirs, gap, due) in every view. Never use them for decoration or for another meaning.
 
 **The Twin Rule.** Every colour token has a dark-mode twin, and new colours must too. Read the CSS variable; never hard-code a light-mode hex in a component.
+
+**The One Token File Rule.** Every theme colour is defined once per theme, in `src/tokens.css`; no other stylesheet defines theme tokens, and components never hard-code a theme colour. `src/lib/textContrast.test.ts` enforces it. Colours that stay the same in both themes (the Moss hero, the board arrows, the results bars) sit once in that file's plain `:root` block.
+
+**The Readable Ink Rule.** Ink Muted is the lightest text colour; Ink Faint is for borders, dividers and dots, never text. `src/lib/textContrast.test.ts` checks both, and board coordinates come from `coordColors` in `src/lib/boardTheme.ts`, shaded to 3:1 on their square.
 
 **The On-Fill Rule.** Anything drawn on a fill takes that fill's `--on-*` colour (`--on-accent`, `--on-mine`, `--on-gap`, `--on-due`), never a hard-coded white and never the fill itself. Accent text on an accent fill measured 1:1 and vanished; white on the pale dark-mode Mine Green measured 1.9:1.
 
@@ -300,7 +337,7 @@ Inter is named first but no web font ships, so most visitors see their system UI
 ### Named Rules
 **The Serif Speaks, the Sans Works Rule.** Serif is for headings and headline numbers only. Moves, tables, buttons, form labels and anything read at speed stay in the sans.
 
-**The Tabular Rule.** Numbers that sit in columns or change in place use tabular figures (`.num`).
+**The Tabular Rule.** Numbers that sit in columns or change in place use tabular figures (`.num`). A count in a chess-meaning colour takes a `.tone-*` class (`tone-mine`, `tone-gap`, `tone-due`, `tone-accent`, `tone-text`), not an inline colour.
 
 ## Layout
 
@@ -401,7 +438,7 @@ The chessboard sits in a 10px-padded, 16px-rounded Ivory Surface frame with the 
 ### Don't:
 - **Don't** replace the Warm Studio look; PRODUCT.md commits to refining it, not redesigning it.
 - **Don't** use pure black text or the legacy blue accent (`#2f6fd1`).
-- **Don't** use Old Brass, Ochre or Ink Faint for small text in light mode: they measure 3.1–3.4, 4.0 and 3.0 against the ivory surfaces, below the 4.5:1 that small text needs. Use them for icons, large text or decoration, or darken them. (They pass in dark mode.)
+- **Don't** use Old Brass or Ink Faint for small text in light mode: they measure 3.4 and 3.0 against Ivory Surface, below the 4.5:1 that small text needs. Use them for icons, large text or decoration, or darken them. (They pass in dark mode.)
 - **Don't** put more small text on the light end of the Moss gradient: body text there measures 3.6 and the gold overline 2.6. Fixing both is open work.
 - **Don't** add a second accent colour or a new shadow value.
 - **Don't** redraw the knight or swap in a chess glyph; the earlier redraw changed its shape and was reverted.

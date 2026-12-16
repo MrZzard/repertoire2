@@ -15,6 +15,11 @@
   /* Arrows on the board (the brushes in src/components/Board.tsx), and their keys in the legends. */
   --arrow-engine: #7a3db8;
   --arrow-gap: #d0502b;
+  /* Moss: the Home training hero, its gradient and its main button, the same in both themes. */
+  --moss: #476949;
+  --moss-light: #6e8663;
+  --moss-deep: #2b4931;
+  --moss-deep-hover: #1c3823;
 }
 
 :root,
@@ -61,11 +66,8 @@
   --series-2: #eb6834;
   --series-3: #1baf7a;
 
-  /* Warm Studio labels and the Home hero. Brass labels things; it never marks a control. */
+  /* Warm Studio labels. Brass labels things; it never marks a control. */
   --studio-gold: #a88348;
-  --studio-green-deep: #2b492f;
-  --studio-green-mid: #637d58;
-  --studio-outline: rgba(74, 72, 52, .11);
 
   color-scheme: light;
   scrollbar-color: #b9b3a6 var(--bg);
@@ -110,9 +112,6 @@
   --series-3: #199e70;
 
   --studio-gold: #dec08c;
-  --studio-green-deep: #263f30;
-  --studio-green-mid: #4d7152;
-  --studio-outline: rgba(229, 235, 215, .13);
 
   color-scheme: dark;
   /* The browser's own dark scrollbar. */
