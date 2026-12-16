@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const FIELD = 'input:not([disabled]):not([type="hidden"]):not([type="file"]), select:not([disabled]), textarea:not([disabled])';
@@ -34,11 +35,10 @@ export function Dialog({ title, children, onClose }: { title: string; children: 
     };
     // The browser may close it on its own (a second Escape without a user action in between is not cancelable).
     // A caller that keeps the dialog mounted (busy, say) would leave it closed: invisible, with the page usable.
+    // The caller's close is committed at once, so a dialog still on the page after it is one the caller kept open.
     const onNativeClose = () => {
-      close.current();
-      setTimeout(() => {
-        if (d.isConnected && !d.open) d.showModal();
-      }, 0);
+      flushSync(() => close.current());
+      if (d.isConnected && !d.open) d.showModal();
     };
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as Element).closest('dialog') !== d) return;

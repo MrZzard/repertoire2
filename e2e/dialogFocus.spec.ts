@@ -62,6 +62,8 @@ test('Escape closes a dialog even where the page uses Escape itself, and leaves 
   // On Build, Escape discards unsaved edits; with a dialog open it must only close the dialog.
   await start(page, { name: 'Test', pgn: '1. e4 *' });
   await move(page, 'd2', 'd4');
+  // Build's Enter shortcut acts once the unsaved move shows.
+  await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
