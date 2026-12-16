@@ -16,7 +16,9 @@ function focusables(d: HTMLDialogElement, selector = FOCUSABLE) {
 export function Dialog({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const close = useRef(onClose);
-  close.current = onClose;
+  useLayoutEffect(() => {
+    close.current = onClose;
+  });
   // The content mounts once the dialog is open: React's `autoFocus` focuses an element as it mounts, and an element
   // in a closed dialog cannot take focus.
   const [open, setOpen] = useState(false);
@@ -31,9 +33,24 @@ export function Dialog({ title, children, onClose }: { title: string; children: 
       close.current();
     };
     // The browser may close it on its own (a second Escape without a user action in between is not cancelable).
-    const onNativeClose = () => close.current();
+    // A caller that keeps the dialog mounted (busy, say) would leave it closed: invisible, with the page usable.
+    const onNativeClose = () => {
+      close.current();
+      setTimeout(() => {
+        if (d.isConnected && !d.open) d.showModal();
+      }, 0);
+    };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab' || (e.target as Element).closest('dialog') !== d) return;
+      if ((e.target as Element).closest('dialog') !== d) return;
+      // Handled here, not left to `cancel`: a page-level Escape shortcut that calls preventDefault() would stop the
+      // browser from cancelling the dialog, and would act on the page behind it.
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
       const all = focusables(d);
       if (!all.length) return;
       const [first, last] = [all[0], all[all.length - 1]];
