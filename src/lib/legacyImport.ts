@@ -190,8 +190,8 @@ export function applyLegacyImport(snapshot: LegacySnapshot, includeHistory: bool
  * calling it again retries the save (#31).
  */
 export async function saveLegacyImport(): Promise<void> {
-  await Promise.all([flushLocal(), flushGames()]);
-  if (useSaveState.getState().status === 'error') throw new Error(t('li.saveFailed'));
+  const [, gamesSaved] = await Promise.all([flushLocal(), flushGames()]);
+  if (!gamesSaved || useSaveState.getState().status === 'error') throw new Error(t('li.saveFailed'));
   try { localStorage.setItem(LEGACY_PROMPT_KEY, '1'); } catch { /* no browser storage */ }
 }
 
