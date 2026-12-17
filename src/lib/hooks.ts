@@ -70,11 +70,14 @@ export function useEvaluation(key: string, enabled: boolean, multiPv = 3, depth 
   return evaluation;
 }
 
+/** A page keyboard shortcut. It skips keys typed in a text field, and keys pressed inside a dialog: those act only in
+ *  the dialog (Enter and Space press its focused button). */
 export function useKey(handler: (e: KeyboardEvent) => void, deps: unknown[]) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      if (t instanceof Element && t.closest('dialog')) return;
       handler(e);
     };
     addEventListener('keydown', h);
