@@ -122,7 +122,7 @@ export function EndgamesView() {
             <Icon name="train" size={16} /> {due.length ? t('egv.reviewDue', { n: due.length }) : t('egv.nothingDue')}
           </button>
           {next && (
-            <button className={`btn ${due.length ? '' : 'primary'}`} onClick={() => startDrills(sectionQueue(next, progress), next.title)}>
+            <button className={`btn wraps ${due.length ? '' : 'primary'}`} onClick={() => startDrills(sectionQueue(next, progress), next.title)}>
               <Icon name="next" size={16} /> {t('egv.continue', { title: next.title })}
             </button>
           )}

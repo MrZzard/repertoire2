@@ -155,3 +155,20 @@ test('no screen is wider than the window', async ({ page }) => {
     expect(overflow, view).toBeLessThanOrEqual(0);
   }
 });
+
+// Skills' "Continue: …" buttons name a course and a step, the longest labels in the app. At the narrowest phone they
+// must wrap, not push the page past the window (Linux's wider default font did that at 390 px).
+test('the Skills tabs fit the narrowest phone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'a phone width');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await start(page);
+  await page.locator('nav.nav button[title="Skills"]').first().click();
+  await page.getByLabel('Start rating').fill('1500');
+  await page.getByRole('button', { name: 'Start with 1500' }).click();
+  for (const tab of [/Tactics/, /Endgames/]) {
+    await page.getByRole('tab', { name: tab }).click();
+    await expect(page.getByRole('button', { name: /^Continue: / })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, String(tab)).toBeLessThanOrEqual(0);
+  }
+});

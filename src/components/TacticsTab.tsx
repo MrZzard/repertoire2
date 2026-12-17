@@ -421,7 +421,7 @@ export function TacticsTab({ progress, onRun }: { progress: TacticsProgress; onR
             <Icon name="train" size={16} /> {due.length ? t('tt.reviewN', { n: Math.min(due.length, 30) }) : t('tt.nothing')}
           </button>
           {next ? (
-            <button className={`btn ${due.length ? '' : 'primary'}`} onClick={() => runStep(next)}>
+            <button className={`btn wraps ${due.length ? '' : 'primary'}`} onClick={() => runStep(next)}>
               <Icon name="next" size={16} /> {t('tt.continue', { mod: next.title.split(':')[0], step: stepLabel(next) })}
             </button>
           ) : (

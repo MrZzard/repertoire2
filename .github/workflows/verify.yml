@@ -12,7 +12,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -21,24 +21,33 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
+      # Vitest finds every *.test.ts(x) on its own. STOCKFISH=1 also runs the game analysis with the real engine
+      # (about a minute). EG_TABLEBASE stays off: it calls the Lichess tablebase online, so a network hiccup would fail CI.
+      - name: Unit tests, the real-Stockfish analysis included
+        run: npm test
+        env:
+          STOCKFISH: '1'
+      # The browser tests block the network, so the Maia test needs the model served from the build (public/maia3).
+      # The script pins the file's commit and SHA-256, so the cache key only changes when the script does.
+      - name: Cache the Maia model
+        uses: actions/cache@v4
+        with:
+          path: public/maia3
+          key: maia3-${{ hashFiles('scripts/fetch-maia.mjs') }}
+      - run: npm run fetch-maia
+      # The build renders the PNG icons from the SVG (vite.config.ts); e2e/brand.spec.ts checks them.
       - run: npm run build
-      - name: Verify generated knight and wordmark render into real PWA icons
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends librsvg2-bin
-          rsvg-convert -w 32 -h 32 -o dist/favicon-32-v4.png public/brand-knight.svg
-          rsvg-convert -w 180 -h 180 -o dist/apple-touch-icon-v4.png public/brand-knight.svg
-          rsvg-convert -w 192 -h 192 -o dist/icon-192-v4.png public/brand-knight.svg
-          rsvg-convert -w 512 -h 512 -o dist/icon-512-v4.png public/brand-knight.svg
-          rsvg-convert -w 512 -h 512 -o dist/icon-maskable-512-v4.png public/brand-knight.svg
-          cp dist/favicon-32-v4.png /tmp/repertoire-favicon.png
-          cp dist/icon-192-v4.png /tmp/repertoire-knight.png
-          rsvg-convert -w 248 -h 77 -o /tmp/repertoire-logo.png public/brand-lockup-v2.svg
-          test "$(stat -c%s /tmp/repertoire-favicon.png)" -gt 800
-          test "$(stat -c%s /tmp/repertoire-knight.png)" -gt 4000
-          test "$(stat -c%s /tmp/repertoire-logo.png)" -gt 2000
       - name: Install Chromium for desktop and phone smoke tests
         run: npx playwright install chromium --only-shell
-      - name: Verify Warm Studio navigation, board and themes in Chromium
-        run: npx playwright test e2e/studio.spec.ts e2e/workspaces.spec.ts e2e/brand.spec.ts e2e/finish.spec.ts e2e/legacyImport.spec.ts e2e/roundA.spec.ts e2e/roundB.spec.ts e2e/largePgn.spec.ts
+      # No file list: Playwright runs every spec in e2e/ (playwright.config.ts's testDir), so a new spec runs here too.
+      - name: Browser tests at desktop and phone width in Chromium
+        run: npx playwright test
+      - name: Keep the Playwright report and traces of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
