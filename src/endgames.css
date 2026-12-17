@@ -141,6 +141,10 @@
 .tc-indeterminate { overflow: hidden; }
 .tc-indeterminate > div { width: 35% !important; animation: tc-slide 1.2s ease-in-out infinite; }
 @keyframes tc-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+/* Without motion, a still 35% segment would read as progress: the bar fills its track, dimmed, beside "Fetching…". */
+@media (prefers-reduced-motion: reduce) {
+  .tc-indeterminate > div { width: 100% !important; opacity: 0.45; animation: none; }
+}
 
 @media (max-width: 600px) {
   .studio-workspace-skills .train .board-wrap { width: min(calc(100dvw - 48px), 560px, var(--board-hmax, 100vh)); height: auto; aspect-ratio: 1; }
