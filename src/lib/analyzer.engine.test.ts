@@ -40,7 +40,9 @@ function nodeEngine() {
         };
         send(`setoption name MultiPV value ${opts.multiPv ?? 1}`);
         send(`position fen ${fen}`);
-        send(`go depth ${opts.depth} movetime ${opts.movetime}`);
+        // Depth only: with a movetime, a slower machine stops sooner on a different line, and the result
+        // would depend on the runner's speed (a CI run once found no threat at ply 62).
+        send(`go depth ${opts.depth}`);
       });
     },
   };

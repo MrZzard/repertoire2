@@ -1,5 +1,5 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { detectLang, rich, t, withSubjectAndBody } from './i18n';
 import type { Entry } from './messages/entry';
 import { core } from './messages/core';
@@ -42,6 +42,11 @@ function text(node: ReactNode): string {
 }
 
 describe('i18n', () => {
+  afterEach(() => {
+    vi.doUnmock('virtual:app/texts-es');
+    vi.unstubAllGlobals();
+  });
+
   it('has no key in two parts of the app', () => {
     const seen = new Map<string, string>();
     for (const [part, msgs] of Object.entries(parts))
@@ -84,6 +89,28 @@ describe('i18n', () => {
     expect(detectLang(['en-US'])).toBe('en-US');
     expect(detectLang(['en-AU'])).toBe('en-GB');
     expect(detectLang(['fr-FR'])).toBe('en-GB');
+  });
+
+  it('LAST: keeps the language picked last when an earlier pick arrives after it', async () => {
+    const saved = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => saved.set(k, v) });
+    let arrive!: () => void;
+    const held = new Promise<void>((resolve) => (arrive = resolve));
+    vi.doMock('virtual:app/texts-es', async () => {
+      await held;
+      return { default: {} };
+    });
+    // A copy of the module with no texts loaded yet: the test setup loads every language into the shared one.
+    vi.resetModules();
+    const fresh = await import('./i18n');
+
+    const es = fresh.setLang('es');
+    await fresh.setLang('nl');
+    arrive();
+    await es;
+
+    expect(fresh.lang()).toBe('nl');
+    expect([...saved.values()]).toEqual(['nl']);
   });
 
   it('replaces the title and puts the request above the device details', () => {
