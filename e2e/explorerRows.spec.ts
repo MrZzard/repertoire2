@@ -52,4 +52,23 @@ for (const theme of ['Light', 'Dark'] as const) {
     expect([mine.sameAcross, gap.sameAcross]).toEqual([true, true]);
     expect([mine.sideStripe, gap.sideStripe, plain.sideStripe]).toEqual([false, false, false]);
   });
+
+  test(`row-markers: ${theme.toLowerCase()} theme, a hovered repertoire or gap row keeps its own tint`, async ({ page }) => {
+    test.skip(test.info().project.name !== 'desktop', 'hover is for a pointer');
+    await explorerAnswers(page);
+    await start(page, { name: 'Open Games – Black', side: 'black', pgn: '1. e4 e5 *' });
+    await page.getByRole('button', { name: `${theme} theme` }).click();
+    await go(page, 'Build');
+    const table = page.locator('.explorer-table');
+    await expect(table.locator('tbody tr')).toHaveCount(3);
+
+    const hovered = async (san: string) => {
+      const row = table.locator('tbody tr', { has: page.locator('td.san', { hasText: new RegExp(`^${san}$`) }) });
+      await row.hover();
+      return (await look(row)).background;
+    };
+    const [mine, gap, plain] = [await hovered('e4'), await hovered('d4'), await hovered('a3')];
+
+    expect(new Set([mine, gap, plain]).size).toBe(3);
+  });
 }

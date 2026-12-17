@@ -790,6 +790,15 @@ cg-container {
   background: color-mix(in srgb, var(--gap-soft) 60%, transparent);
 }
 
+/* Hovered, a marked row deepens its own tint rather than taking the plain hover colour, so it stays marked. */
+.explorer-table tr.clickable.in-rep:hover td {
+  background: var(--mine-soft);
+}
+
+.explorer-table tr.clickable.is-gap:hover td {
+  background: var(--gap-soft);
+}
+
 .explorer-table .san {
   font-weight: 700;
   white-space: nowrap;
