@@ -70,9 +70,14 @@ export function lang(): Lang {
   return current;
 }
 
-/** Switches the app to a language, once its texts have arrived. */
+let picks = 0;
+
+/** Switches the app to a language, once its texts have arrived, unless another was picked meanwhile. Rejects, keeping
+ *  the current language, when they do not arrive. */
 export async function setLang(value: Lang): Promise<void> {
+  const pick = ++picks;
   await loadTexts(value);
+  if (pick !== picks) return;
   current = value;
   try {
     localStorage.setItem(KEY, value);

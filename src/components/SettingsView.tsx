@@ -45,6 +45,9 @@ export function SettingsView() {
   const [hasToken, setHasToken] = useState(!!getToken());
   const tokenId = useId();
 
+  const pickLanguage = (picked: Lang) =>
+    void setLang(picked).catch(() => showToast(t('set.languageNotLoaded', { language: LANGS.find((l) => l.id === picked)!.name })));
+
   const saveToken = async () => {
     setTokenMsg(t('st.checking'));
     try {
@@ -132,7 +135,7 @@ export function SettingsView() {
         <div className="section stack" style={{ gap: 10 }}>
           <label className="field">
             <span>{t('set.languageLabel')}</span>
-            <select className="input" value={language} onChange={(e) => void setLang(e.target.value as Lang)}>
+            <select className="input" value={language} onChange={(e) => pickLanguage(e.target.value as Lang)}>
               {LANGS.map((l) => (
                 <option key={l.id} value={l.id} lang={l.id}>
                   {l.name}

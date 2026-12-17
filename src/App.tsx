@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { loadCourses } from './lib/courses/courses';
 import { Footer } from './components/Footer';
-import { ErrorBoundary } from './components/ErrorBoundary';
+import { ErrorBoundary, ViewNotLoaded } from './components/ErrorBoundary';
 import { AnalysisPill } from './components/AnalysisPill';
 import { HomeView } from './components/HomeView';
 import { WorkspaceHeader } from './components/WorkspaceHeader';
@@ -21,7 +21,15 @@ import { connectDrive, reconnectMessage, syncNow, useSync } from './lib/sync';
 
 // The views most visits never open load their code when first opened, so it is not in the first load (#7). Overview,
 // Train and the first start are what a visit opens with, so they stay in it.
-const onOpen = <P extends object>(load: () => Promise<ComponentType<P>>) => lazy(() => load().then((view) => ({ default: view })));
+const onOpen = <P extends object>(load: () => Promise<ComponentType<P>>) =>
+  lazy(() =>
+    load().then(
+      (view) => ({ default: view }),
+      (cause) => {
+        throw new ViewNotLoaded(cause);
+      },
+    ),
+  );
 const AboutView = onOpen(() => import('./components/AboutView').then((m) => m.AboutView));
 const AuditView = onOpen(() => import('./components/AuditView').then((m) => m.AuditView));
 const BuildView = onOpen(() => import('./components/BuildView').then((m) => m.BuildView));
@@ -41,6 +49,8 @@ const NAV: { view: View; label: MessageKey; icon: IconName; needsRep: boolean }[
   { view: 'games', label: 'nav.games', icon: 'games', needsRep: false },
   { view: 'audit', label: 'nav.audit', icon: 'audit', needsRep: true },
 ];
+
+const goHome = () => useApp.getState().setView('home');
 
 export function App() {
   useLang();
@@ -96,9 +106,11 @@ export function App() {
     return (
       <div className="app">
         <main>
-          <Suspense fallback={<ViewLoading />}>
-            <AboutView standalone />
-          </Suspense>
+          <ErrorBoundary onReset={goHome}>
+            <Suspense fallback={<ViewLoading />}>
+              <AboutView standalone />
+            </Suspense>
+          </ErrorBoundary>
         </main>
         <Footer />
       </div>
@@ -128,7 +140,7 @@ export function App() {
         <UpdateBanner />
         <SyncBanner />
         <main>
-          <ErrorBoundary key={view} onReset={() => useApp.getState().setView('home')}>
+          <ErrorBoundary key={view} onReset={goHome}>
             {(view === 'build' || view === 'train' || view === 'tree' || view === 'play' || view === 'skills' || view === 'games' || view === 'audit' || view === 'settings') ? (
               <div className={`studio-workspace studio-workspace-${view}`}>
                 <WorkspaceHeader view={view} rep={rep} />

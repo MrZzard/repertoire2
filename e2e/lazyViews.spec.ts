@@ -1,7 +1,7 @@
 // Each view's code loads when the view is first opened, not up front (#7): what the first load fetches, the loading
 // state while a view's code arrives, and every view opening on a later visit with the network off.
 import { expect, test, type Page } from '@playwright/test';
-import { start } from './helpers';
+import { allowWrites, failWrites, offline, start } from './helpers';
 
 const REP = '1. e4 {The main move} e5 2. Nf3 Nc6 *';
 
@@ -31,7 +31,8 @@ function scripts(page: Page) {
   });
   return paths;
 }
-const fetched = (paths: string[], chunk: string) => paths.some((p) => new RegExp(`/assets/${chunk}-[^/]*\\.js$`).test(p));
+const chunkUrl = (chunk: string) => new RegExp(`/assets/${chunk}-[^/]*\\.js$`);
+const fetched = (paths: string[], chunk: string) => paths.some((p) => chunkUrl(chunk).test(p));
 
 async function open(page: Page, v: View) {
   if (v === ABOUT) await page.getByRole('link', { name: 'About' }).first().click();
@@ -45,6 +46,16 @@ async function opened(page: Page, v: View) {
   else await expect(page.locator(`.studio-workspace-${v.view}`)).toBeVisible();
   await expect(page.locator('.view-loading')).toHaveCount(0);
   await expect(page.getByText('Something went wrong')).toHaveCount(0);
+}
+
+const view = (name: string) => HEAVY.find((v) => v.view === name)!;
+const notLoaded = (page: Page) => page.getByRole('heading', { name: 'This screen did not load' });
+
+/** Makes a code file fail to arrive, as when the connection drops or a deploy has replaced it, until the returned
+ *  function is called. */
+async function lose(page: Page, chunk: string) {
+  await page.route(chunkUrl(chunk), (route) => route.abort());
+  return () => page.unroute(chunkUrl(chunk));
 }
 
 test.describe('served from the network', () => {
@@ -121,6 +132,87 @@ test.describe('served from the network', () => {
     await expect(loading).toContainText('Loading…');
     release();
     await opened(page, settings);
+  });
+
+  test('START: without its language file the app says it could not start, and Reload tries again', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await offline(page);
+    const restore = await lose(page, 'texts-en-GB');
+    await page.goto('/');
+    const message = page.getByRole('alert');
+    await expect(message).toContainText('Repertoire 2 could not start');
+    expect(errors).toEqual([]);
+
+    await restore();
+    await message.getByRole('button', { name: 'Reload' }).click();
+    await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
+  });
+
+  test('GONE: a view whose code did not load says so in its place, and the other views keep working', async ({ page }) => {
+    await start(page);
+    await lose(page, 'SettingsView');
+    await open(page, view('settings'));
+    await expect(notLoaded(page)).toBeVisible();
+    await expect(page.locator('main pre')).toHaveCount(0);
+
+    await open(page, view('games'));
+    await opened(page, view('games'));
+    await expect(notLoaded(page)).toHaveCount(0);
+  });
+
+  test('GONE: Reload saves first, and stays when saving fails', async ({ page }) => {
+    await start(page);
+    await open(page, view('settings'));
+    await failWrites(page);
+    await page.getByRole('button', { name: 'Player', exact: true }).click();
+    await expect(page.locator('.profile-pill')).toHaveCount(2);
+    const restore = await lose(page, 'GamesView');
+    await open(page, view('games'));
+    const reload = page.locator('main').getByRole('button', { name: 'Reload' });
+    await reload.click();
+    await expect(page.locator('.toast')).toContainText('Could not save on this device');
+    await expect(notLoaded(page)).toBeVisible();
+
+    await allowWrites(page);
+    await restore();
+    await reload.click();
+    await expect(notLoaded(page)).toHaveCount(0);
+    await expect(page.locator('.profile-pill')).toHaveCount(2);
+    await open(page, view('games'));
+    await opened(page, view('games'));
+  });
+
+  test('GONE: the About page of a first visit says so too, with a way back to the start', async ({ page }) => {
+    await offline(page);
+    await page.goto('/');
+    await lose(page, 'AboutView');
+    await open(page, ABOUT);
+    await expect(notLoaded(page)).toBeVisible();
+    await page.getByRole('button', { name: 'Back to overview' }).click();
+    await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
+  });
+
+  test('GONE: a view that crashes while rendering still shows the error details', async ({ page }) => {
+    await start(page);
+    await page.route(chunkUrl('SettingsView'), (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: "export function SettingsView() { throw new Error('Broken on purpose'); }" }),
+    );
+    await open(page, view('settings'));
+    await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+    await expect(page.locator('main pre')).toContainText('Error: Broken on purpose');
+    await expect(notLoaded(page)).toHaveCount(0);
+  });
+
+  test('TEXTS: a language that does not arrive leaves the current one, with a clear message', async ({ page }) => {
+    await start(page);
+    await open(page, view('settings'));
+    await lose(page, 'texts-es');
+    const language = page.locator('#studio-settings-language');
+    await language.locator('select').selectOption('es');
+    await expect(page.locator('.toast')).toContainText('Español could not be loaded');
+    await expect(language.locator('h2')).toHaveText('Language');
+    await expect(language.locator('select')).toHaveValue('en-GB');
   });
 });
 
