@@ -64,11 +64,11 @@ for (const { name, run } of dismissals) {
       db.close();
     });
     await page.reload();
-    // The first import brings the repertoire in, and with it the app's main screen, which closes the dialog.
+    // The first import brings the repertoire in, and with it the app's main screen (e2e/importDialogStays.spec.ts).
     const dialog = page.getByRole('dialog', { name: 'Move your Repertoire 1 studies?' });
     await dialog.getByRole('button', { name: 'Import missing data' }).click();
     await expect(dialog).toHaveCount(0);
-    // A second import of the game history alone changes no screen, so its dialog stays up while it saves.
+    // A second import, of the game history alone, from Settings.
     const sidebar = page.locator('.topbar .nav .studio-nav-settings');
     if (await sidebar.isVisible()) await sidebar.click();
     else await page.locator('.topbar .topbar-settings').click();

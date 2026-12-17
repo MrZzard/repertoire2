@@ -83,8 +83,11 @@ export function App() {
   }, [view]);
 
   if (!loaded) return null;
+  // Second child of both screens, with one key: the first import adds a player, which swaps onboarding for the main
+  // screen, and its dialog must stay mounted until the import is saved (#28).
+  const legacyPrompt = <LegacyImportPrompt key="legacy-import" />;
   if (!hasProfiles) {
-    if (view !== 'about') return <><Onboarding /><LegacyImportPrompt /></>;
+    if (view !== 'about') return <><Onboarding />{legacyPrompt}</>;
     return (
       <div className="app">
         <main>
@@ -111,43 +114,45 @@ export function App() {
   else content = <HomeView />;
 
   return (
-    <div className="app">
-      <TopBar />
-      <UpdateBanner />
-      <SyncBanner />
-      <main>
-        <ErrorBoundary key={view} onReset={() => useApp.getState().setView('home')}>
-          {(view === 'build' || view === 'train' || view === 'tree' || view === 'play' || view === 'skills' || view === 'games' || view === 'audit' || view === 'settings') ? (
-            <div className={`studio-workspace studio-workspace-${view}`}>
-              <WorkspaceHeader view={view} rep={rep} />
-              {content}
-            </div>
-          ) : content}
-        </ErrorBoundary>
-      </main>
-      <Footer />
-      <WhatsNew />
-      <LegacyImportPrompt />
-      {toast && (
-        <div className="toast" role="status">
-          <span>{toast.message}</span>
-          {toast.action && (
-            <button
-              className="btn sm"
-              onClick={() => {
-                toast.action!.run();
-                hideToast();
-              }}
-            >
-              {toast.action.label}
+    <>
+      <div className="app">
+        <TopBar />
+        <UpdateBanner />
+        <SyncBanner />
+        <main>
+          <ErrorBoundary key={view} onReset={() => useApp.getState().setView('home')}>
+            {(view === 'build' || view === 'train' || view === 'tree' || view === 'play' || view === 'skills' || view === 'games' || view === 'audit' || view === 'settings') ? (
+              <div className={`studio-workspace studio-workspace-${view}`}>
+                <WorkspaceHeader view={view} rep={rep} />
+                {content}
+              </div>
+            ) : content}
+          </ErrorBoundary>
+        </main>
+        <Footer />
+        <WhatsNew />
+        {toast && (
+          <div className="toast" role="status">
+            <span>{toast.message}</span>
+            {toast.action && (
+              <button
+                className="btn sm"
+                onClick={() => {
+                  toast.action!.run();
+                  hideToast();
+                }}
+              >
+                {toast.action.label}
+              </button>
+            )}
+            <button className="btn sm icon ghost" style={{ color: 'inherit', border: 0 }} onClick={hideToast} aria-label={t('top.close')}>
+              <Icon name="x" size={14} />
             </button>
-          )}
-          <button className="btn sm icon ghost" style={{ color: 'inherit', border: 0 }} onClick={hideToast} aria-label={t('top.close')}>
-            <Icon name="x" size={14} />
-          </button>
-        </div>
-      )}
-    </div>
+          </div>
+        )}
+      </div>
+      {legacyPrompt}
+    </>
   );
 }
 
