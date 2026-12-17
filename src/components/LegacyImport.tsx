@@ -38,7 +38,8 @@ function LegacyImportDialog({ snapshot, onClose, origin }: {
     }
   };
   return (
-    <Dialog title={t('li.title')} onClose={close}>
+    // An import can't be stopped: while it runs, Escape and the backdrop do nothing, like the disabled Not now.
+    <Dialog title={t('li.title')} onClose={busy ? () => {} : close}>
       <div className="stack studio-legacy-import" style={{ gap: 14 }}>
         <p className="muted">{t(origin === 'browser' ? 'li.foundBrowser' : 'li.foundBackup')}</p>
         <div className="studio-legacy-counts" aria-label={t('li.overview')}>
