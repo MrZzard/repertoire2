@@ -43,6 +43,9 @@ docker build --quiet --tag "$image" \
   --build-arg IMPECCABLE_VERSION="$impeccable_version" --build-arg IMPECCABLE_SHA256="$impeccable_sha" \
   "$repo/sandbox" > /dev/null
 
+# The container keeps Windows' time zone, so its log names and commit dates read as your local day, not UTC's.
+time_zone=$(node -p "Intl.DateTimeFormat().resolvedOptions().timeZone")
+
 git_name="dev_$(git config user.name)"
 git_email=$(git config user.email)
 
@@ -57,13 +60,13 @@ exec docker run --rm -it --init \
   --mount "type=bind,source=$core_plugin,target=/opt/core,readonly" \
   --mount "type=bind,source=$impeccable_skill,target=/home/node/.claude/skills/impeccable,readonly" \
   --mount type=volume,source=repertoire2-node-modules,target=/workspace/node_modules \
-  --mount type=volume,source=repertoire2-playwright,target=/home/node/.cache/ms-playwright \
   --mount type=volume,source=repertoire2-claude,target=/home/node/.claude \
   --mount "type=bind,source=$usage,target=/home/node/.claude/usage" \
   --mount "type=bind,source=$transcripts,target=/home/node/.claude/projects/-workspace" \
   -e REPOSITORY_URL="$(git -C "$repo" remote get-url origin)" \
   -e ENABLE_CLAUDEAI_MCP_SERVERS=false \
   -e IMPECCABLE_BIN=/usr/local/bin/impeccable \
+  -e TZ="$time_zone" \
   -e ANTHROPIC_API_KEY \
   -e GH_TOKEN="$RALPH_GH_TOKEN" \
   -e GIT_AUTHOR_NAME="$git_name" -e GIT_COMMITTER_NAME="$git_name" \

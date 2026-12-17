@@ -16,6 +16,9 @@ export default defineConfig({
     locale: 'en-GB',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // The loop's sandbox sets this to the image's own Chromium, since Playwright's browser download stalls there.
+    // Unset elsewhere, so Windows and CI use Playwright's browser.
+    launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH },
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1360, height: 900 } } },
