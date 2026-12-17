@@ -73,6 +73,25 @@ test('Escape closes a dialog even where the page uses Escape itself, and leaves 
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 
+test("keys pressed inside a dialog act only in the dialog, not on the page's shortcuts", async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', "Build's key shortcuts are for a keyboard; the desktop run covers it.");
+  // Issue #18: Build's arrow, Home/End, f and Enter shortcuts acted on keys pressed on a dialog button.
+  await start(page, { name: 'Test', pgn: '1. e4 *' });
+  await move(page, 'd2', 'd4');
+  await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: /^Replace/ })).toBeFocused();
+  for (const key of ['ArrowLeft', 'Home', 'ArrowUp', 'f']) await page.keyboard.press(key);
+  // The line behind the dialog stays on the unsaved move, and the board is not flipped.
+  await expect(page.locator('.line-move.current')).toHaveText(/d4/);
+  await expect(page.locator('.orientation-black')).toHaveCount(0);
+  // Enter presses the focused button: the replacement is saved and the dialog closes.
+  await page.keyboard.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
+});
+
 test('a dialog opened from a ⋯ menu returns focus to the ⋯ button when it closes', async ({ page }) => {
   await start(page, { name: 'Test', pgn: '1. e4 *' });
   await go(page, 'Overview');
