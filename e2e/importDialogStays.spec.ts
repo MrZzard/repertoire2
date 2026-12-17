@@ -53,9 +53,14 @@ const releaseWrites = (page: Page) => page.evaluate(() => (window as unknown as 
 /** Makes every IndexedDB write from here fail, as when browser storage is full. */
 async function failWrites(page: Page) {
   await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    (window as unknown as { allowWrites: () => void }).allowWrites = () => { IDBObjectStore.prototype.put = put; };
     IDBObjectStore.prototype.put = () => { throw new DOMException('Storage is full', 'QuotaExceededError'); };
   });
 }
+
+/** Lets IndexedDB writes through again after `failWrites`, as when storage has been freed. */
+const allowWrites = (page: Page) => page.evaluate(() => (window as unknown as { allowWrites: () => void }).allowWrites());
 
 async function firstVisit(page: Page) {
   await offline(page);
@@ -89,6 +94,29 @@ test('on a first visit, a failed save keeps the dialog open with its error', asy
   await expect(dialog.getByRole('alert')).toHaveText('Saving the imported repertoires failed. Check browser storage.');
   await page.waitForTimeout(500);
   await expect(dialog.getByRole('alert')).toBeVisible();
+});
+
+// Issue #31: after a failed save, the dialog offers to save again, and never reads Up to date while the data is unsaved.
+test('on a first visit, a failed save offers to try again, and the retry saves and closes the dialog', async ({ page }) => {
+  const dialog = await firstVisit(page);
+  await expect(dialog.getByRole('button', { name: 'Import missing data' })).toBeVisible();
+  await failWrites(page);
+  await dialog.getByRole('button', { name: 'Import missing data' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Saving the imported repertoires failed. Check browser storage.');
+
+  await expect(dialog.getByRole('button', { name: /up to date/i })).toHaveCount(0);
+  const retry = dialog.getByRole('button', { name: 'Try saving again' });
+  await expect(retry).toBeEnabled();
+
+  // Still failing: the error stays and so does the retry.
+  await retry.click();
+  await expect(dialog.getByRole('alert')).toHaveText('Saving the imported repertoires failed. Check browser storage.');
+  await expect(retry).toBeEnabled();
+
+  await allowWrites(page);
+  await retry.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Imported 1 repertoire' })).toBeVisible();
 });
 
 test('from Settings, the dialog shows Importing… until the import is saved, then closes with its toast', async ({ page }) => {
