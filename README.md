@@ -311,9 +311,10 @@ npm run build        # production build in dist/
 
 ## Deploy (GitHub Pages)
 
-`.github/workflows/deploy.yml` tests and builds on every push, runs the browser smoke tests (`e2e/`: a repertoire from a
-PGN, training it, a game with its analysis, a move against Maia, and no screen wider than the window — at desktop and phone
-width) against the build, and publishes the repository's default branch to
+`.github/workflows/verify.yml` checks every pull request and every push to `main`, `design/**` and `feature/**`: the
+typecheck, every unit test (the real-Stockfish analysis included), the build, and every browser test in `e2e/` against
+the build, at desktop and phone width. A new test file runs there with no change to the workflow.
+`.github/workflows/deploy.yml` typechecks, tests and builds each push to `main` and publishes it to
 GitHub Pages (enable once: **Settings → Pages → Source: GitHub Actions**). Optional repository variable
 `GOOGLE_CLIENT_ID` enables Drive sync (see the setup guide).
 

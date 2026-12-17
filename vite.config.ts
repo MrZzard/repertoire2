@@ -1,6 +1,19 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import { Resvg } from '@resvg/resvg-js';
+
+// The PNG icons that index.html and public/manifest.webmanifest name, each rendered from the laurel-knight SVG at its
+// size. The build makes them, so the SVG stays their one source and every machine gets the same files.
+const icons: Record<string, number> = {
+  'favicon-32-v4.png': 32,
+  'apple-touch-icon-v4.png': 180,
+  'icon-192-v4.png': 192,
+  'icon-512-v4.png': 512,
+  'icon-maskable-512-v4.png': 512,
+};
+const knight = readFileSync(new URL('./public/brand-knight.svg', import.meta.url));
+const renderIcon = (size: number) => new Resvg(knight, { fitTo: { mode: 'width', value: size } }).render().asPng();
 
 // `base: './'` keeps every asset path relative, so the build works both on
 // GitHub Pages (https://<user>.github.io/chess/) and from any other folder.
@@ -26,6 +39,21 @@ export default defineConfig({
         this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ commit, built }) });
       },
     },
+    {
+      name: 'png-icons',
+      // `npm run dev` serves them too, rendered on request.
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          const size = icons[(req.url ?? '').split('?')[0].split('/').pop() ?? ''];
+          if (!size) return next();
+          res.setHeader('Content-Type', 'image/png');
+          res.end(renderIcon(size));
+        });
+      },
+      generateBundle() {
+        for (const [fileName, size] of Object.entries(icons)) this.emitFile({ type: 'asset', fileName, source: renderIcon(size) });
+      },
+    },
     // The service worker (pwa/sw.js), with a cache of its own for every build, so a new version replaces the old one.
     {
       name: 'service-worker',
@@ -45,7 +73,9 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
-    // The browser smoke tests (e2e/) run with Playwright, not here.
-    exclude: [...configDefaults.exclude, 'e2e/**'],
+    // Unit tests are *.test.ts(x), wherever they are. Browser tests are *.spec.ts and run with Playwright, not here,
+    // which also leaves out the Playwright scripts in local folders such as .visual/ and .work/.
+    include: ['**/*.test.{ts,tsx}'],
+    exclude: [...configDefaults.exclude, 'e2e/**', '.work/**'],
   },
 });
