@@ -780,12 +780,14 @@ cg-container {
   background: var(--surface-2);
 }
 
-.explorer-table tr.in-rep td:first-child {
-  box-shadow: inset 3px 0 0 var(--mine);
+/* Moves in the repertoire and gaps are tinted across the whole row, a lighter shade of their badge, so the badge
+   still reads inside it. */
+.explorer-table tr.in-rep td {
+  background: color-mix(in srgb, var(--mine-soft) 60%, transparent);
 }
 
-.explorer-table tr.is-gap td:first-child {
-  box-shadow: inset 3px 0 0 var(--gap);
+.explorer-table tr.is-gap td {
+  background: color-mix(in srgb, var(--gap-soft) 60%, transparent);
 }
 
 .explorer-table .san {
@@ -1279,7 +1281,7 @@ cg-container {
   gap: 8px;
   padding: 10px 12px;
   margin-bottom: 12px;
-  border-left: 3px solid var(--accent);
+  border-color: var(--accent);
 }
 
 .tour-item {
@@ -3118,7 +3120,7 @@ details.advanced > summary {
 /* The comment of the card you just found, shown on the next one. */
 .carried {
   padding: 6px 10px;
-  border-left: 3px solid var(--border);
+  border: 1px solid var(--border);
   background: var(--surface-2);
   border-radius: 6px;
 }
