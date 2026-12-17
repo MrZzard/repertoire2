@@ -13,6 +13,7 @@ import { initInstall } from './lib/install';
 import { initPersistence } from './lib/persist';
 import { applyBoardTheme } from './lib/boardTheme';
 import { initAppearance } from './lib/appearance';
+import { loadTexts } from './lib/i18n';
 import './tokens.css';
 import './styles.css';
 import './studio.css';
@@ -26,12 +27,15 @@ initInstall();
 initAppearance();
 applyBoardTheme();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary onReset={() => useApp.getState().setView('home')}>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>,
+const texts = loadTexts();
+texts.then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <ErrorBoundary onReset={() => useApp.getState().setView('home')}>
+        <App />
+      </ErrorBoundary>
+    </StrictMode>,
+  ),
 );
 
 // Errors outside React rendering (e.g. in a worker or a promise) are shown as a message.
@@ -52,7 +56,7 @@ async function tidyCheckResults() {
     useApp.setState((s) => ({ data: { ...s.data, checks: Object.fromEntries(Object.entries(checks).filter(([id]) => ids.has(id))) } }));
 }
 
-Promise.all([loadData(), loadGames()]).then(() => {
+Promise.all([texts, loadData(), loadGames()]).then(() => {
   initPersistence();
   void tidyCheckResults();
   initSync();

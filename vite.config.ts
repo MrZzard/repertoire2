@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { configDefaults, defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { Resvg } from '@resvg/resvg-js';
+import { textsIn, type Lang } from './src/lib/messages/all.ts';
 
 // The PNG icons that index.html and public/manifest.webmanifest name, each rendered from the laurel-knight SVG at its
 // size. The build makes them, so the SVG stays their one source and every machine gets the same files.
@@ -23,6 +24,8 @@ const built = new Date().toISOString().slice(0, 10);
 // The version people see ("What's new", About): package.json's version, raised by hand with each notable release.
 const version = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
+const TEXTS = 'virtual:app/texts-';
+
 export default defineConfig({
   base: './',
   define: {
@@ -32,6 +35,13 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    // The app's texts, one module per language (virtual:app/texts-es), so a visit downloads only the language it shows
+    // (src/lib/i18n.ts). Their source keeps the languages side by side (src/lib/messages/).
+    {
+      name: 'texts-per-language',
+      resolveId: (id) => (id.startsWith(TEXTS) ? '\0' + id : undefined),
+      load: (id) => (id.startsWith('\0' + TEXTS) ? `export default ${JSON.stringify(textsIn(id.slice(TEXTS.length + 1) as Lang))}` : undefined),
+    },
     // version.json lets an open tab notice that a newer version was published (see src/lib/version.ts).
     {
       name: 'version-file',
@@ -76,6 +86,7 @@ export default defineConfig({
     // Unit tests are *.test.ts(x), wherever they are. Browser tests are *.spec.ts and run with Playwright, not here,
     // which also leaves out the Playwright scripts in local folders such as .visual/ and .work/.
     include: ['**/*.test.{ts,tsx}'],
+    setupFiles: ['src/lib/i18n.testSetup.ts'],
     exclude: [...configDefaults.exclude, 'e2e/**', '.work/**'],
   },
 });

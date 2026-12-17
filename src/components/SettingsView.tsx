@@ -132,7 +132,7 @@ export function SettingsView() {
         <div className="section stack" style={{ gap: 10 }}>
           <label className="field">
             <span>{t('set.languageLabel')}</span>
-            <select className="input" value={language} onChange={(e) => setLang(e.target.value as Lang)}>
+            <select className="input" value={language} onChange={(e) => void setLang(e.target.value as Lang)}>
               {LANGS.map((l) => (
                 <option key={l.id} value={l.id} lang={l.id}>
                   {l.name}

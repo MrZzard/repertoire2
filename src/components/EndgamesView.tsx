@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import { rich, t, useLang, type MessageKey } from '../lib/i18n';
 import { DrillSession, Stars } from './EndgameDrill';
 import { PuzzleSession } from './EndgamePuzzles';
-import { activeProfile, useApp } from '../lib/store';
+import { useEndgameProgress } from './skillsProgress';
 import { LEVEL_LABEL, lessonsFor, puzzleGroups, stages, type Drill, type PuzzleTest, type Section } from '../lib/endgames/curriculum';
 import { useCoursesVersion } from '../lib/courses/courses';
 import { CourseNotes } from './CourseNotes';
@@ -11,7 +11,6 @@ import {
   BOX_DAYS,
   drillStatus,
   dueDrills,
-  EMPTY_PROGRESS,
   formatDue,
   formatMs,
   MASTERED_BOX,
@@ -38,11 +37,6 @@ function savedDifficulty(): PuzzleDifficulty {
     /* ignore */
   }
   return 'normal';
-}
-
-/** The active player's endgame progress (empty for someone who has not started). */
-export function useEndgameProgress(): EndgameProgress {
-  return useApp((s) => activeProfile(s)?.endgames) ?? EMPTY_PROGRESS;
 }
 
 export function EndgamesView() {

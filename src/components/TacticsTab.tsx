@@ -3,7 +3,7 @@ import { Icon } from './Icon';
 import { rich, t, useLang } from '../lib/i18n';
 import type { RunSpec } from './SetRunner';
 import type { RunResult } from './PuzzleRun';
-import { activeProfile, useApp } from '../lib/store';
+import { useApp } from '../lib/store';
 import { allMotifs, COMBINATION_THEMES, modules, motifByTheme, PHASE_INFO, PHASES, type Module, type Motif } from '../lib/tactics/curriculum';
 import { courses, courseTacticChapters, courseTacticIds, courseTacticLessons, courseTacticTests, needsReimport, useCoursesVersion } from '../lib/courses/courses';
 import { CourseNotes } from './CourseNotes';
@@ -35,10 +35,6 @@ import {
   type ModuleState,
   type TacticsProgress,
 } from '../lib/tactics/progress';
-
-export function useTactics(): TacticsProgress | undefined {
-  return useApp((s) => activeProfile(s)?.tactics);
-}
 
 /** Puzzles per woodpecker session: a cycle is done in several sittings. */
 const WOOD_CHUNK = 20;

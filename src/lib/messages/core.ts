@@ -348,6 +348,11 @@ export const core = {
     es: 'Empezar',
     nl: 'Beginnen',
   },
+  'nav.loading': {
+    en: 'Loading…',
+    es: 'Cargando…',
+    nl: 'Laden…',
+  },
   'start.otherDevice': {
     en: 'Already using this app on another device?',
     es: '¿Ya usas esta aplicación en otro dispositivo?',

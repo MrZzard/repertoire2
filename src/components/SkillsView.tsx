@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { CalculationTab } from './CalculationTab';
-import { EndgamesView, useEndgameProgress } from './EndgamesView';
+import { EndgamesView } from './EndgamesView';
 import { Icon } from './Icon';
 import { rich, t, useLang, type MessageKey } from '../lib/i18n';
 import { CoursesPanel } from './CoursesPanel';
 import { useCoursesVersion } from '../lib/courses/courses';
 import { SetRunner, type RunSpec } from './SetRunner';
-import { TacticsTab, useTactics } from './TacticsTab';
+import { useEndgameProgress, useTactics } from './skillsProgress';
+import { TacticsTab } from './TacticsTab';
 import { useApp, type SkillsTab } from '../lib/store';
 import { summary as endgameSummary } from '../lib/endgames/progress';
 import { dueReviews, newProgress } from '../lib/tactics/progress';

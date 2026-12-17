@@ -66,8 +66,8 @@ const unnamed = (cs: Control[]) => cs.filter((c) => !c.name).map((c) => c.html);
 const profile = { id: 'p', name: 'Tester', color: '#888', ratings: [], speeds: [], updatedAt: 1 } as unknown as AppData['profiles'][number];
 const rep = () => syncCards(addLine(newRepertoire('p', 'Open games', 'white'), lineFromSans(['e4', 'e5', 'Nf3', 'Nc6'])!));
 
-beforeEach(() => {
-  setLang('en-GB');
+beforeEach(async () => {
+  await setLang('en-GB');
   const r = rep();
   // Server rendering reads a zustand store's initial state, so the data goes there.
   Object.assign(useApp.getInitialState(), { data: { ...EMPTY_DATA, profiles: [profile], repertoires: [r], activeProfileId: 'p', activeRepId: r.id } });
