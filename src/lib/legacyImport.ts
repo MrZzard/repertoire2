@@ -161,10 +161,10 @@ export function mergeLegacyData(current: AppData, snapshot: LegacySnapshot, incl
 }
 
 /**
- * Additive import. Existing v2 IDs (and their SRS progress) take priority.
- * Includes stored FSRS cards intact; no auto-reset or due-date changes.
+ * Additive import into memory; `saveLegacyImport` then writes it to disk. Existing v2 IDs (and their SRS progress)
+ * take priority. Includes stored FSRS cards intact; no auto-reset or due-date changes.
  */
-export async function importLegacy(snapshot: LegacySnapshot, includeHistory: boolean): Promise<LegacyPlan> {
+export function applyLegacyImport(snapshot: LegacySnapshot, includeHistory: boolean): LegacyPlan {
   if (!validLegacyData(snapshot.data)) throw new Error(t('li.unrecognized'));
   const current = useApp.getState().data;
   const gameStore = useGames.getState();
@@ -182,10 +182,17 @@ export async function importLegacy(snapshot: LegacySnapshot, includeHistory: boo
       !existing.has(g.id) && merged.profiles.some((p) => p.id === g.profileId),
     ));
   }
+  return preview;
+}
+
+/**
+ * Writes the imported data in memory to disk. Throws `li.saveFailed` when it can't, leaving the data in memory, so
+ * calling it again retries the save (#31).
+ */
+export async function saveLegacyImport(): Promise<void> {
   await Promise.all([flushLocal(), flushGames()]);
   if (useSaveState.getState().status === 'error') throw new Error(t('li.saveFailed'));
   try { localStorage.setItem(LEGACY_PROMPT_KEY, '1'); } catch { /* no browser storage */ }
-  return preview;
 }
 
 export function dismissLegacyPrompt() {

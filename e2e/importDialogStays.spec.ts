@@ -7,9 +7,9 @@ import { offline, start } from './helpers';
 
 const TITLE = 'Move your Repertoire 1 studies?';
 
-/** Puts a Repertoire 1 player with one repertoire in this browser's old database. */
-async function seedLegacy(page: Page) {
-  await page.evaluate(async () => {
+/** Puts a Repertoire 1 player with one repertoire, and with `withGame` one played game, in this browser's old database. */
+async function seedLegacy(page: Page, withGame = false) {
+  await page.evaluate(async (withGame) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const req = indexedDB.open('repertoire-data', 1);
       req.onupgradeneeded = () => req.result.createObjectStore('app');
@@ -27,11 +27,13 @@ async function seedLegacy(page: Page) {
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction('app', 'readwrite');
       tx.objectStore('app').put(data, 'data');
+      // Only its presence matters: it shows the dialog's game history choice.
+      if (withGame) tx.objectStore('app').put({ version: 1, games: [{ id: 'legacy-game', profileId: 'legacy-player' }], deleted: {} }, 'games');
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
     db.close();
-  });
+  }, withGame);
 }
 
 /** Holds every IndexedDB write that completes from here, until `releaseWrites` lets them through. */
@@ -53,14 +55,19 @@ const releaseWrites = (page: Page) => page.evaluate(() => (window as unknown as 
 /** Makes every IndexedDB write from here fail, as when browser storage is full. */
 async function failWrites(page: Page) {
   await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    (window as unknown as { allowWrites: () => void }).allowWrites = () => { IDBObjectStore.prototype.put = put; };
     IDBObjectStore.prototype.put = () => { throw new DOMException('Storage is full', 'QuotaExceededError'); };
   });
 }
 
-async function firstVisit(page: Page) {
+/** Lets IndexedDB writes through again after `failWrites`, as when storage has been freed. */
+const allowWrites = (page: Page) => page.evaluate(() => (window as unknown as { allowWrites: () => void }).allowWrites());
+
+async function firstVisit(page: Page, withGame = false) {
   await offline(page);
   await page.goto('/');
-  await seedLegacy(page);
+  await seedLegacy(page, withGame);
   await page.reload();
   return page.getByRole('dialog', { name: TITLE });
 }
@@ -89,6 +96,32 @@ test('on a first visit, a failed save keeps the dialog open with its error', asy
   await expect(dialog.getByRole('alert')).toHaveText('Saving the imported repertoires failed. Check browser storage.');
   await page.waitForTimeout(500);
   await expect(dialog.getByRole('alert')).toBeVisible();
+});
+
+// Issue #31: after a failed save, the dialog offers to save again, and never reads Up to date while the data is unsaved.
+test('on a first visit, a failed save offers to try again, and the retry saves and closes the dialog', async ({ page }) => {
+  const dialog = await firstVisit(page, true);
+  const history = dialog.getByRole('checkbox', { name: /game history/i });
+  await expect(history).toBeEnabled();
+  await failWrites(page);
+  await dialog.getByRole('button', { name: 'Import missing data' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Saving the imported repertoires failed. Check browser storage.');
+
+  await expect(dialog.getByRole('button', { name: /up to date/i })).toHaveCount(0);
+  const retry = dialog.getByRole('button', { name: 'Try saving again' });
+  await expect(retry).toBeEnabled();
+  // The history choice is already in memory, so a retry can't change it.
+  await expect(history).toBeDisabled();
+
+  // Still failing: the error stays and so does the retry.
+  await retry.click();
+  await expect(dialog.getByRole('alert')).toHaveText('Saving the imported repertoires failed. Check browser storage.');
+  await expect(retry).toBeEnabled();
+
+  await allowWrites(page);
+  await retry.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Imported 1 repertoire' })).toBeVisible();
 });
 
 test('from Settings, the dialog shows Importing… until the import is saved, then closes with its toast', async ({ page }) => {
