@@ -538,11 +538,11 @@ export const useSaveState = create<{ status: SaveStatus; at: number | null; erro
   error: null,
 }));
 
-let flusher: (() => Promise<void>) | null = null;
+let flusher: (() => Promise<boolean>) | null = null;
 
-/** Writes any pending change to local storage right now. Resolves when it is on disk (or failed). */
-export function flushLocal(): Promise<void> {
-  return flusher?.() ?? Promise.resolve();
+/** Writes any pending change to local storage right now. Resolves `false` when a change is still not on disk (#40). */
+export function flushLocal(): Promise<boolean> {
+  return flusher?.() ?? Promise.resolve(true);
 }
 
 /** The data as it was at the last successful Google Drive sync on this device (see merge.ts). */
@@ -582,22 +582,29 @@ export async function loadData() {
   let dirty = false;
   let writing: Promise<void> | null = null;
 
-  const write = async (): Promise<void> => {
+  const write = async (): Promise<boolean> => {
     clearTimeout(timer);
     timer = undefined;
-    if (writing) await writing.catch(() => {});
-    if (!dirty) return;
+    // A write already under way may still fail: wait for it before reporting.
+    while (writing) await writing;
+    // A failed write leaves `dirty` set, so nothing pending means the last write reached disk. The save state may
+    // still say 'error' from a failed startup read, which leaves nothing unsaved in memory (#40).
+    if (!dirty) return true;
+    if (!dataStore) {
+      // The change stays pending (`dirty`), so every later flush reports it too.
+      useSaveState.setState({ status: 'error', error: STORAGE_UNAVAILABLE });
+      return false;
+    }
     dirty = false;
     const snapshot = last;
-    if (!dataStore) {
-      useSaveState.setState({ status: 'error', error: STORAGE_UNAVAILABLE });
-      return;
-    }
+    // Report this write's own outcome: a change arriving meanwhile sets `dirty` again and has its own timer.
+    let saved = true;
     writing = idbSet('data', snapshot, dataStore)
       .then(() => {
         useSaveState.setState({ status: dirty ? 'saving' : 'saved', at: Date.now(), error: null });
       })
       .catch((e) => {
+        saved = false;
         dirty = true; // try again with the next change or flush
         console.error('Saving failed', e);
         useSaveState.setState({ status: 'error', error: (e as Error)?.message || STORAGE_UNAVAILABLE });
@@ -606,6 +613,7 @@ export async function loadData() {
         writing = null;
       });
     await writing;
+    return saved;
   };
   flusher = write;
 

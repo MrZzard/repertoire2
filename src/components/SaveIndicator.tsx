@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { reconnectMessage, useSync, type SaveResult } from '../lib/sync';
-import { flushLocal, useApp, useSaveState } from '../lib/store';
-import { flushGames } from '../lib/gamesStore';
-import { useUpdate } from '../lib/version';
+import { useApp, useSaveState } from '../lib/store';
+import { reloadForUpdate, useUpdate } from '../lib/version';
 import { Icon } from './Icon';
 import { t, useLang } from '../lib/i18n';
 
@@ -62,8 +61,7 @@ export function UpdateBanner() {
   if (!available) return null;
   const reload = async () => {
     setBusy(true);
-    await Promise.all([flushLocal(), flushGames()]).catch(() => {});
-    location.reload();
+    if (!(await reloadForUpdate())) setBusy(false);
   };
   return (
     <div className="sync-banner update-banner" role="status">
