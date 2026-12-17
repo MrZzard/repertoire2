@@ -102,6 +102,11 @@ export const legacy = {
     es: 'Importar los datos que faltan',
     nl: 'Ontbrekende gegevens importeren',
   },
+  'li.retrySave': {
+    en: 'Try saving again',
+    es: 'Intentar guardar de nuevo',
+    nl: 'Opnieuw proberen te bewaren',
+  },
   'li.upToDate': {
     en: 'Already up to date',
     es: 'Ya está al día',

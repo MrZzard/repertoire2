@@ -4,8 +4,8 @@ import { Icon } from './Icon';
 import { useGames } from '../lib/gamesStore';
 import { useApp } from '../lib/store';
 import {
-  dismissLegacyPrompt, findLegacySnapshot, importLegacy, legacyPlan, legacyTotal,
-  shouldShowLegacyPrompt, validLegacyData, type LegacySnapshot,
+  applyLegacyImport, dismissLegacyPrompt, findLegacySnapshot, legacyPlan, legacyTotal, saveLegacyImport,
+  shouldShowLegacyPrompt, validLegacyData, type LegacyPlan, type LegacySnapshot,
 } from '../lib/legacyImport';
 import { rich, t, useLang } from '../lib/i18n';
 
@@ -20,6 +20,8 @@ function LegacyImportDialog({ snapshot, onClose, origin }: {
   const [history, setHistory] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // What the import put in memory, until it is on disk: after a failed save, the dialog offers to save it again (#31).
+  const [unsaved, setUnsaved] = useState<LegacyPlan | null>(null);
   const plan = legacyPlan(data, games.map((g) => g.id), snapshot, history);
   const totals = legacyTotal(snapshot.data.repertoires);
   const missing = plan.newRepertoires > 0 || plan.newProfiles > 0 || plan.newMistakes > 0 || plan.newGames > 0;
@@ -28,7 +30,9 @@ function LegacyImportDialog({ snapshot, onClose, origin }: {
     setBusy(true);
     setError(null);
     try {
-      const done = await importLegacy(snapshot, history);
+      const done = unsaved ?? applyLegacyImport(snapshot, history);
+      setUnsaved(done);
+      await saveLegacyImport();
       useApp.getState().showToast(t('li.imported', { reps: done.newRepertoires, cards: done.newCards }));
       // Once saved, the imported study is shown on the Overview.
       if (done.newRepertoires > 0 || done.newProfiles > 0 || done.newMistakes > 0) useApp.getState().setView('home');
@@ -69,7 +73,8 @@ function LegacyImportDialog({ snapshot, onClose, origin }: {
         )}
         {origin === 'browser' && snapshot.games && snapshot.games.games.length > 0 && (
           <label className="row studio-legacy-history" style={{ gap: 10 }}>
-            <input type="checkbox" checked={history} onChange={(event) => setHistory(event.target.checked)}/>
+            {/* Once imported, the choice is in memory: a retry saves it as it was. */}
+            <input type="checkbox" checked={history} disabled={busy || !!unsaved} onChange={(event) => setHistory(event.target.checked)}/>
             <span><b>{t('li.history')}</b>
               <small>{t('li.historyCount', { games: snapshot.games.games.length, cards: (snapshot.data.mistakes ?? []).length })}</small>
             </span>
@@ -79,8 +84,9 @@ function LegacyImportDialog({ snapshot, onClose, origin }: {
         {error && <p className="notice error" role="alert">{error}</p>}
         <div className="row wrap" style={{ justifyContent: 'flex-end', gap: 9 }}>
           <button className="btn ghost" onClick={close} disabled={busy}>{t('li.notNow')}</button>
-          <button className="btn primary" onClick={() => void run()} disabled={busy || !missing}>
-            <Icon name="download" size={16}/>{t(busy ? 'li.importing' : missing ? 'li.importMissing' : 'li.upToDate')}
+          <button className="btn primary" onClick={() => void run()} disabled={busy || (!missing && !unsaved)}>
+            <Icon name="download" size={16}/>
+            {t(busy ? 'li.importing' : unsaved ? 'li.retrySave' : missing ? 'li.importMissing' : 'li.upToDate')}
           </button>
         </div>
       </div>
