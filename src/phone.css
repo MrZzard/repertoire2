@@ -1,0 +1,131 @@
+/* ---------- Phones: readable text and finger-sized controls ----------
+   On the phone layout (the bottom tab bar, 600px and narrower) no text is smaller than 12px, and every control
+   answers a tap anywhere in a 40 × 40 square around its centre, far enough from its neighbours that a tap can't land
+   on the wrong one. Desktop keeps its denser sizes. The phone rules each view already has stay in that view's file;
+   this file holds the sizes that the desktop rules set and the phone has to raise. Loaded last, so it wins ties. */
+
+@media (max-width: 600px) {
+  /* Text: the desktop's 9–11.5px labels, notes and kickers rise to 12px. */
+  .badge,
+  .avatar,
+  .kbd,
+  .theme-chip,
+  .play-toggle,
+  .btn.icon .pip,
+  .explorer-table th,
+  .wdl,
+  .tree-svg .branch-name,
+  .tree-svg .toggle text,
+  .tree-svg .size-label,
+  .tree-svg .ply-label,
+  .trend .axis,
+  .eg-label,
+  .eg-phase-label,
+  .eg-weak-item small,
+  .tc-tab-badge,
+  .studio-featured-picker,
+  .studio-panel-head > span,
+  .studio-scope-tabs button,
+  .studio-scope-hint,
+  .studio-chart-labels,
+  .studio-chart-note,
+  .studio-progress-fact span,
+  .studio-progress-by-rep > div:first-child,
+  .studio-progress-by-rep b,
+  .studio-continue-item small,
+  .studio-home .rep-card .stat span,
+  .studio-repertoire-label,
+  .studio-purpose-group button,
+  .studio-srs-switch,
+  .studio-workspace-eyebrow,
+  .studio-workspace-chip,
+  .studio-workspace-count,
+  .studio-back-home,
+  .studio-mini-kicker,
+  .studio-games-kpis span,
+  .studio-legacy-counts span,
+  .studio-legacy-history small {
+    font-size: 12px;
+  }
+  /* A <small> or a relative size shrinks its parent's text, down to 12px at the least. */
+  small,
+  .tc-round {
+    font-size: max(12px, 0.8333em);
+  }
+  /* Wide-tracked capitals take less tracking, so the larger labels still fit their column. */
+  .studio-workspace-eyebrow,
+  .studio-mini-kicker,
+  .studio-repertoire-label {
+    letter-spacing: .08em;
+  }
+
+  /* Controls: 40px tall, or 40 × 40 for an icon, with a mouse as well as a finger. */
+  .btn,
+  .input,
+  select.input,
+  .tree-toolbar select.input {
+    height: 40px;
+  }
+  .btn.icon {
+    width: 40px;
+  }
+  .tabs button,
+  .deck-tabs button {
+    min-height: 40px;
+  }
+  .btn.sm {
+    height: 40px;
+    padding: 0 10px;
+  }
+  .btn.sm.icon {
+    width: 40px;
+  }
+  .chip {
+    height: 40px;
+  }
+  .play-toggle {
+    line-height: 38px;
+  }
+  /* The invisible edge the coarse-pointer rules give these overlapped their neighbours; the box is big enough now. */
+  .btn.sm::after,
+  .chip::after,
+  .play-toggle::after {
+    content: none;
+  }
+  .studio-appearance-toggle button,
+  .studio-back-home,
+  .studio-scope-tabs button,
+  .studio-purpose-group button,
+  .studio-srs-switch {
+    min-height: 40px;
+  }
+  .studio-back-home {
+    display: inline-flex;
+    align-items: center;
+  }
+  input[type='range'] {
+    height: 40px;
+  }
+  /* A checkbox or radio answers through its whole label, which takes the finger's height. */
+  label:has(> input:is([type='checkbox'], [type='radio'])) {
+    min-height: 40px;
+  }
+  details > summary,
+  .graph-fold > summary,
+  .eg-course-drills > summary {
+    padding-block: 11px;
+  }
+  /* A long message squeezed the toast's buttons below the finger's width. */
+  .toast .btn {
+    flex: none;
+  }
+  /* The footer's and Settings' links stand alone, one per tap; the footer's own 4px row gap keeps them apart. */
+  .site-footer a,
+  .settings-links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+  }
+}

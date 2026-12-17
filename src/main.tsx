@@ -19,6 +19,7 @@ import './studio.css';
 import './workspace.css';
 import './endgames.css';
 import './board-focus.css';
+import './phone.css';
 
 // Before anything else, so the browser's "can be installed" event is not missed.
 initInstall();

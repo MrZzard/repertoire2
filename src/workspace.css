@@ -66,7 +66,7 @@
   .studio-workspace-header { gap: 12px; }
   .studio-workspace-header h1 { font-size: 27px; }
   .studio-workspace-meta { gap: 6px; }
-  .studio-workspace-chip, .studio-workspace-count, .studio-back-home { padding: 7px 9px; font-size: 11px; }
+  .studio-workspace-chip, .studio-workspace-count, .studio-back-home { padding: 7px 9px; font-size: 12px; }
 }
 
 /* ---------- The board card (Build and Train) ---------- */
@@ -446,7 +446,7 @@
   .studio-play-modes { gap: 8px; }
   .studio-play-modes > button { gap: 8px; padding: 10px; min-height: 80px; }
   .studio-play-modes > button b { font-size: 12px; }
-  .studio-play-modes > button small { font-size: 10px; }
+  .studio-play-modes > button small { font-size: 12px; }
   .studio-play-modes > button svg { width: 16px; }
   .studio-play-config,
   .studio-play-config > .field,
@@ -523,7 +523,7 @@
 @media (max-width: 385px) {
   .studio-games-kpis { gap: 8px; }
   .studio-games-kpis > div { padding: 11px; }
-  .studio-games-kpis span { font-size: 9px; }
+  .studio-games-kpis span { font-size: 12px; letter-spacing: .04em; }
 }
 
 /* ---------- Check: where each evaluation comes from, easy to scan ---------- */
@@ -555,8 +555,8 @@
   .studio-audit-summary { gap: 8px; }
   .studio-audit-fact { padding: 13px 11px; }
   .studio-audit-fact strong { font-size: 25px; }
-  .studio-audit-fact span { font-size: 9px; }
-  .studio-audit-fact small { font-size: 10px; line-height: 1.35; }
+  .studio-audit-fact span { font-size: 12px; letter-spacing: .04em; }
+  .studio-audit-fact small { font-size: 12px; line-height: 1.35; }
 }
 @media (max-width: 385px) {
   .studio-audit-fact { padding: 11px 8px; }
@@ -591,7 +591,7 @@
 .studio-settings-layout .section .row.wrap { gap: 9px; }
 @media (max-width: 700px) {
   .studio-settings-jumps { gap: 6px; }
-  .studio-settings-jumps button { padding: 9px 11px; min-height: 38px; font-size: 11px; }
+  .studio-settings-jumps button { padding: 9px 11px; }
 }
 
 /* Import from Repertoire 1: a preview and your consent first; the old app is never written to. */
@@ -641,7 +641,7 @@
   .studio-legacy-counts > div { padding: 11px; }
   .studio-legacy-counts strong { font-size: 25px; }
   .studio-legacy-item { gap: 6px; padding: 10px 8px; }
-  .studio-legacy-item small { font-size: 10px; }
+  .studio-legacy-item small { font-size: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

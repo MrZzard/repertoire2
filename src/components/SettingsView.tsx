@@ -257,7 +257,7 @@ export function SettingsView() {
           <div className="help">
             {t('st.aboutText')}
           </div>
-          <div className="row wrap small">
+          <div className="row wrap small settings-links">
             <a href="#about">{t('st.aboutApp')}</a>
             <a href="privacy.html">{t('footer.privacy')}</a>
             <a href="terms.html">{t('footer.terms')}</a>

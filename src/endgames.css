@@ -105,7 +105,6 @@
 /* Eight places in the phone's bottom bar: share the width evenly. */
 @media (max-width: 600px) {
   .topbar .nav button:not(.studio-nav-settings) { flex: 1 1 0; padding-left: 1px; padding-right: 1px; }
-  .topbar .nav button .label { font-size: 10px; letter-spacing: -0.01em; }
 }
 
 /* ---------- Skills: tabs, tactics, calculation ---------- */
