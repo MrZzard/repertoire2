@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { setAppearance, useAppearance } from '../lib/appearance';
 import { downloadText } from '../lib/download';
 import { googleClientId, preloadGoogle, setClientIdOverride, type DriveFile } from '../lib/drive';
@@ -43,6 +43,7 @@ export function SettingsView() {
   const [tokenMsg, setTokenMsg] = useState<string | null>(null);
   const [user, setUser] = useState(getLichessUser());
   const [hasToken, setHasToken] = useState(!!getToken());
+  const tokenId = useId();
 
   const saveToken = async () => {
     setTokenMsg(t('st.checking'));
@@ -183,9 +184,10 @@ export function SettingsView() {
                 </button>
               </div>
               <div className="field">
-                <label>{t('st.token')}</label>
+                <label htmlFor={tokenId}>{t('st.token')}</label>
                 <div className="row">
                   <input
+                    id={tokenId}
                     className="input"
                     style={{ flex: 1 }}
                     type="password"
@@ -334,6 +336,7 @@ function SyncCard({ onRestore }: { onRestore: (d: AppData, source: string) => vo
               <input
                 className="input"
                 style={{ flex: 1 }}
+                aria-label={t('st.clientId')}
                 placeholder={t('st.clientId')}
                 value={clientInput}
                 onChange={(e) => setClientInput(e.target.value)}
@@ -613,9 +616,11 @@ function OwnRating({ profile, onChange }: { profile: Profile; onChange: (patch: 
   const fromLichess = !!profile.lichess && !profile.ratingManual;
   const lr = lichessRatingOf(profile);
   const speed = lr ? (SPEED_LABELS as Record<string, string>)[lr.speed]?.toLowerCase() ?? lr.speed : '';
+  const ratingId = useId();
   return (
     <div className="field">
-      <label className="small">{t('st.ownRating')}</label>
+      {/* Names the typed-in rating; with the Lichess rating shown instead, it heads the section. */}
+      <label className="small" htmlFor={fromLichess ? undefined : ratingId}>{t('st.ownRating')}</label>
       {profile.lichess && (
         <label className="row small" style={{ cursor: 'pointer', fontWeight: 400 }}>
           <input
@@ -658,6 +663,7 @@ function OwnRating({ profile, onChange }: { profile: Profile; onChange: (patch: 
         </div>
       ) : (
         <input
+          id={ratingId}
           className="input"
           type="number"
           min={400}
@@ -690,13 +696,15 @@ function ProfileEditor({
 }) {
   useLang();
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const lichessId = useId();
+  const aliasesId = useId();
   return (
     <div className="section stack" style={{ gap: 10 }}>
       <div className="row wrap">
         <div className="avatar" style={{ background: profile.color, width: 28, height: 28, fontSize: 13 }}>
           {profile.name.slice(0, 1).toUpperCase()}
         </div>
-        <input className="input" defaultValue={profile.name} onBlur={(e) => e.target.value.trim() && onChange({ name: e.target.value.trim() })} />
+        <input className="input" aria-label={t('st.playerName')} defaultValue={profile.name} onBlur={(e) => e.target.value.trim() && onChange({ name: e.target.value.trim() })} />
         <div className="row" style={{ gap: 4 }}>
           {PROFILE_COLORS.map((c) => (
             <span
@@ -725,8 +733,9 @@ function ProfileEditor({
       <OwnRating profile={profile} onChange={onChange} />
       <div className="row wrap" style={{ gap: 16, alignItems: 'flex-start' }}>
         <div className="field">
-          <label className="small">{t('st.lichessUser')}</label>
+          <label className="small" htmlFor={lichessId}>{t('st.lichessUser')}</label>
           <input
+            id={lichessId}
             className="input"
             style={{ width: 200 }}
             defaultValue={profile.lichess ?? ''}
@@ -735,8 +744,9 @@ function ProfileEditor({
           />
         </div>
         <div className="field" style={{ flex: 1, minWidth: 220 }}>
-          <label className="small">{t('st.aliases')}</label>
+          <label className="small" htmlFor={aliasesId}>{t('st.aliases')}</label>
           <input
+            id={aliasesId}
             className="input"
             defaultValue={(profile.aliases ?? []).join(', ')}
             placeholder={t('st.optional')}
