@@ -20,7 +20,7 @@ function LegacyImportDialog({ snapshot, onClose, origin }: {
   const [history, setHistory] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // What an import whose save failed brought in: it is in memory but not on disk, so the dialog offers to save again (#31).
+  // What the import put in memory, until it is on disk: after a failed save, the dialog offers to save it again (#31).
   const [unsaved, setUnsaved] = useState<LegacyPlan | null>(null);
   const plan = legacyPlan(data, games.map((g) => g.id), snapshot, history);
   const totals = legacyTotal(snapshot.data.repertoires);
