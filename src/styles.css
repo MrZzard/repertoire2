@@ -193,6 +193,10 @@ textarea.input {
   min-height: 60px;
 }
 
+.input.sm {
+  height: 28px;
+}
+
 .input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -2978,7 +2982,8 @@ button.rating-tile:disabled {
   }
   .nav button,
   .input,
-  select.input {
+  select.input,
+  .input.sm {
     height: 40px;
   }
   .tabs button,

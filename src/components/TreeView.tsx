@@ -509,7 +509,7 @@ export function TreeView() {
             <Icon name="collapse" size={14} /> {t('tv2.collapse')}
           </button>
           <span className="spacer" />
-          <select className="input" style={{ height: 28 }} aria-label={t('tv2.highlightLabel')} value={highlight} onChange={(e) => setHighlight(e.target.value as Highlight)}>
+          <select className="input sm"aria-label={t('tv2.highlightLabel')} value={highlight} onChange={(e) => setHighlight(e.target.value as Highlight)}>
             <option value="none">{t('tv2.highlight')}</option>
             <option value="due">{t('tv2.due')}</option>
             <option value="flags">{t('tv2.flags')}</option>
