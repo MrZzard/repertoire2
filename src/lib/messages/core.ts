@@ -348,6 +348,21 @@ export const core = {
     es: 'Empezar',
     nl: 'Beginnen',
   },
+  'nav.loading': {
+    en: 'Loading…',
+    es: 'Cargando…',
+    nl: 'Laden…',
+  },
+  'view.notLoaded': {
+    en: 'This screen did not load',
+    es: 'Esta pantalla no se ha cargado',
+    nl: 'Dit scherm is niet geladen',
+  },
+  'view.notLoadedHelp': {
+    en: 'The connection may have dropped, or a newer version of the app was published. Reload to try again. Your work is saved first.',
+    es: 'Puede que se haya cortado la conexión o que se haya publicado una versión más nueva de la aplicación. Recarga para volver a intentarlo. Tu trabajo se guarda antes.',
+    nl: 'Misschien viel de verbinding weg, of is er een nieuwere versie van de app verschenen. Herlaad om het opnieuw te proberen. Je werk wordt eerst bewaard.',
+  },
   'start.otherDevice': {
     en: 'Already using this app on another device?',
     es: '¿Ya usas esta aplicación en otro dispositivo?',
@@ -459,6 +474,11 @@ export const core = {
     en: 'The translation is new: if a text reads oddly, send feedback with the screen and the text. Chess opening names stay as Lichess has them. Kept on this device.',
     es: 'La traducción es nueva: si un texto suena raro, envía tus comentarios con la pantalla y el texto. Los nombres de las aperturas se quedan como los tiene Lichess. Se guarda en este dispositivo.',
     nl: 'De vertaling is nieuw: leest een tekst vreemd, stuur dan feedback met het scherm en de tekst. Namen van openingen blijven zoals Lichess ze heeft. Wordt op dit apparaat bewaard.',
+  },
+  'set.languageNotLoaded': {
+    en: '{language} could not be loaded. Check your internet connection, reload the app and try again.',
+    es: 'No se pudo cargar el idioma {language}. Comprueba tu conexión a internet, recarga la aplicación y vuelve a intentarlo.',
+    nl: '{language} kon niet worden geladen. Controleer je internetverbinding, herlaad de app en probeer het opnieuw.',
   },
   'set.requestLanguage': {
     en: 'Request another language',

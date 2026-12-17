@@ -1,23 +1,16 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { loadCourses } from './lib/courses/courses';
-import { AboutView } from './components/AboutView';
-import { AuditView } from './components/AuditView';
 import { Footer } from './components/Footer';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { BuildView } from './components/BuildView';
-import { AnalysisPill, GamesView } from './components/GamesView';
+import { ErrorBoundary, ViewNotLoaded } from './components/ErrorBoundary';
+import { AnalysisPill } from './components/AnalysisPill';
 import { HomeView } from './components/HomeView';
 import { WorkspaceHeader } from './components/WorkspaceHeader';
 import { LegacyImportPrompt } from './components/LegacyImport';
 import { Icon, type IconName } from './components/Icon';
-import { PlayView } from './components/PlayView';
-import { SkillsView } from './components/SkillsView';
 import { SaveIndicator, SyncBanner, UpdateBanner } from './components/SaveIndicator';
 import { WhatsNew } from './components/WhatsNew';
 import { markVersionSeen } from './lib/changelog';
-import { SettingsView } from './components/SettingsView';
 import { TrainView } from './components/TrainView';
-import { TreeView } from './components/TreeView';
 import { googleClientId, preloadGoogle } from './lib/drive';
 import { useKey } from './lib/hooks';
 import { t, useLang, type MessageKey } from './lib/i18n';
@@ -25,6 +18,26 @@ import { setAppearance, useAppearance } from './lib/appearance';
 import { useTodayPlan } from './lib/today';
 import { activeRep, PROFILE_COLORS, useApp, type View } from './lib/store';
 import { connectDrive, reconnectMessage, syncNow, useSync } from './lib/sync';
+
+// The views most visits never open load their code when first opened, so it is not in the first load (#7). Overview,
+// Train and the first start are what a visit opens with, so they stay in it.
+const onOpen = <P extends object>(load: () => Promise<ComponentType<P>>) =>
+  lazy(() =>
+    load().then(
+      (view) => ({ default: view }),
+      (cause) => {
+        throw new ViewNotLoaded(cause);
+      },
+    ),
+  );
+const AboutView = onOpen(() => import('./components/AboutView').then((m) => m.AboutView));
+const AuditView = onOpen(() => import('./components/AuditView').then((m) => m.AuditView));
+const BuildView = onOpen(() => import('./components/BuildView').then((m) => m.BuildView));
+const GamesView = onOpen(() => import('./components/GamesView').then((m) => m.GamesView));
+const PlayView = onOpen(() => import('./components/PlayView').then((m) => m.PlayView));
+const SettingsView = onOpen(() => import('./components/SettingsView').then((m) => m.SettingsView));
+const SkillsView = onOpen(() => import('./components/SkillsView').then((m) => m.SkillsView));
+const TreeView = onOpen(() => import('./components/TreeView').then((m) => m.TreeView));
 
 const NAV: { view: View; label: MessageKey; icon: IconName; needsRep: boolean }[] = [
   { view: 'home', label: 'nav.home', icon: 'home', needsRep: false },
@@ -36,6 +49,8 @@ const NAV: { view: View; label: MessageKey; icon: IconName; needsRep: boolean }[
   { view: 'games', label: 'nav.games', icon: 'games', needsRep: false },
   { view: 'audit', label: 'nav.audit', icon: 'audit', needsRep: true },
 ];
+
+const goHome = () => useApp.getState().setView('home');
 
 export function App() {
   useLang();
@@ -91,7 +106,11 @@ export function App() {
     return (
       <div className="app">
         <main>
-          <AboutView standalone />
+          <ErrorBoundary onReset={goHome}>
+            <Suspense fallback={<ViewLoading />}>
+              <AboutView standalone />
+            </Suspense>
+          </ErrorBoundary>
         </main>
         <Footer />
       </div>
@@ -112,6 +131,7 @@ export function App() {
   else if (view === 'settings') content = <SettingsView />;
   else if (view === 'about') content = <AboutView />;
   else content = <HomeView />;
+  content = <Suspense fallback={<ViewLoading />}>{content}</Suspense>;
 
   return (
     <>
@@ -120,7 +140,7 @@ export function App() {
         <UpdateBanner />
         <SyncBanner />
         <main>
-          <ErrorBoundary key={view} onReset={() => useApp.getState().setView('home')}>
+          <ErrorBoundary key={view} onReset={goHome}>
             {(view === 'build' || view === 'train' || view === 'tree' || view === 'play' || view === 'skills' || view === 'games' || view === 'audit' || view === 'settings') ? (
               <div className={`studio-workspace studio-workspace-${view}`}>
                 <WorkspaceHeader view={view} rep={rep} />
@@ -153,6 +173,20 @@ export function App() {
       </div>
       {legacyPrompt}
     </>
+  );
+}
+
+/** In a view's place while its code arrives: the indeterminate bar Skills shows while fetching, under a quiet line. It
+ *  fades in after a moment (studio.css), so a load from the cache shows nothing. */
+function ViewLoading() {
+  useLang();
+  return (
+    <div className="view-loading" role="status">
+      <div className="muted">{t('nav.loading')}</div>
+      <div className="progress tc-indeterminate" aria-hidden="true">
+        <div />
+      </div>
+    </div>
   );
 }
 

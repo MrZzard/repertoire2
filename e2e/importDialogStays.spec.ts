@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { offline, start } from './helpers';
+import { allowWrites, failWrites, offline, start } from './helpers';
 
 // Issue #28: the Repertoire 1 import dialog stays open while the import saves, even when the import adds the first
 // player (which swaps onboarding for the main screen) or starts from Settings; it closes with its toast once saved,
@@ -52,16 +52,7 @@ async function holdWrites(page: Page) {
 
 const releaseWrites = (page: Page) => page.evaluate(() => (window as unknown as { releaseWrites: () => void }).releaseWrites());
 
-/** Makes every IndexedDB write from here fail, as when browser storage is full. */
-async function failWrites(page: Page) {
-  await page.evaluate(() => {
-    const put = IDBObjectStore.prototype.put;
-    (window as unknown as { allowWrites: () => void }).allowWrites = () => { IDBObjectStore.prototype.put = put; };
-    IDBObjectStore.prototype.put = () => { throw new DOMException('Storage is full', 'QuotaExceededError'); };
-  });
-}
-
-/** Makes only the games write fail from here, while the app data still saves. */
+/** Makes only the games write fail, while the app data still saves, until `allowWrites`. */
 async function failGameWrites(page: Page) {
   await page.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
@@ -72,9 +63,6 @@ async function failGameWrites(page: Page) {
     };
   });
 }
-
-/** Lets IndexedDB writes through again after `failWrites` or `failGameWrites`, as when storage has been freed. */
-const allowWrites = (page: Page) => page.evaluate(() => (window as unknown as { allowWrites: () => void }).allowWrites());
 
 async function firstVisit(page: Page, withGame = false) {
   await offline(page);

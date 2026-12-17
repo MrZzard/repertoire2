@@ -109,6 +109,19 @@ test('Home and Today offer warned repertoire moves before they are due without c
     }
   }, seed);
 
+  // The app saves a moment after a change: wait until the new repertoire is on disk before seeding it, or the read
+  // finds nothing and the app's own save would then overwrite the seed.
+  const stored = () => page.evaluate(() => new Promise<boolean>((resolve) => {
+    const req = indexedDB.open('repertoire2-data');
+    req.onsuccess = () => {
+      const db = req.result;
+      const get = db.transaction('app', 'readonly').objectStore('app').get('data');
+      get.onsuccess = () => { resolve(!!get.result?.repertoires?.[0]?.cards); db.close(); };
+      get.onerror = () => { resolve(false); db.close(); };
+    };
+    req.onerror = () => resolve(false);
+  }));
+  await expect.poll(stored).toBe(true);
   const before = await savedCards(true);
   await page.reload();
   await go(page, 'Overview');

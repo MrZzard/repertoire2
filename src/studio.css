@@ -555,7 +555,17 @@
 .studio-onboarding > .card h2 { font: 700 28px Georgia,'Times New Roman',serif; }
 .studio-onboarding .btn.primary { border-radius: 99px; }
 
+/* A view whose code is still arriving (App.tsx): a short line and a bar where the view will be. It fades in after
+   a moment, so a quick load (from the cache, offline) shows no flash. */
+.view-loading {
+  display: grid; gap: 10px; width: min(280px, 100%); margin: 56px auto; text-align: center;
+  animation: view-loading-in 0.2s ease-out 0.3s both;
+}
+@keyframes view-loading-in { from { opacity: 0; } to { opacity: 1; } }
+
 @media (prefers-reduced-motion: reduce) {
   .studio-training-button, .studio-home .rep-card,
   .studio-scope-tabs button, .studio-purpose-group button { transition: none; }
+  /* Still waits a moment before it shows, without the fade. */
+  .view-loading { animation-duration: 0s; }
 }

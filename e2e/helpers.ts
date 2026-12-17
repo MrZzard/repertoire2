@@ -24,6 +24,20 @@ export async function start(page: Page, rep?: { name: string; side?: 'white' | '
 export const go = (page: Page, view: 'Overview' | 'Build' | 'Tree' | 'Train' | 'Play' | 'Check' | 'Games') =>
   page.locator(`nav.nav button[title="${view === 'Overview' ? 'Home' : view}"]`).click();
 
+type WritesFailing = { allowWrites: () => void };
+
+/** Makes every IndexedDB write from here fail, as when browser storage is full, until `allowWrites`. */
+export async function failWrites(page: Page) {
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    (window as unknown as WritesFailing).allowWrites = () => { IDBObjectStore.prototype.put = put; };
+    IDBObjectStore.prototype.put = () => { throw new DOMException('Storage is full', 'QuotaExceededError'); };
+  });
+}
+
+/** Lets IndexedDB writes through again, as when storage has been freed. */
+export const allowWrites = (page: Page) => page.evaluate(() => (window as unknown as WritesFailing).allowWrites());
+
 /** WCAG contrast ratio between the text colour and the background colour of the first element matching `selector`. */
 export async function textContrast(page: Page, selector: string) {
   return page.locator(selector).first().evaluate((el) => {

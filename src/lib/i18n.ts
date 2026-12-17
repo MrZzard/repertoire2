@@ -1,20 +1,5 @@
 import { createElement, Fragment, useSyncExternalStore, type ReactNode } from 'react';
-import type { Entry } from './messages/entry';
-import { core } from './messages/core';
-import { train } from './messages/train';
-import { home } from './messages/home';
-import { settings } from './messages/settings';
-import { legacy } from './messages/legacy';
-import { build } from './messages/build';
-import { nags } from './messages/nags';
-import { explorer } from './messages/explorer';
-import { tree } from './messages/tree';
-import { play } from './messages/play';
-import { games } from './messages/games';
-import { check } from './messages/check';
-import { skills } from './messages/skills';
-import { endgames } from './messages/endgames';
-import { about } from './messages/about';
+import type { Lang, MessageKey, Texts } from './messages/all';
 
 // The app's language. UK English is the text the app is written in; every text has its Spanish and Dutch next to it
 // (src/lib/messages/), so the compiler refuses a text without them. US English only differs where it is spelled
@@ -22,8 +7,11 @@ import { about } from './messages/about';
 //
 // To translate more: add the texts to a file in src/lib/messages/ (one per part of the app) and show them with
 // t('key') for plain text or rich('key') for text with <b>, <i>, <k> (a key) or parts that are themselves elements.
+//
+// The build writes the texts of each language to a file of its own (vite.config.ts), and a visit loads only the one it
+// shows: main.tsx waits for it before the first render, setLang() before it switches.
 
-export type Lang = 'en-GB' | 'en-US' | 'es' | 'nl';
+export type { Lang, MessageKey };
 export const LANGS: { id: Lang; name: string }[] = [
   { id: 'en-GB', name: 'English (UK)' },
   { id: 'en-US', name: 'English (US)' },
@@ -31,8 +19,18 @@ export const LANGS: { id: Lang; name: string }[] = [
   { id: 'nl', name: 'Nederlands' },
 ];
 
-const MESSAGES = { ...core, ...train, ...home, ...settings, ...legacy, ...build, ...nags, ...explorer, ...tree, ...play, ...games, ...check, ...skills, ...endgames, ...about } satisfies Record<string, Entry>;
-export type MessageKey = keyof typeof MESSAGES;
+const FILES: Record<Lang, () => Promise<{ default: Texts }>> = {
+  'en-GB': () => import('virtual:app/texts-en-GB'),
+  'en-US': () => import('virtual:app/texts-en-US'),
+  es: () => import('virtual:app/texts-es'),
+  nl: () => import('virtual:app/texts-nl'),
+};
+const loaded: Partial<Record<Lang, Texts>> = {};
+
+/** Loads the texts of a language, the current one by default. Until then t() and rich() give the key. */
+export async function loadTexts(language: Lang = current): Promise<void> {
+  loaded[language] ??= (await FILES[language]()).default;
+}
 
 const KEY = 'repertoire2-language';
 
@@ -72,7 +70,14 @@ export function lang(): Lang {
   return current;
 }
 
-export function setLang(value: Lang) {
+let picks = 0;
+
+/** Switches the app to a language, once its texts have arrived, unless another was picked meanwhile. Rejects, keeping
+ *  the current language, when they do not arrive. */
+export async function setLang(value: Lang): Promise<void> {
+  const pick = ++picks;
+  await loadTexts(value);
+  if (pick !== picks) return;
   current = value;
   try {
     localStorage.setItem(KEY, value);
@@ -83,14 +88,7 @@ export function setLang(value: Lang) {
   for (const listener of listeners) listener();
 }
 
-function raw(key: MessageKey, language: Lang): string {
-  const e = MESSAGES[key] as Entry | undefined;
-  if (!e) return key;
-  if (language === 'es') return e.es;
-  if (language === 'nl') return e.nl;
-  if (language === 'en-US') return e.us ?? e.en;
-  return e.en;
-}
+const raw = (key: MessageKey, language: Lang): string => loaded[language]?.[key] ?? key;
 
 const TOKEN = /<[bik]>|<\/[bik]>|\{(\w+)(?:\|([^|}]*)\|([^}]*))?\}/g;
 
@@ -154,9 +152,6 @@ export function useLang(): Lang {
 export function localized<K extends string>(prefix: string): Readonly<Record<K, string>> {
   return new Proxy({} as Record<K, string>, { get: (_, id) => t(`${prefix}.${String(id)}` as MessageKey) });
 }
-
-/** Every key, for tests. */
-export const messageKeys = Object.keys(MESSAGES) as MessageKey[];
 
 /** The feedback issue link with its title and opening lines replaced: for asking for another language. */
 export function withSubjectAndBody(href: string, subject: string, body: string): string {

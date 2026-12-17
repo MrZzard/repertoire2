@@ -276,25 +276,6 @@ function AnalysisNotice({ waiting, current }: { waiting: number; current?: Playe
   );
 }
 
-/** In the top bar while games are being analysed (elsewhere than in Games): how many are left. */
-export function AnalysisPill() {
-  const queue = useAnalysisQueue();
-  const view = useApp((s) => s.view);
-  const setView = useApp((s) => s.setView);
-  const waiting = useGames((s) => s.data.games.filter(needsAnalysis).length);
-  if (view === 'games' || !waiting || !(queue.running || queue.held)) return null;
-  return (
-    <button
-      className="btn sm ghost analysis-pill"
-      onClick={() => setView('games')}
-      title={queue.held ? t('gv.pillHeld', { n: waiting }) : t('gv.pillRun', { n: waiting })}
-    >
-      <Icon name="games" size={14} />
-      <span className="num">{waiting}</span>
-    </button>
-  );
-}
-
 const RESULT_CLASS = { win: 'mine', loss: 'gap', draw: '' } as const;
 const OUTCOME_KEY = { win: 'gv.win', loss: 'gv.loss', draw: 'gv.draw' } as const;
 

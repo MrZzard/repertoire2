@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -13,6 +13,7 @@ import { initInstall } from './lib/install';
 import { initPersistence } from './lib/persist';
 import { applyBoardTheme } from './lib/boardTheme';
 import { initAppearance } from './lib/appearance';
+import { loadTexts } from './lib/i18n';
 import './tokens.css';
 import './styles.css';
 import './studio.css';
@@ -26,13 +27,36 @@ initInstall();
 initAppearance();
 applyBoardTheme();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <ErrorBoundary onReset={() => useApp.getState().setView('home')}>
-      <App />
-    </ErrorBoundary>
-  </StrictMode>,
+const render = (screen: ReactNode) => createRoot(document.getElementById('root')!).render(<StrictMode>{screen}</StrictMode>);
+
+const stored = Promise.all([loadData(), loadGames()]);
+loadTexts().then(
+  () => {
+    render(
+      <ErrorBoundary onReset={() => useApp.getState().setView('home')}>
+        <App />
+      </ErrorBoundary>,
+    );
+    void stored.then(startServices);
+  },
+  () => render(<CouldNotStart />),
 );
+
+/** Instead of the app when the texts of its language did not arrive, so this one message is in plain English. Nothing
+ *  has changed yet, so a plain reload loses nothing. */
+function CouldNotStart() {
+  return (
+    <div lang="en" role="alert" style={{ maxWidth: 640, margin: '40px auto' }} className="card card-pad stack">
+      <h2>Repertoire 2 could not start</h2>
+      <div className="muted">Part of the app did not arrive. Check your internet connection, then reload. What you saved on this device is still there.</div>
+      <div className="row wrap">
+        <button className="btn primary" onClick={() => location.reload()}>
+          Reload
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // Errors outside React rendering (e.g. in a worker or a promise) are shown as a message.
 addEventListener('unhandledrejection', (e) => {
@@ -52,7 +76,8 @@ async function tidyCheckResults() {
     useApp.setState((s) => ({ data: { ...s.data, checks: Object.fromEntries(Object.entries(checks).filter(([id]) => ids.has(id))) } }));
 }
 
-Promise.all([loadData(), loadGames()]).then(() => {
+/** What runs beside the app once it is on screen and the stored data is read. */
+function startServices() {
   initPersistence();
   void tidyCheckResults();
   initSync();
@@ -61,4 +86,4 @@ Promise.all([loadData(), loadGames()]).then(() => {
   completeLoginIfRedirected()
     .then((user) => user && useApp.getState().showToast(`Connected to Lichess as ${user}`))
     .catch((e) => useApp.getState().showToast((e as Error).message));
-});
+}
