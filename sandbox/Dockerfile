@@ -38,8 +38,8 @@ RUN git config --system credential.https://github.com.helper '!gh auth git-crede
 
 # Created here so the named volumes, and the folders of the bind mounts inside the workspace volume,
 # start owned by `node`: Docker would create a missing one owned by root, and the checkout couldn't write there.
-RUN mkdir -p /home/node/.claude /home/node/.cache/ms-playwright /home/node/agent-work/workspace /workspace/node_modules /workspace/.claude \
- && chown -R node:node /home/node/.claude /home/node/.cache /home/node/agent-work /workspace
+RUN mkdir -p /home/node/.claude /home/node/agent-work/workspace /workspace/node_modules /workspace/.claude \
+ && chown -R node:node /home/node/.claude /home/node/agent-work /workspace
 
 COPY --chmod=755 clone-workspace.sh /usr/local/bin/clone-workspace
 ENTRYPOINT ["clone-workspace"]
@@ -47,6 +47,10 @@ ENTRYPOINT ["clone-workspace"]
 # Keeps the sign-in and settings in the one volume mounted on ~/.claude.
 ENV CLAUDE_CONFIG_DIR=/home/node/.claude
 ENV DISABLE_AUTOUPDATER=1
+
+# The e2e tests run on the Chromium installed above (playwright.config.ts reads this): Playwright's own browser
+# download stalls inside the container, so no session downloads one.
+ENV PLAYWRIGHT_CHROMIUM_PATH=/usr/bin/chromium
 
 # sandbox.sh mounts the dev plugin here; dev-loop is in its bin/.
 ENV PATH=/opt/dev/bin:$PATH

@@ -32,4 +32,13 @@ done
 # `gh repo set-default` records for the fork itself, written without the network call.
 git config remote.origin.gh-resolved base
 
+# The Linux node_modules volume is installed here, not left to a session: a new volume starts empty, and one installed
+# for an older lockfile is stale. The hash of the lockfile it was installed from, kept in the volume, says when to reinstall.
+lock_hash=$(sha256sum package-lock.json | cut -d' ' -f1)
+if [ "$(cat node_modules/.lock-hash 2>/dev/null)" != "$lock_hash" ]; then
+  echo "Installing node_modules for this package-lock.json" >&2
+  npm ci --no-audit --no-fund --no-update-notifier --loglevel=error
+  echo "$lock_hash" > node_modules/.lock-hash
+fi
+
 exec "$@"

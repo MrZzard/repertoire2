@@ -21,14 +21,15 @@ Claude can still change every other file in the clone, `.git`, `sandbox/` and `.
 
 The image runs impeccable's design detector the way your own sessions do: after each Edit or Write on a UI file, and a deep pass when a session stops, from the hooks in [managed-settings.json](managed-settings.json). It installs them as `/etc/claude-code/managed-settings.json`, which the session can't override. Sessions can also run the impeccable skill itself (`/impeccable audit`, `harden`, …), which tickets ask for: `sandbox.sh` mounts your `~/.claude/skills/impeccable` read-only at `/home/node/.claude/skills/impeccable` and sets `IMPECCABLE_BIN` so its launcher runs the image's engine and never downloads one. `dev-loop`'s allow list doesn't cover the skill, so managed-settings.json allows reading its folder and running its launcher, in this container only. `sandbox.sh` reads the engine version your `~/.claude/skills/impeccable` pins, and its checksum from that skill's `engine-checksums.txt`, so updating the skill updates the image on the next run. The design rules the detector's findings point to are [DESIGN.md](../DESIGN.md) and [PRODUCT.md](../PRODUCT.md), which [.claude/CLAUDE.md](../.claude/CLAUDE.md) tells every session to follow. `clone-workspace.sh` hides the hook's state files in `.impeccable/` from git, since untracked files would block a session.
 
-The image carries Chromium, which the `core:mermaid` skill's `check-diagrams.mjs --headless` renders the architecture diagrams in. `npm run check` (the unit tests and the build) leaves the `e2e/` smoke tests to CI. A session that runs them anyway downloads Playwright's own Chromium (`npx playwright install chromium`, several minutes) into the `repertoire2-playwright` volume, so it happens once, not on every run. The image is rebuilt on each run, which is quick when nothing changed. To update Claude Code, run `docker build --no-cache --tag repertoire2-sandbox sandbox`.
+The image carries Chromium, which the `core:mermaid` skill's `check-diagrams.mjs --headless` renders the architecture diagrams in. `npm run check` (the unit tests and the build) leaves the `e2e/` smoke tests to CI. A session that runs them anyway runs them on that same Chromium: the Dockerfile sets `PLAYWRIGHT_CHROMIUM_PATH`, which [playwright.config.ts](../playwright.config.ts) passes to the browser launch. Playwright's own browser download stalls inside the container, so managed-settings.json refuses `playwright install`. The container runs on your Windows time zone (`sandbox.sh` passes it as `TZ`), so its log names and commit dates match your clock. The image is rebuilt on each run, which is quick when nothing changed. To update Claude Code, run `docker build --no-cache --tag repertoire2-sandbox sandbox`.
 
-Four volumes keep state between runs:
+Three volumes keep state between runs:
 
 - `repertoire2-workspace`: the loop's clone, with its local branches and parked stashes.
 - `repertoire2-claude`: the Claude sign-in and settings, and every other part of `~/.claude` except the usage and transcripts folders above.
-- `repertoire2-node-modules`: the Linux `node_modules`, kept apart from the Windows one.
-- `repertoire2-playwright`: Playwright's browsers, for the `e2e/` tests.
+- `repertoire2-node-modules`: the Linux `node_modules`, kept apart from the Windows one. `clone-workspace.sh` runs `npm ci` into it at start-up when the clone's `package-lock.json` differs from the one it was last installed from, so a new or stale volume never reaches a session.
+
+Runs before the system Chromium used a fourth volume, `repertoire2-playwright`, that never filled; remove it with `docker volume rm repertoire2-playwright`.
 
 ## First run
 
