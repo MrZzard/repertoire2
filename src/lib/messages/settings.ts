@@ -463,6 +463,11 @@ export const settings = {
     es: '{n} {n|repertorio|repertorios}',
     nl: '{n} {n|repertoire|repertoires}',
   },
+  'st.playerName': {
+    en: 'Player name',
+    es: 'Nombre del jugador',
+    nl: 'Naam van de speler',
+  },
   'st.lichessUser': {
     en: 'Lichess username (to fetch your games and rating)',
     es: 'Usuario de Lichess (para obtener tus partidas y tu rating)',

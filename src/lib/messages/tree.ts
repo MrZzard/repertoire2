@@ -67,6 +67,11 @@ export const tree = {
     es: 'Resaltar…',
     nl: 'Markeren…',
   },
+  'tv2.highlightLabel': {
+    en: 'Highlight lines',
+    es: 'Resaltar líneas',
+    nl: 'Varianten markeren',
+  },
   'tv2.due': {
     en: 'Due for review',
     es: 'Pendientes de repaso',

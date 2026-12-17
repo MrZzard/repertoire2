@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatLine, keyToFen, moveFromBoard, playSan, posFromFen, START_KEY, turnOfKey, uciToArrow, type PlayedMove, type Side } from '../lib/chess';
 import { flagged, hasClock, newClock, press, resumedClock, runFor, showTime, stop, tcLabel, tcPgn, timeLeft, type ClockState, type TimeControl } from '../lib/clock';
 import { formatDate, gameId, speedFromTimeControl, type GameResult, type PlayedGame } from '../lib/games';
@@ -663,6 +663,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
   const playFrom = useApp((s) => s.playFrom);
   const maia = useMaia();
   const prefs = readPrefs();
+  const strengthId = useId();
   const clampLevel = (r: number) => Math.min(MAIA_MAX, Math.max(MAIA_MIN, Math.round(r / 100) * 100));
   // From a game review: the opponent's rating in that game.
   const [level, setLevel] = useState(setup?.level ? clampLevel(setup.level) : (prefs.level ?? clampLevel(profileRating(profile))));
@@ -822,10 +823,10 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
         </div>
 
         <div className="field">
-          <label>
+          <label htmlFor={strengthId}>
             {rich('pv.strength', { n: <span className="num">{shownLevel}</span>, name: <span className="muted">({levelName(shownLevel)})</span> })}
           </label>
-          <input type="range" min={MAIA_MIN} max={MAIA_MAX} step={100} value={shownLevel} onChange={(e) => chooseLevel(Number(e.target.value))} />
+          <input id={strengthId} type="range" min={MAIA_MIN} max={MAIA_MAX} step={100} value={shownLevel} onChange={(e) => chooseLevel(Number(e.target.value))} />
           <div className="range-scale small faint">
             <span>{MAIA_MIN}</span>
             {/* Under the player's own rating on the slider, kept clear of the end labels. */}
