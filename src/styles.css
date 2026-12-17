@@ -193,10 +193,6 @@ textarea.input {
   min-height: 60px;
 }
 
-.input.sm {
-  height: 28px;
-}
-
 .input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -950,6 +946,11 @@ cg-container {
   flex-wrap: wrap;
   padding: 10px 12px;
   border-bottom: 1px solid var(--border);
+}
+
+/* The Highlight select matches the toolbar's small buttons. */
+.tree-toolbar select.input {
+  height: 28px;
 }
 
 .tree-svg text {
@@ -2983,7 +2984,7 @@ button.rating-tile:disabled {
   .nav button,
   .input,
   select.input,
-  .input.sm {
+  .tree-toolbar select.input {
     height: 40px;
   }
   .tabs button,

@@ -43,10 +43,7 @@
   .studio-back-home,
   .studio-mini-kicker,
   .studio-games-kpis span,
-  .studio-audit-fact span,
-  .studio-audit-fact small,
   .studio-legacy-counts span,
-  .studio-legacy-item small,
   .studio-legacy-history small {
     font-size: 12px;
   }
@@ -62,7 +59,20 @@
     letter-spacing: .08em;
   }
 
-  /* Controls: 40px tall, or 40 × 40 for an icon. */
+  /* Controls: 40px tall, or 40 × 40 for an icon, with a mouse as well as a finger. */
+  .btn,
+  .input,
+  select.input,
+  .tree-toolbar select.input {
+    height: 40px;
+  }
+  .btn.icon {
+    width: 40px;
+  }
+  .tabs button,
+  .deck-tabs button {
+    min-height: 40px;
+  }
   .btn.sm {
     height: 40px;
     padding: 0 10px;
@@ -86,8 +96,7 @@
   .studio-back-home,
   .studio-scope-tabs button,
   .studio-purpose-group button,
-  .studio-srs-switch,
-  .studio-settings-jumps button {
+  .studio-srs-switch {
     min-height: 40px;
   }
   .studio-back-home {
@@ -108,10 +117,7 @@
   .toast .btn {
     flex: none;
   }
-  /* The footer's and Settings' links stand alone, one per tap, with a little air between the rows. */
-  .site-footer {
-    row-gap: 4px;
-  }
+  /* The footer's and Settings' links stand alone, one per tap; the footer's own 4px row gap keeps them apart. */
   .site-footer a,
   .settings-links a {
     display: inline-flex;

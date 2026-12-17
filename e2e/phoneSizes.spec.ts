@@ -63,8 +63,25 @@ async function scan(page: Page) {
 async function expectPhoneSizes(page: Page, screen: string) {
   const { text, small } = await scan(page);
   expect.soft(text, `${screen}: text under ${MIN_TEXT}px`).toEqual([]);
-  expect.soft(small,`${screen}: controls without a 40px target`).toEqual([]);
+  expect.soft(small, `${screen}: controls without a 40px target`).toEqual([]);
 }
+
+test('desktop keeps its denser control sizes', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'desktop layout only');
+  await start(page, { name: 'Ruy', pgn: PGN });
+  await go(page, 'Tree');
+  const height = (selector: string) => page.locator(selector).first().evaluate((el) => el.getBoundingClientRect().height);
+  expect(await height('.tree-toolbar select.input')).toBe(28);
+  expect(await height('.tree-toolbar .btn.sm')).toBe(28);
+  expect(await height('.studio-appearance-toggle button')).toBe(30);
+  // The repertoire scope picker on Games and Check is a `select.input.sm`: the standard 34px field.
+  await page.evaluate(() => {
+    const probe = document.createElement('select');
+    probe.className = 'input sm probe';
+    document.querySelector('main')!.append(probe);
+  });
+  expect(await height('select.probe')).toBe(34);
+});
 
 test('phone text is at least 12px and every control has a 40px target', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'phone layout only');
