@@ -218,10 +218,15 @@ export async function loadGames() {
     clearTimeout(timer);
     // A write already under way may still fail: wait for it before reporting.
     while (writing) await writing;
-    if (!dirty || !idb) return !dirty;
+    // A failed write leaves `dirty` set, so nothing pending means the last write reached disk.
+    if (!dirty) return true;
+    if (!idb) return false;
     dirty = false;
+    // Report this write's own outcome: a change arriving meanwhile sets `dirty` again and has its own timer.
+    let saved = true;
     writing = idbSet('games', last, idb)
       .catch((e) => {
+        saved = false;
         dirty = true; // try again with the next change or flush
         console.error('Saving games failed', e);
       })
@@ -229,7 +234,7 @@ export async function loadGames() {
         writing = null;
       });
     await writing;
-    return !dirty;
+    return saved;
   };
   flusher = write;
   useGames.subscribe((s) => {
