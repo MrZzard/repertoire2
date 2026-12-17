@@ -172,7 +172,8 @@ export async function importLegacy(snapshot: LegacySnapshot, includeHistory: boo
   const merged = mergeLegacyData(current, snapshot, includeHistory);
   if (merged.repertoires.length !== current.repertoires.length || merged.profiles.length !== current.profiles.length ||
       (merged.mistakes?.length ?? 0) !== (current.mistakes?.length ?? 0)) {
-    useApp.setState({ data: merged, view: 'home', line: [], ply: 0, undo: [], redo: [], trainScope: null });
+    // No navigation here: the screen that started the import holds its dialog until the save is done (#28).
+    useApp.setState({ data: merged, line: [], ply: 0, undo: [], redo: [], trainScope: null });
   }
   if (includeHistory && snapshot.games) {
     // Games with the same ID are kept as they already exist in v2.

@@ -30,6 +30,8 @@ function LegacyImportDialog({ snapshot, onClose, origin }: {
     try {
       const done = await importLegacy(snapshot, history);
       useApp.getState().showToast(t('li.imported', { reps: done.newRepertoires, cards: done.newCards }));
+      // Once saved, the imported study is shown on the Overview.
+      if (done.newRepertoires > 0 || done.newProfiles > 0 || done.newMistakes > 0) useApp.getState().setView('home');
       close();
     } catch (e) {
       setError((e as Error).message);
