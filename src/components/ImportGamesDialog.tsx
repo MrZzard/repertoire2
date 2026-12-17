@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { colorOf, parsePgnGames, SPEED_NAMES, toPlayedGame, type GameSpeed, type PgnGamesResult } from '../lib/games';
 import { useGames } from '../lib/gamesStore';
 import { getLichessUser } from '../lib/lichess';
@@ -82,8 +82,11 @@ export function analysisEstimate(n: number): string {
 
 export function ImportGamesDialog({ profile, onClose }: { profile: Profile; onClose: () => void }) {
   const [tab, setTab] = useState<'lichess' | 'pgn'>('lichess');
+  // Set while games download. Escape, the backdrop and the Stop button then stop the download, not close the dialog.
+  const download = useRef<AbortController | null>(null);
+  const dismiss = () => (download.current ? download.current.abort() : onClose());
   return (
-    <Dialog title={t('ig.title')} onClose={onClose}>
+    <Dialog title={t('ig.title')} onClose={dismiss}>
       <div className="row" style={{ gap: 6 }}>
         <span className={`chip ${tab === 'lichess' ? 'on' : ''}`} onClick={() => setTab('lichess')}>
           {t('ig.fromLichess')}
@@ -92,12 +95,22 @@ export function ImportGamesDialog({ profile, onClose }: { profile: Profile; onCl
           {t('ig.pgnFile')}
         </span>
       </div>
-      {tab === 'lichess' ? <LichessImport profile={profile} onClose={onClose} /> : <PgnImport profile={profile} onClose={onClose} />}
+      {tab === 'lichess' ? (
+        <LichessImport profile={profile} download={download} onDismiss={dismiss} onClose={onClose} />
+      ) : (
+        <PgnImport profile={profile} onClose={onClose} />
+      )}
     </Dialog>
   );
 }
 
-function LichessImport({ profile, onClose }: { profile: Profile; onClose: () => void }) {
+function LichessImport({ profile, download, onDismiss, onClose }: {
+  profile: Profile;
+  download: MutableRefObject<AbortController | null>;
+  /** Stops the download while one runs, else closes the dialog. */
+  onDismiss: () => void;
+  onClose: () => void;
+}) {
   const updateProfile = useApp((s) => s.updateProfile);
   const [user, setUser] = useState(profile.lichess ?? getLichessUser() ?? '');
   const [prefs, setPrefs] = useState<Prefs>(() => readPrefs(profile.id));
@@ -105,7 +118,8 @@ function LichessImport({ profile, onClose }: { profile: Profile; onClose: () => 
   const [count, setCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ added: number; already: number; updated: number; notYou: number; skipped: { reason: string; n: number }[] } | null>(null);
-  const abort = useRef<AbortController | null>(null);
+  // Switching to the PGN tab mid-download would otherwise leave it running with nothing showing it.
+  useEffect(() => () => download.current?.abort(), [download]);
 
   const patch = (p: Partial<Prefs>) => {
     const next = { ...prefs, ...p };
@@ -124,7 +138,7 @@ function LichessImport({ profile, onClose }: { profile: Profile; onClose: () => 
     setError(null);
     setDone(null);
     setCount(0);
-    abort.current = new AbortController();
+    download.current = new AbortController();
     const started = Date.now();
     try {
       const days = PERIODS.find((p) => p.id === prefs.period)!.days;
@@ -134,7 +148,7 @@ function LichessImport({ profile, onClose }: { profile: Profile; onClose: () => 
         speeds: prefs.speeds,
         ratedOnly: prefs.ratedOnly,
         max: prefs.max || undefined,
-        signal: abort.current.signal,
+        signal: download.current.signal,
         onProgress: setCount,
       });
       if (profile.lichess !== name) updateProfile(profile.id, { lichess: name });
@@ -149,7 +163,7 @@ function LichessImport({ profile, onClose }: { profile: Profile; onClose: () => 
       if ((e as Error).name !== 'AbortError') setError((e as Error).message);
     } finally {
       setBusy(false);
-      abort.current = null;
+      download.current = null;
     }
   };
 
@@ -243,7 +257,7 @@ function LichessImport({ profile, onClose }: { profile: Profile; onClose: () => 
       )}
       {error && <div className="notice error small">{error}</div>}
       <div className="row" style={{ justifyContent: 'flex-end' }}>
-        <button className="btn ghost" onClick={() => (busy ? abort.current?.abort() : onClose())}>
+        <button className="btn ghost" onClick={onDismiss}>
           {busy ? t('ig.stop') : t('tr.cancel')}
         </button>
         <button className="btn primary" disabled={busy || !user.trim() || !prefs.speeds.length} onClick={fetchGames}>
