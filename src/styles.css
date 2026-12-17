@@ -115,6 +115,17 @@ h3 {
   transition: background 0.12s, border-color 0.12s;
 }
 
+/* A button whose label can be long (it names a course or a step): it wraps onto a second line rather than run past
+   a phone's edge. */
+.btn.wraps {
+  max-width: 100%;
+  height: auto;
+  min-height: 34px;
+  padding-block: 6px;
+  white-space: normal;
+  text-align: start;
+}
+
 .btn:hover:not(:disabled) {
   background: var(--surface-2);
 }
@@ -2966,6 +2977,9 @@ button.rating-tile:disabled {
 @media (pointer: coarse) {
   .btn {
     height: 40px;
+  }
+  .btn.wraps {
+    min-height: 40px;
   }
   .btn.icon {
     width: 40px;

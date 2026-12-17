@@ -66,6 +66,9 @@
   .tree-toolbar select.input {
     height: 40px;
   }
+  .btn.wraps {
+    min-height: 40px;
+  }
   .btn.icon {
     width: 40px;
   }
