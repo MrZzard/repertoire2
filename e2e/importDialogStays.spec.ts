@@ -61,7 +61,19 @@ async function failWrites(page: Page) {
   });
 }
 
-/** Lets IndexedDB writes through again after `failWrites`, as when storage has been freed. */
+/** Makes only the games write fail from here, while the app data still saves. */
+async function failGameWrites(page: Page) {
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    (window as unknown as { allowWrites: () => void }).allowWrites = () => { IDBObjectStore.prototype.put = put; };
+    IDBObjectStore.prototype.put = function (this: IDBObjectStore, value: unknown, key?: IDBValidKey) {
+      if (key === 'games') throw new DOMException('Storage is full', 'QuotaExceededError');
+      return put.call(this, value, key);
+    };
+  });
+}
+
+/** Lets IndexedDB writes through again after `failWrites` or `failGameWrites`, as when storage has been freed. */
 const allowWrites = (page: Page) => page.evaluate(() => (window as unknown as { allowWrites: () => void }).allowWrites());
 
 async function firstVisit(page: Page, withGame = false) {
@@ -116,6 +128,22 @@ test('on a first visit, a failed save offers to try again, and the retry saves a
   // Still failing: the error stays and so does the retry.
   await retry.click();
   await expect(dialog.getByRole('alert')).toHaveText('Saving the imported repertoires failed. Check browser storage.');
+  await expect(retry).toBeEnabled();
+
+  await allowWrites(page);
+  await retry.click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Imported 1 repertoire' })).toBeVisible();
+});
+
+// Issue #38: a failed games write is a failed save too, though the app data saved.
+test('on a first visit, a failed games write keeps the dialog open and offers to try again', async ({ page }) => {
+  const dialog = await firstVisit(page, true);
+  await dialog.getByRole('checkbox', { name: /game history/i }).check();
+  await failGameWrites(page);
+  await dialog.getByRole('button', { name: 'Import missing data' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Saving the imported repertoires failed. Check browser storage.');
+  const retry = dialog.getByRole('button', { name: 'Try saving again' });
   await expect(retry).toBeEnabled();
 
   await allowWrites(page);

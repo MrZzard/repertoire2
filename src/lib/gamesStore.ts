@@ -198,10 +198,11 @@ export function serializeGames(data: GamesData): string {
 // ---------------------------------------------------------------------------
 // Loading, saving and the analysis queue
 
-let flusher: (() => Promise<void>) | null = null;
+let flusher: (() => Promise<boolean>) | null = null;
 
-export function flushGames(): Promise<void> {
-  return flusher?.() ?? Promise.resolve();
+/** Writes any pending games change right now. Resolves `false` when the games are still not on disk (#38). */
+export function flushGames(): Promise<boolean> {
+  return flusher?.() ?? Promise.resolve(true);
 }
 
 export async function loadGames() {
@@ -212,14 +213,28 @@ export async function loadGames() {
   let last = useGames.getState().data;
   let dirty = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const write = async () => {
+  let writing: Promise<void> | null = null;
+  const write = async (): Promise<boolean> => {
     clearTimeout(timer);
-    if (!dirty || !idb) return;
+    // A write already under way may still fail: wait for it before reporting.
+    while (writing) await writing;
+    // A failed write leaves `dirty` set, so nothing pending means the last write reached disk.
+    if (!dirty) return true;
+    if (!idb) return false;
     dirty = false;
-    await idbSet('games', last, idb).catch((e) => {
-      dirty = true;
-      console.error('Saving games failed', e);
-    });
+    // Report this write's own outcome: a change arriving meanwhile sets `dirty` again and has its own timer.
+    let saved = true;
+    writing = idbSet('games', last, idb)
+      .catch((e) => {
+        saved = false;
+        dirty = true; // try again with the next change or flush
+        console.error('Saving games failed', e);
+      })
+      .finally(() => {
+        writing = null;
+      });
+    await writing;
+    return saved;
   };
   flusher = write;
   useGames.subscribe((s) => {
