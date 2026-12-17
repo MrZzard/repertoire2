@@ -21,15 +21,15 @@ vi.mock('idb-keyval', () => ({
   },
 }));
 
-const { reloadForUpdate } = await import('./SaveIndicator');
-const { flushLocal, loadData, useApp, useSaveState } = await import('../lib/store');
-const { flushGames, loadGames, useGames } = await import('../lib/gamesStore');
-const { t } = await import('../lib/i18n');
+const { reloadForUpdate } = await import('./version');
+const { flushLocal, loadData, useApp, useSaveState } = await import('./store');
+const { flushGames, loadGames, useGames } = await import('./gamesStore');
+const { t } = await import('./i18n');
 
 const changeGames = () => useGames.setState({ data: { ...useGames.getState().data, games: [] } });
 const changeAppData = () => useApp.setState({ data: { ...useApp.getState().data } });
 
-describe('UpdateBanner reload', () => {
+describe('reloadForUpdate', () => {
   beforeAll(async () => {
     await loadData();
     await loadGames();

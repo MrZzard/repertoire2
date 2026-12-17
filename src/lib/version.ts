@@ -2,6 +2,9 @@
 // not know newer data (for instance mistake cards) and cannot show it. So the app checks now and then whether a newer
 // version was published, and offers to reload.
 import { create } from 'zustand';
+import { saveAll } from './saveAll';
+import { useApp } from './store';
+import { t } from './i18n';
 
 export const useUpdate = create<{ available: boolean }>()(() => ({ available: false }));
 
@@ -28,4 +31,15 @@ export function initUpdateCheck() {
   setTimeout(() => void checkForUpdate(true), 5000);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void checkForUpdate());
   setInterval(() => void checkForUpdate(), 30 * 60_000);
+}
+
+/** Reloads to the new version once everything is saved. When saving fails it stays, since a reload would lose the
+ *  changes that are only in memory, and says so; resolves whether it reloads (#40). */
+export async function reloadForUpdate(): Promise<boolean> {
+  if (!(await saveAll().catch(() => false))) {
+    useApp.getState().showToast(t('save.noLocal'));
+    return false;
+  }
+  location.reload();
+  return true;
 }

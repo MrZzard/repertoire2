@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { reconnectMessage, useSync, type SaveResult } from '../lib/sync';
 import { useApp, useSaveState } from '../lib/store';
-import { saveAll } from '../lib/saveAll';
-import { useUpdate } from '../lib/version';
+import { reloadForUpdate, useUpdate } from '../lib/version';
 import { Icon } from './Icon';
 import { t, useLang } from '../lib/i18n';
 
@@ -52,17 +51,6 @@ export function SyncBanner() {
       </div>
     </div>
   );
-}
-
-/** Reloads to the new version once everything is saved. When saving fails it stays, since a reload would lose the
- *  changes that are only in memory, and says so; resolves whether it reloads (#40). */
-export async function reloadForUpdate(): Promise<boolean> {
-  if (!(await saveAll().catch(() => false))) {
-    useApp.getState().showToast(t('save.noLocal'));
-    return false;
-  }
-  location.reload();
-  return true;
 }
 
 /** A newer version of the app was published while this tab was open: reload to get it (what you did is saved first). */
