@@ -74,13 +74,15 @@ test('desktop keeps its denser control sizes', async ({ page }, info) => {
   expect(await height('.tree-toolbar select.input')).toBe(28);
   expect(await height('.tree-toolbar .btn.sm')).toBe(28);
   expect(await height('.studio-appearance-toggle button')).toBe(30);
-  // The repertoire scope picker on Games and Check is a `select.input.sm`: the standard 34px field.
+  // A standard button, field and select, and the repertoire scope picker on Games and Check (`select.input.sm`): 34px.
   await page.evaluate(() => {
-    const probe = document.createElement('select');
-    probe.className = 'input sm probe';
-    document.querySelector('main')!.append(probe);
+    for (const [tag, className] of [['button', 'btn'], ['input', 'input'], ['select', 'input'], ['select', 'input sm']]) {
+      const probe = document.createElement(tag);
+      probe.className = `${className} probe`;
+      document.querySelector('main')!.append(probe);
+    }
   });
-  expect(await height('select.probe')).toBe(34);
+  expect(await page.locator('.probe').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))).toEqual([34, 34, 34, 34]);
 });
 
 test('phone text is at least 12px and every control has a 40px target', async ({ page }, info) => {
