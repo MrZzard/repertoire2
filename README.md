@@ -311,9 +311,10 @@ npm run build        # production build in dist/
 
 ## Deploy (GitHub Pages)
 
-`.github/workflows/verify.yml` checks every pull request and every push to `main`, `design/**` and `feature/**`: the
-typecheck, every unit test (the real-Stockfish analysis included), the build, and every browser test in `e2e/` against
-the build, at desktop and phone width. A new test file runs there with no change to the workflow.
+`.github/workflows/verify.yml` checks every pull request to `main`: the typecheck, every unit test (the real-Stockfish
+analysis included), the build, and every browser test in `e2e/` against the build, at desktop and phone width, split
+across parallel shards. A new test file runs there with no change to the workflow. Its final `verify` job stands for all
+the others, and `main`'s ruleset requires it before a PR can merge, so changes reach `main` only through a passing PR.
 `.github/workflows/deploy.yml` typechecks, tests and builds each push to `main` and publishes it to
 GitHub Pages (enable once: **Settings → Pages → Source: GitHub Actions**). Optional repository variable
 `GOOGLE_CLIENT_ID` enables Drive sync (see the setup guide).
