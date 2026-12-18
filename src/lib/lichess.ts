@@ -129,6 +129,7 @@ export async function logout() {
 }
 
 // ---------------------------------------------------------------------------
+// Errors and the answer cache
 
 export class AuthRequiredError extends Error {
   constructor() {
@@ -225,15 +226,19 @@ export function explorerCacheKey(q: ExplorerQuery): string {
  *  Throws `ExplorerUnavailableError` when Lichess fails 5 times in a row. */
 export function fetchExplorer(q: ExplorerQuery, priority: Priority = 'now'): Promise<ExplorerResult> {
   return cached(explorerCacheKey(q), EXPLORER_TTL, async () => {
-    const token = getToken();
-    if (!token) throw new AuthRequiredError();
+    if (!getToken()) throw new AuthRequiredError();
     const params = new URLSearchParams({ fen: q.fen, moves: '20', topGames: '0', recentGames: '0' });
     if (q.db === 'lichess') {
       params.set('variant', 'standard');
       if (q.ratings.length) params.set('ratings', q.ratings.join(','));
       if (q.speeds.length) params.set('speeds', q.speeds.join(','));
     }
-    const res = await schedule(() => fetch(`${EXPLORER}/${q.db}?${params}`, { headers: { Authorization: `Bearer ${token}` } }), priority);
+    // Read the token as the request leaves the queue: it may have waited minutes, through a logout or a new login.
+    const res = await schedule(async () => {
+      const token = getToken();
+      if (!token) throw new AuthRequiredError();
+      return fetch(`${EXPLORER}/${q.db}?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+    }, priority);
     if (res.status === 401 || res.status === 403) throw new AuthRequiredError();
     if (!res.ok) throw new Error(t('lc.explorer', { status: res.status }));
     const json = await res.json();
