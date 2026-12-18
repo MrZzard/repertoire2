@@ -97,15 +97,22 @@ export default defineConfig({
           ),
           ...sounds,
         ];
-        const source = readFileSync(
+        let source = readFileSync(
           new URL("./pwa/sw.js", import.meta.url),
           "utf8",
-        )
-          .replace("__BUILD__", build)
-          .replace(
-            "'__PRECACHE__'",
-            precache.map((f) => JSON.stringify(`./${f}`)).join(", "),
-          );
+        );
+        // The list replaces the whole string "__PRECACHE__", in either quote style (the formatter may change it). A
+        // placeholder that is not found fails the build: the worker would otherwise save nothing for offline use.
+        const fill = (placeholder: RegExp, value: string) => {
+          if (!placeholder.test(source))
+            throw new Error(`pwa/sw.js has no ${placeholder}`);
+          source = source.replace(placeholder, value);
+        };
+        fill(/__BUILD__/, build);
+        fill(
+          /(["'])__PRECACHE__\1/,
+          precache.map((f) => JSON.stringify(`./${f}`)).join(", "),
+        );
         this.emitFile({ type: "asset", fileName: "sw.js", source });
       },
     },

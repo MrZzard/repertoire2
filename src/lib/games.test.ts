@@ -20,6 +20,7 @@ import {
   colorOf,
   type GamesData,
   gameLine,
+  gameSite,
   type PlayedGame,
   parsePgnGames,
   pawnquestGame,
@@ -497,5 +498,25 @@ describe("pawnquestGame", () => {
   it("ignores files that are not a Pawnquest game", () => {
     expect(pawnquestGame(pgn.replace(/\[YourColor.*\n/, ""), "p1")).toBeNull();
     expect(pawnquestGame("not a pgn", "p1")).toBeNull();
+  });
+});
+
+describe("the site a game was played on", () => {
+  it("knows Lichess and Chess.com by the link's host, subdomains included", () => {
+    expect(gameSite("https://lichess.org/abcd1234")).toBe("lichess");
+    expect(gameSite("https://www.chess.com/game/live/123")).toBe("chesscom");
+    expect(gameSite("https://chess.com/game/daily/9")).toBe("chesscom");
+  });
+
+  it("does not trust the name anywhere else in the link", () => {
+    expect(gameSite("https://example.com/?lichess.org")).toBeUndefined();
+    expect(gameSite("https://lichess.org.example.com/x")).toBeUndefined();
+    expect(gameSite("https://notchess.com/game/1")).toBeUndefined();
+    expect(gameSite("https://example.com/chess.com")).toBeUndefined();
+  });
+
+  it("gives nothing for a link that is not a web address", () => {
+    expect(gameSite("lichess.org")).toBeUndefined();
+    expect(gameSite("javascript:alert(1)//lichess.org")).toBeUndefined();
   });
 });

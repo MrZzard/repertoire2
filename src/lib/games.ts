@@ -155,6 +155,22 @@ export function gameLabel(g: PlayedGame): string {
   });
 }
 
+/** The site a game's link points to, judged by its host (a PGN's Site can hold any text). */
+export function gameSite(url: string): "lichess" | "chesscom" | undefined {
+  let host: string;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return undefined;
+    host = u.hostname;
+  } catch {
+    return undefined;
+  }
+  const on = (site: string) => host === site || host.endsWith(`.${site}`);
+  if (on("lichess.org")) return "lichess";
+  if (on("chess.com")) return "chesscom";
+  return undefined;
+}
+
 /** Lichess' speed categories from a PGN TimeControl ("600+5", "1/259200" for daily, "-" for none). */
 export function speedFromTimeControl(
   tc: string | undefined,

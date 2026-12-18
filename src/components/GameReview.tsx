@@ -30,6 +30,7 @@ import {
   formatDate,
   gameLabel,
   gameLine,
+  gameSite,
   moveTime,
   opponentOf,
   type PlayedGame,
@@ -74,6 +75,14 @@ interface Retry {
 const engineArrow = (uci: string): Shape => {
   const [orig, dest] = uciToArrow(uci);
   return { orig, dest, brush: "engine" } as Shape;
+};
+
+/** The label of the button that opens the game where it was played. */
+const siteLabel = (url: string) => {
+  const site = gameSite(url);
+  if (site === "lichess") return t("gr.onLichess");
+  if (site === "chesscom") return t("gr.onChesscom");
+  return t("gr.original");
 };
 
 export function GameReview({ game }: { game: PlayedGame }) {
@@ -407,12 +416,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
               target="_blank"
               rel="noreferrer"
             >
-              <Icon name="external" size={14} />{" "}
-              {game.url.includes("lichess.org")
-                ? t("gr.onLichess")
-                : game.url.includes("chess.com")
-                  ? t("gr.onChesscom")
-                  : t("gr.original")}
+              <Icon name="external" size={14} /> {siteLabel(game.url)}
             </a>
           )}
           {!ratingStep && (
