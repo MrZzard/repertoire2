@@ -11,9 +11,12 @@ This repository is MrZzard's fork of a GPLv3 project owned by `zeddyfree-art`. T
 
 ## Bring in the owner's latest work
 
+`main` takes no direct pushes (see below), so the owner's work comes in through a PR like any change.
+
 1. `git switch main; git pull` to get the fork's `main`.
-2. `git fetch upstream; git merge upstream/main`, then resolve any conflicts with the fork's own changes.
-3. `git push origin main`.
+2. `git switch -c sync/upstream-<date>`, then `git fetch upstream; git merge upstream/main`, and resolve any conflicts with the fork's own changes.
+3. Push the branch and open a PR as in the workflow below.
+4. Merge that PR with **a merge commit, never a squash**: a squash flattens the owner's history, so every later merge from upstream would conflict again.
 
 ## Workflow for a change
 
@@ -21,6 +24,7 @@ This repository is MrZzard's fork of a GPLv3 project owned by `zeddyfree-art`. T
 2. `git switch -c <branch>` for the change.
 3. Commit, then `git push -u origin <branch>`.
 4. `gh pr create --repo MrZzard/repertoire2 --base main` opens the PR inside the fork. Always pass `--repo`: in a fork, gh otherwise offers the original repo as the PR target.
+5. Merge by squash once `main`'s ruleset passes (`gh api repos/MrZzard/repertoire2/rulesets` shows it): CI runs only on PRs, so the ruleset's `verify` check, on a branch up to date with `main`, is what keeps `main` green.
 
 ## Design and product
 
