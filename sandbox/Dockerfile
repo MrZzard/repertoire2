@@ -57,3 +57,7 @@ ENV PATH=/opt/dev/bin:$PATH
 
 USER node
 WORKDIR /workspace
+
+# sandbox.sh prunes the untagged images that carry this label: the old builds a rebuild leaves behind.
+# Last, so adding it reused every cached layer above.
+LABEL sandbox=repertoire2
