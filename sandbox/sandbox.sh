@@ -42,6 +42,9 @@ impeccable_sha=$(awk -v v="$impeccable_version" '$1 == v && $2 == "impeccable-li
 docker build --quiet --tag "$image" \
   --build-arg IMPECCABLE_VERSION="$impeccable_version" --build-arg IMPECCABLE_SHA256="$impeccable_sha" \
   "$repo/sandbox" > /dev/null
+# A build that changes the image moves the tag to the new one and leaves the old one untagged, about 1.7 GB each.
+# Prune only those, by this image's label: the tagged image, other projects' images and the volumes stay.
+docker image prune --force --filter label=sandbox=repertoire2 > /dev/null
 
 # The container keeps Windows' time zone, so its log names and commit dates read as your local day, not UTC's.
 time_zone=$(node -p "Intl.DateTimeFormat().resolvedOptions().timeZone")
