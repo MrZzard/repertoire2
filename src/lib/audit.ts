@@ -4,6 +4,7 @@ import { keyToFen, playSan, turnOfKey, type Side } from './chess';
 import { evaluate, scoreCp, type Evaluation } from './evaluate';
 import { AuthRequiredError, explorerCacheKey, fetchExplorer, peekCache, totalGames, warmCache, type ExplorerResult } from './lichess';
 import { buildTree, deletionImpact, edgeId, isMine, movesAt, ROOT, type EngineFlag, type Repertoire, type TreeNode } from './repertoire';
+import { ExplorerUnavailableError } from './requestPacing';
 
 export interface LineRef {
   /** Position the finding is about. */
@@ -106,7 +107,7 @@ export async function findGaps(
       if (peekCache(explorerCacheKey(q)) === undefined) report.lookups!++;
       return await fetchExplorer(q);
     } catch (e) {
-      if (e instanceof AuthRequiredError) throw e;
+      if (e instanceof AuthRequiredError || e instanceof ExplorerUnavailableError) throw e;
       report.errors.push((e as Error).message);
       return null;
     }

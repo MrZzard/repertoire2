@@ -3,6 +3,7 @@ import { findGaps } from './audit';
 import { fenKey, lineFromSans, START_KEY } from './chess';
 import { addLine, newRepertoire } from './repertoire';
 import type { ExplorerResult } from './lichess';
+import { ExplorerUnavailableError } from './requestPacing';
 
 const key = (sans: string[]) => (sans.length ? lineFromSans(sans)!.at(-1)!.to : START_KEY);
 const stats = (moves: [string, number][]): ExplorerResult =>
@@ -28,6 +29,16 @@ describe('finding gaps', () => {
     [key(['d4', 'Nf6', 'c4', 'e6', 'Nc3']), stats([['Bb4', 50], ['d5', 30], ['b6', 20]])],
   ]);
   const explorer = async (k: string) => db.get(k) ?? stats([]);
+
+  it('gaps-stop-when-unavailable: stops with the explorer-unavailable error instead of recording it per position', async () => {
+    const unavailable = async (): Promise<ExplorerResult> => {
+      throw new ExplorerUnavailableError();
+    };
+
+    await expect(
+      findGaps(rep, { ratings: [], speeds: [], minReach: 0.001, maxPly: 20 }, () => {}, new AbortController().signal, unavailable),
+    ).rejects.toBeInstanceOf(ExplorerUnavailableError);
+  });
 
   it('adds up every move order that reaches a position', async () => {
     const r = await findGaps(rep, { ratings: [], speeds: [], minReach: 0.001, maxPly: 20 }, () => {}, new AbortController().signal, explorer);

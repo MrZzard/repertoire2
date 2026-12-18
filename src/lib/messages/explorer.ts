@@ -172,20 +172,10 @@ export const explorer = {
     es: 'No se pudo obtener el token ({status})',
     nl: 'Kon geen token krijgen ({status})',
   },
-  'lc.noDb': {
-    en: 'Could not reach the Lichess database. Check your internet connection.',
-    es: 'No se pudo conectar con la base de datos de Lichess. Revisa tu conexión a internet.',
-    nl: 'De Lichess-database was niet bereikbaar. Controleer je internetverbinding.',
-  },
   'lc.explorer': {
     en: 'Opening Explorer: error {status}',
     es: 'Explorador de aperturas: error {status}',
     nl: 'Opening Explorer: fout {status}',
-  },
-  'lc.noLichess': {
-    en: 'Could not reach Lichess.',
-    es: 'No se pudo conectar con Lichess.',
-    nl: 'Lichess was niet bereikbaar.',
   },
   'lc.cloud': {
     en: 'Cloud eval: error {status}',
@@ -202,9 +192,9 @@ export const explorer = {
     es: 'El explorador de aperturas de Lichess exige iniciar sesión con una cuenta (gratuita) de Lichess.',
     nl: 'De Opening Explorer van Lichess vereist dat je inlogt met een (gratis) Lichess-account.',
   },
-  'lc.slow': {
-    en: 'Lichess asks us to slow down (too many requests). Try again in a minute.',
-    es: 'Lichess pide ir más despacio (demasiadas solicitudes). Inténtalo de nuevo en un minuto.',
-    nl: 'Lichess vraagt om het rustiger aan te doen (te veel verzoeken). Probeer het over een minuut opnieuw.',
+  'lc.unavailable': {
+    en: 'Lichess is not answering right now. Try again in a few minutes.',
+    es: 'Lichess no responde en este momento. Inténtalo de nuevo en unos minutos.',
+    nl: 'Lichess reageert op dit moment niet. Probeer het over een paar minuten opnieuw.',
   },
 } satisfies Record<string, Entry>;

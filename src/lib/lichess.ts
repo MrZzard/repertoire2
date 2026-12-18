@@ -2,6 +2,7 @@
 // (anonymous), and "Login with Lichess" via OAuth PKCE (no app registration needed).
 import { localized, t } from './i18n';
 import { createStore, get, getMany, set } from 'idb-keyval';
+import { schedule, type Priority } from './requestQueue';
 
 export const EXPLORER = 'https://explorer.lichess.org';
 export const LICHESS = 'https://lichess.org';
@@ -128,32 +129,11 @@ export async function logout() {
 }
 
 // ---------------------------------------------------------------------------
-// Request queue: Lichess asks API clients to make one request at a time and to
-// back off for a full minute after a 429.
-
-let chain: Promise<unknown> = Promise.resolve();
-let pausedUntil = 0;
-
-function enqueue<T>(fn: () => Promise<T>): Promise<T> {
-  const run = async () => {
-    const wait = pausedUntil - Date.now();
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    return fn();
-  };
-  const p = chain.then(run, run);
-  chain = p.catch(() => {});
-  return p;
-}
+// Errors and the answer cache
 
 export class AuthRequiredError extends Error {
   constructor() {
     super(t('lc.auth'));
-  }
-}
-
-export class RateLimitError extends Error {
-  constructor() {
-    super(t('lc.slow'));
   }
 }
 
@@ -242,44 +222,42 @@ export function explorerCacheKey(q: ExplorerQuery): string {
   return `explorer|${q.db}|${filters}|${q.fen.split(' ').slice(0, 4).join(' ')}`;
 }
 
-export function fetchExplorer(q: ExplorerQuery): Promise<ExplorerResult> {
-  return cached(explorerCacheKey(q), EXPLORER_TTL, () =>
-    enqueue(async () => {
+/** The Opening Explorer's counts for `q`. 'now' for a screen the player is on; 'background' goes after every 'now'.
+ *  Throws `ExplorerUnavailableError` when Lichess fails 5 times in a row. */
+export function fetchExplorer(q: ExplorerQuery, priority: Priority = 'now'): Promise<ExplorerResult> {
+  return cached(explorerCacheKey(q), EXPLORER_TTL, async () => {
+    if (!getToken()) throw new AuthRequiredError();
+    const params = new URLSearchParams({ fen: q.fen, moves: '20', topGames: '0', recentGames: '0' });
+    if (q.db === 'lichess') {
+      params.set('variant', 'standard');
+      if (q.ratings.length) params.set('ratings', q.ratings.join(','));
+      if (q.speeds.length) params.set('speeds', q.speeds.join(','));
+    }
+    // Read the token as the request leaves the queue: it may have waited minutes, through a logout or a new login.
+    const res = await schedule(async () => {
       const token = getToken();
       if (!token) throw new AuthRequiredError();
-      const params = new URLSearchParams({ fen: q.fen, moves: '20', topGames: '0', recentGames: '0' });
-      if (q.db === 'lichess') {
-        params.set('variant', 'standard');
-        if (q.ratings.length) params.set('ratings', q.ratings.join(','));
-        if (q.speeds.length) params.set('speeds', q.speeds.join(','));
-      }
-      const res = await fetch(`${EXPLORER}/${q.db}?${params}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => {
-        throw new Error(t('lc.noDb'));
-      });
-      if (res.status === 401 || res.status === 403) throw new AuthRequiredError();
-      if (res.status === 429) {
-        pausedUntil = Date.now() + 60_000;
-        throw new RateLimitError();
-      }
-      if (!res.ok) throw new Error(t('lc.explorer', { status: res.status }));
-      const json = await res.json();
-      return {
-        white: json.white,
-        draws: json.draws,
-        black: json.black,
-        opening: json.opening,
-        moves: (json.moves ?? []).map((m: ExplorerMove) => ({
-          uci: m.uci,
-          san: m.san,
-          white: m.white,
-          draws: m.draws,
-          black: m.black,
-          averageRating: m.averageRating,
-          opening: m.opening,
-        })),
-      } satisfies ExplorerResult;
-    }),
-  );
+      return fetch(`${EXPLORER}/${q.db}?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+    }, priority);
+    if (res.status === 401 || res.status === 403) throw new AuthRequiredError();
+    if (!res.ok) throw new Error(t('lc.explorer', { status: res.status }));
+    const json = await res.json();
+    return {
+      white: json.white,
+      draws: json.draws,
+      black: json.black,
+      opening: json.opening,
+      moves: (json.moves ?? []).map((m: ExplorerMove) => ({
+        uci: m.uci,
+        san: m.san,
+        white: m.white,
+        draws: m.draws,
+        black: m.black,
+        averageRating: m.averageRating,
+        opening: m.opening,
+      })),
+    } satisfies ExplorerResult;
+  });
 }
 
 export const totalGames = (r: { white: number; draws: number; black: number }) => r.white + r.draws + r.black;
@@ -301,22 +279,14 @@ export interface CloudEval {
 
 export function fetchCloudEval(fen: string, multiPv = 3): Promise<CloudEval | null> {
   const key = `cloud|${multiPv}|${fen.split(' ').slice(0, 4).join(' ')}`;
-  return cached(key, 1000 * 60 * 60 * 24 * 7, () =>
-    enqueue(async () => {
-      const params = new URLSearchParams({ fen, multiPv: String(multiPv) });
-      const res = await fetch(`${LICHESS}/api/cloud-eval?${params}`).catch(() => {
-        throw new Error(t('lc.noLichess'));
-      });
-      if (res.status === 404) return null;
-      if (res.status === 429) {
-        pausedUntil = Date.now() + 60_000;
-        throw new RateLimitError();
-      }
-      if (!res.ok) throw new Error(t('lc.cloud', { status: res.status }));
-      const json = await res.json();
-      return { depth: json.depth, knodes: json.knodes, pvs: json.pvs } as CloudEval;
-    }),
-  );
+  return cached(key, 1000 * 60 * 60 * 24 * 7, async () => {
+    const params = new URLSearchParams({ fen, multiPv: String(multiPv) });
+    const res = await schedule(() => fetch(`${LICHESS}/api/cloud-eval?${params}`), 'now');
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(t('lc.cloud', { status: res.status }));
+    const json = await res.json();
+    return { depth: json.depth, knodes: json.knodes, pvs: json.pvs } as CloudEval;
+  });
 }
 
 // ---------------------------------------------------------------------------
