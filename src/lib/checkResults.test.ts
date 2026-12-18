@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { defined } from "../test/defined";
+import { keyAfter, lastMove, line } from "../test/lines";
 import {
   engineChanged,
   engineStatus,
@@ -10,15 +12,12 @@ import {
   savedEngine,
   savedGaps,
 } from "./checkResults";
-import { lineFromSans, START_KEY } from "./chess";
 import { mergeData } from "./merge";
 import { addLine, deleteMove, newRepertoire } from "./repertoire";
 import type { AppData } from "./store";
 
-const key = (sans: string[]) =>
-  sans.length ? lineFromSans(sans)!.at(-1)!.to : START_KEY;
 const withLine = (rep: ReturnType<typeof newRepertoire>, sans: string[]) =>
-  addLine(rep, lineFromSans(sans)!);
+  addLine(rep, line(sans));
 
 describe("what has been done since a check", () => {
   const base = withLine(newRepertoire("p", "e4", "white"), [
@@ -30,7 +29,7 @@ describe("what has been done since a check", () => {
   ]);
 
   it("a missing reply is half done with the reply, done with your answer too", () => {
-    const gap = { key: key(["e4"]), san: "c5" };
+    const gap = { key: keyAfter(["e4"]), san: "c5" };
     expect(gapStatus(base, gap).state).toBe("open");
     expect(gapStatus(withLine(base, ["e4", "c5"]), gap).state).toBe("partial");
     expect(gapStatus(withLine(base, ["e4", "c5", "Nf3"]), gap).state).toBe(
@@ -39,7 +38,7 @@ describe("what has been done since a check", () => {
   });
 
   it("a line that ended early is done once it goes on", () => {
-    const end = { key: key(["e4", "e5", "Nf3", "Nc6", "Ba6"]) };
+    const end = { key: keyAfter(["e4", "e5", "Nf3", "Nc6", "Ba6"]) };
     expect(lineEndStatus(base, end).state).toBe("open");
     expect(
       lineEndStatus(
@@ -50,8 +49,8 @@ describe("what has been done since a check", () => {
   });
 
   it("a dubious move is done when replaced, when the better move is added, or when a new check finds it fine", () => {
-    const at = key(["e4", "e5", "Nf3", "Nc6"]);
-    const ba6 = lineFromSans(["e4", "e5", "Nf3", "Nc6", "Ba6"])!.at(-1)!;
+    const at = keyAfter(["e4", "e5", "Nf3", "Nc6"]);
+    const ba6 = lastMove(["e4", "e5", "Nf3", "Nc6", "Ba6"]);
     const id = `${at}|${ba6.uci}`;
     const issue = {
       key: at,
@@ -93,9 +92,8 @@ describe("check results between devices", () => {
     const local = { a: { gaps: g(5), engine: e(1) }, gone: { gaps: g(9) } };
     const remote = { a: { gaps: g(3), engine: e(7) }, b: { engine: e(2) } };
     const m = mergeChecks(local, remote, new Set(["a", "b"]));
-    expect(m.a.gaps!.at).toBe(5);
-    expect(m.a.engine!.at).toBe(7);
-    expect(m.b.engine!.at).toBe(2);
+    expect(m.a).toMatchObject({ gaps: { at: 5 }, engine: { at: 7 } });
+    expect(m.b).toMatchObject({ engine: { at: 2 } });
     expect(m.gone).toBeUndefined();
   });
 
@@ -126,7 +124,7 @@ describe("check results between devices", () => {
     const phone = { ...base, checks: { [rep.id]: { gaps: g(10) } } };
     const desktop = { ...base, checks: { [rep.id]: { engine: e(20) } } };
     const merged = mergeData(desktop, phone);
-    expect(merged.checks![rep.id]).toMatchObject({
+    expect(defined(merged.checks, "the merged checks")[rep.id]).toMatchObject({
       gaps: { at: 10 },
       engine: { at: 20 },
     });

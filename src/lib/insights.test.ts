@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { defined } from "../test/defined";
+import { line } from "../test/lines";
 import { DAILY_EVALS, DAILY_PGN } from "./__fixtures__/dailyGame";
 import { ANALYSIS_VERSION, type GameAnalysis } from "./analysis";
-import { lineFromSans } from "./chess";
 import {
   gameLine,
   type PlayedGame,
@@ -68,14 +69,16 @@ describe("insights", () => {
     const g = daily();
     const keys = positionKeys(g.moves);
     expect(keys).toHaveLength(79);
-    expect(keys.at(-1)).toBe(gameLine(g.moves).at(-1)!.to);
+    expect(keys.at(-1)).toBe(
+      defined(gameLine(g.moves).at(-1), "the game's last move").to,
+    );
   });
 
   it("checks a game against the repertoire", () => {
     const g = daily();
     const keys = positionKeys(g.moves);
     const rep = (sans: string[]) =>
-      addLine(newRepertoire("p1", "r", "white"), lineFromSans(sans)!);
+      addLine(newRepertoire("p1", "r", "white"), line(sans));
     // You left it: the repertoire plays 3.e4.
     expect(
       prepCheck(
@@ -147,7 +150,9 @@ describe("insights", () => {
     expect(i.lossesDecided.middlegame).toBe(1);
     expect(i.errors).toEqual({ misses: 2, threats: 2, other: 2, total: 6 });
     expect(i.missedMoveTypes).toEqual({ capture: 2, check: 0, quiet: 4 });
-    expect(i.phases.opening.mine!).toBeGreaterThan(i.phases.middlegame.mine!);
+    expect(defined(i.phases.opening.mine, "my opening score")).toBeGreaterThan(
+      defined(i.phases.middlegame.mine, "my middlegame score"),
+    );
     expect(i.trend.map((t) => t.id)).toEqual(["p1|won", lost.id]);
     expect(i.openings[0]).toMatchObject({
       name: "French Defense",
@@ -156,13 +161,16 @@ describe("insights", () => {
       score: 0.5,
     });
     expect(weakestPhase(i)).toBeNull(); // too few games to say
-    expect(gameFacts(lost)!.byPhase.middlegame.errors).toBeGreaterThan(0);
+    expect(
+      defined(gameFacts(lost), "the lost game's facts").byPhase.middlegame
+        .errors,
+    ).toBeGreaterThan(0);
   });
 
   it("collects unprepared opponent moves across games", () => {
     const rep = addLine(
       newRepertoire("p1", "r", "white"),
-      lineFromSans(["d4", "e6", "Nc3", "d5"])!,
+      line(["d4", "e6", "Nc3", "d5"]),
     );
     const i = computeInsights([daily(), daily({ id: "p1|b" })], [rep]);
     expect(i.prep.games).toBe(2);
@@ -208,7 +216,7 @@ describe("repertoires in play and study repertoires", () => {
     const a = {
       ...addLine(
         newRepertoire("p1", "Main", "white"),
-        lineFromSans(["d4", "e6", "Nc3", "d5"])!,
+        line(["d4", "e6", "Nc3", "d5"]),
       ),
       id: "A",
     };
@@ -216,7 +224,7 @@ describe("repertoires in play and study repertoires", () => {
       {
         ...addLine(
           newRepertoire("p1", "Test", "white"),
-          lineFromSans(["d4", "e6", "Nc3", "Bb4", "Bf4"])!,
+          line(["d4", "e6", "Nc3", "Bb4", "Bf4"]),
         ),
         id: "B",
       },
@@ -237,7 +245,7 @@ describe("repertoires in play and study repertoires", () => {
     const { setStudy } = await import("./repertoire");
     const { EMPTY_DATA } = await import("./store");
     const rep = {
-      ...addLine(newRepertoire("p1", "Main", "white"), lineFromSans(["e4"])!),
+      ...addLine(newRepertoire("p1", "Main", "white"), line(["e4"])),
       id: "R",
       updatedAt: 1,
     };

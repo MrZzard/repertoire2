@@ -1,11 +1,11 @@
 import { createElement, type FunctionComponent } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { lineFromSans } from "../lib/chess";
 import { setLang } from "../lib/i18n";
 import { addLine, newRepertoire } from "../lib/repertoire";
 import { syncCards } from "../lib/srs";
 import { type AppData, EMPTY_DATA, useApp } from "../lib/store";
+import { line } from "../test/lines";
 import { PlayView } from "./PlayView";
 import { SettingsView } from "./SettingsView";
 import { TreeView } from "./TreeView";
@@ -110,7 +110,7 @@ const rep = () =>
   syncCards(
     addLine(
       newRepertoire("p", "Open games", "white"),
-      lineFromSans(["e4", "e5", "Nf3", "Nc6"])!,
+      line(["e4", "e5", "Nf3", "Nc6"]),
     ),
   );
 

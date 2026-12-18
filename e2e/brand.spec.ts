@@ -88,7 +88,8 @@ test("favicon and original-brand app icons are visible and visually nonblank", a
         const canvas = document.createElement("canvas");
         canvas.width = image.naturalWidth;
         canvas.height = image.naturalHeight;
-        const ctx = canvas.getContext("2d")!;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("expected a 2d canvas context");
         ctx.drawImage(image, 0, 0);
         const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
         const colors = new Set<string>();

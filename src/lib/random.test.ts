@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defined } from "../test/defined";
 import { shuffle, weightedPick } from "./random";
 
 describe("shuffle", () => {
@@ -26,8 +27,12 @@ describe("weightedPick", () => {
   it("follows the weights", () => {
     const n = { a: 0, b: 0, c: 0 };
     const w = { a: 70, b: 25, c: 5 };
-    for (let i = 0; i < 20000; i++)
-      n[weightedPick(["a", "b", "c"] as const, (x) => w[x])!]++;
+    const pick = () =>
+      defined(
+        weightedPick(["a", "b", "c"] as const, (x) => w[x]),
+        "a pick",
+      );
+    for (let i = 0; i < 20000; i++) n[pick()]++;
     expect(n.a / 20000).toBeCloseTo(0.7, 1);
     expect(n.b / 20000).toBeCloseTo(0.25, 1);
     expect(n.c / 20000).toBeGreaterThan(0.03);
@@ -38,8 +43,12 @@ describe("weightedPick", () => {
     for (let i = 0; i < 500; i++)
       expect(weightedPick(["a", "b"], (x) => (x === "a" ? 0 : 1))).toBe("b");
     const n = { a: 0, b: 0 };
-    for (let i = 0; i < 4000; i++)
-      n[weightedPick(["a", "b"] as const, () => 0)!]++;
+    const pick = () =>
+      defined(
+        weightedPick(["a", "b"] as const, () => 0),
+        "a pick",
+      );
+    for (let i = 0; i < 4000; i++) n[pick()]++;
     expect(n.a / 4000).toBeCloseTo(0.5, 1);
     expect(weightedPick([], () => 1)).toBeUndefined();
   });

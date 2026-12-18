@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { lineFromSans, START_KEY } from "./chess";
+import { keyAfter, line } from "../test/lines";
+import { START_KEY } from "./chess";
 import { positionReach, practiceLines, type ShareOf } from "./practiceLines";
 import { addLine, newRepertoire } from "./repertoire";
 
 const rep = (side: "white" | "black", ...lines: string[][]) => {
   let r = newRepertoire("p", "R", side);
-  for (const l of lines) r = addLine(r, lineFromSans(l)!);
+  for (const l of lines) r = addLine(r, line(l));
   return r;
 };
 const sans = (l: { steps: { san: string }[] }) =>
   l.steps.map((s) => s.san).join(" ");
-const keyAfter = (moves: string[]) => lineFromSans(moves)!.at(-1)!.to;
 
 describe("practice lines", () => {
   const r = rep(

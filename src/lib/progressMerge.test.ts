@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defined } from "../test/defined";
 import { mergeData } from "./merge";
 import { mergeEndgames, mergeTactics } from "./progressMerge";
 import type { AppData } from "./store";
@@ -40,16 +41,20 @@ describe("training progress from two devices", () => {
       },
       reviews: { q: { box: 1, due: 5 } },
     };
-    const m = mergeTactics(laptop, phone)!;
+    const m = defined(mergeTactics(laptop, phone), "the merged tactics");
     expect(m.rating).toBe(1620);
     expect(Object.keys(m.modules.foundations.learn).sort()).toEqual([
       "pin",
       "trappedPiece",
     ]);
     expect(m.modules.foundations.learn.pin.passed).toBe(true);
-    expect(m.courseRuns!.pin.done.sort()).toEqual(["c:1", "c:2", "c:3"]);
-    expect(m.courseRuns!.fork.done).toEqual(["c:9"]);
-    expect(m.partial!["learn:foundations:fork"].results).toHaveLength(1);
+    const courseRuns = defined(m.courseRuns, "the course runs");
+    expect(courseRuns.pin.done.sort()).toEqual(["c:1", "c:2", "c:3"]);
+    expect(courseRuns.fork.done).toEqual(["c:9"]);
+    expect(
+      defined(m.partial, "the partial lessons")["learn:foundations:fork"]
+        .results,
+    ).toHaveLength(1);
     expect(m.reviews.q.box).toBe(1);
   });
 
@@ -77,9 +82,10 @@ describe("training progress from two devices", () => {
       2,
     );
     const merged = mergeData(newer, older);
-    expect(Object.keys(merged.profiles[0].tactics!.courseRuns!).sort()).toEqual(
-      ["pin", "trappedPiece"],
-    );
+    const tactics = defined(merged.profiles[0].tactics, "the merged tactics");
+    expect(
+      Object.keys(defined(tactics.courseRuns, "the course runs")).sort(),
+    ).toEqual(["pin", "trappedPiece"]);
   });
 
   it("endgames: the record with more attempts", () => {
@@ -92,10 +98,13 @@ describe("training progress from two devices", () => {
       best: 0,
       lastAt: attempts,
     });
-    const m = mergeEndgames(
-      { drills: { a: rec(3) }, puzzles: {} },
-      { drills: { a: rec(1), b: rec(2) }, puzzles: {} },
-    )!;
+    const m = defined(
+      mergeEndgames(
+        { drills: { a: rec(3) }, puzzles: {} },
+        { drills: { a: rec(1), b: rec(2) }, puzzles: {} },
+      ),
+      "the merged endgames",
+    );
     expect(m.drills.a.attempts).toBe(3);
     expect(m.drills.b.attempts).toBe(2);
   });

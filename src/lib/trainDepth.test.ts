@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lineFromSans } from "./chess";
+import { defined } from "../test/defined";
+import { keyAfter, lastMove, line } from "../test/lines";
 import { mergeData } from "./merge";
 import {
   addLine,
@@ -13,14 +14,16 @@ import { buildQueue, counts, gradeCard, Rating, syncCards } from "./srs";
 import type { AppData } from "./store";
 
 const withLines = (rep: Repertoire, lines: string[][]) =>
-  syncCards(lines.reduce((r, l) => addLine(r, lineFromSans(l)!), rep));
+  syncCards(lines.reduce((r, l) => addLine(r, line(l)), rep));
 const sans = (rep: Repertoire, q: { from: string; uci: string }[]) =>
   q.map(
     (i) =>
-      Object.values(rep.positions)
-        .flat()
-        .find((m) => m.uci === i.uci && rep.positions[i.from]?.includes(m))!
-        .san,
+      defined(
+        Object.values(rep.positions)
+          .flat()
+          .find((m) => m.uci === i.uci && rep.positions[i.from]?.includes(m)),
+        `the queued move ${i.uci}`,
+      ).san,
   );
 
 describe("training depth", () => {
@@ -47,9 +50,12 @@ describe("training depth", () => {
 
   it("keeps the schedule of deeper cards, and brings them back when you go deeper", () => {
     const later = Date.now() + 400 * 86400e3;
-    const id = Object.keys(rep.cards).find((k) =>
-      k.endsWith(lineFromSans(["e4", "e5", "Nf3", "Nc6", "Bb5"])!.at(-1)!.uci),
-    )!;
+    const id = defined(
+      Object.keys(rep.cards).find((k) =>
+        k.endsWith(lastMove(["e4", "e5", "Nf3", "Nc6", "Bb5"]).uci),
+      ),
+      "the card of Bb5",
+    );
     const learned = {
       ...rep,
       cards: { ...rep.cards, [id]: gradeCard(rep.cards[id], Rating.Good) },
@@ -70,7 +76,7 @@ describe("training depth", () => {
       ["d4", "Nf6", "c4", "e6", "Nc3"],
       ["Nf3", "d5", "d4", "Nf6", "c4", "e6", "Nc3"],
     ]);
-    const nc3From = lineFromSans(["d4", "Nf6", "c4", "e6"])!.at(-1)!.to;
+    const nc3From = keyAfter(["d4", "Nf6", "c4", "e6"]);
     expect(inTrainDepth(setTrainDepth(r, 3))(nc3From)).toBe(true);
     expect(inTrainDepth(setTrainDepth(r, 2))(nc3From)).toBe(false);
   });

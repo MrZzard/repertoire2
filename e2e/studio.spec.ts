@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { defined } from "../src/test/defined";
 import { start } from "./helpers";
 
 const SAMPLE = "1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 *";
@@ -12,7 +13,8 @@ test("Warm Studio dashboard shows live repertoire board, actions, and no horizon
   await expect(page.locator(".studio-dashboard")).toBeVisible();
   await expect(page.locator(".studio-training-hero")).toBeVisible();
   const featured = page.locator(".studio-featured-card cg-board");
-  if (page.viewportSize()!.width <= 850) await expect(featured).toBeHidden();
+  const { width } = defined(page.viewportSize(), "a viewport size");
+  if (width <= 850) await expect(featured).toBeHidden();
   else await expect(featured).toBeVisible();
   await expect(page.locator(".studio-featured-detail")).toContainText("Scotch");
   await expect(page.locator(".studio-kpi-row")).toBeVisible();
@@ -22,7 +24,7 @@ test("Warm Studio dashboard shows live repertoire board, actions, and no horizon
     1,
   );
 
-  if (page.viewportSize()!.width > 850) {
+  if (width > 850) {
     const caption = page.locator(".studio-move-caption");
     const last = await caption.innerText();
     await page.getByRole("button", { name: "Previous move" }).click();

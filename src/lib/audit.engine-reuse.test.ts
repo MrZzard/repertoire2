@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { lineFromSans } from "./chess";
+import { line } from "../test/lines";
 import { addLine, newRepertoire, type Repertoire } from "./repertoire";
 
 // A fake engine: the best move is always worth +0.30 and is never one of the repertoire's moves, so after each of your
@@ -28,8 +28,7 @@ vi.mock("./evaluate", async (orig) => {
 
 const { engineCheck } = await import("./audit");
 
-const line = (rep: Repertoire, sans: string[]) =>
-  addLine(rep, lineFromSans(sans)!);
+const withLine = (rep: Repertoire, sans: string[]) => addLine(rep, line(sans));
 const opts = { threshold: 50, maxPly: 24, localDepth: 16 };
 const run = (rep: Repertoire, known?: Repertoire["engine"]) =>
   engineCheck(rep, opts, () => {}, new AbortController().signal, known);
@@ -40,7 +39,7 @@ describe("engine check again", () => {
   });
 
   it("keeps earlier evaluations and only evaluates new moves, with the same result as evaluating everything", async () => {
-    let rep = line(newRepertoire("p", "e4", "white"), [
+    let rep = withLine(newRepertoire("p", "e4", "white"), [
       "e4",
       "e5",
       "Nf3",
@@ -52,7 +51,7 @@ describe("engine check again", () => {
     rep = { ...rep, engine: first.flags };
 
     // One new white move (and the black reply before it).
-    rep = line(rep, ["e4", "c5", "Nf3"]);
+    rep = withLine(rep, ["e4", "c5", "Nf3"]);
     calls.length = 0;
     const again = await run(rep, rep.engine);
     expect(again).toMatchObject({ evaluated: 1, reused: 3 });
@@ -71,7 +70,7 @@ describe("engine check again", () => {
   });
 
   it("evaluates again what was evaluated less deep than asked", async () => {
-    let rep = line(newRepertoire("p", "e4", "white"), ["e4", "e5", "Nf3"]);
+    let rep = withLine(newRepertoire("p", "e4", "white"), ["e4", "e5", "Nf3"]);
     const first = await run(rep);
     rep = {
       ...rep,

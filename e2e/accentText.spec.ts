@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { go, start, textContrast } from "./helpers";
+import { boxOf, go, start, textContrast } from "./helpers";
 
 // In the dark theme the accent is a light green, so text on an accent fill must be dark to stay readable.
 
@@ -47,7 +47,7 @@ test("dark theme: the count of drawings on Build reads at 4.5:1 contrast or more
   await darkTheme(page);
   await go(page, "Build");
   // Draw an arrow, as on Lichess: right-click on one square and drag to another.
-  const box = (await page.locator(".build cg-board").boundingBox())!;
+  const box = await boxOf(page.locator(".build cg-board"));
   const size = box.width / 8;
   await page.mouse.move(box.x + 0.5 * size, box.y + 0.5 * size);
   await page.mouse.down({ button: "right" });

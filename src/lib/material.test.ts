@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { lineFromSans, START_KEY } from "./chess";
+import { keyAfter } from "../test/lines";
+import { START_KEY } from "./chess";
 import { materialBalance, materialDiff } from "./material";
 
-const end = (s: string) => lineFromSans(s.split(" "))!.at(-1)!.to;
+const end = (s: string) => keyAfter(s.split(" "));
 
 describe("material difference (as on Lichess)", () => {
   it("only what one side is up: trades cancel out, biggest first", () => {

@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  fenKey,
-  moveFromBoard,
-  type PlayedMove,
-  playSan,
-  playUci,
-  START_KEY,
-} from "./chess";
+import { keyAfter, lastMove, line, move } from "../test/lines";
+import { fenKey, moveFromBoard, playUci, START_KEY } from "./chess";
 import { exportPgn, importPgn } from "./pgn";
 import {
   addLine,
@@ -24,18 +18,6 @@ import {
 } from "./repertoire";
 import { buildQueue, gradeCard, Rating, State, syncCards } from "./srs";
 
-function line(sans: string[], from = START_KEY): PlayedMove[] {
-  const out: PlayedMove[] = [];
-  let key = from;
-  for (const san of sans) {
-    const m = playSan(key, san);
-    if (!m) throw new Error(`illegal ${san}`);
-    out.push(m);
-    key = m.to;
-  }
-  return out;
-}
-
 function rep(side: "white" | "black", ...lines: string[][]): Repertoire {
   let r = newRepertoire("p", "test", side);
   for (const l of lines) r = addLine(r, line(l));
@@ -45,7 +27,7 @@ function rep(side: "white" | "black", ...lines: string[][]): Repertoire {
 describe("chess helpers", () => {
   it("normalizes en passant and move counters in keys", () => {
     // After 1.e4 there is no legal en-passant capture, so the ep square is dropped.
-    const afterE4 = playSan(START_KEY, "e4")!;
+    const afterE4 = move(START_KEY, "e4");
     expect(afterE4.to).toBe(
       fenKey("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"),
     );
@@ -53,8 +35,7 @@ describe("chess helpers", () => {
   });
 
   it("handles castling from the board and standard UCI", () => {
-    const l = line(["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"]);
-    const key = l.at(-1)!.to;
+    const key = keyAfter(["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5"]);
     const viaG1 = moveFromBoard(key, "e1", "g1");
     const viaH1 = moveFromBoard(key, "e1", "h1");
     expect(viaG1?.san).toBe("O-O");
@@ -80,7 +61,7 @@ describe("repertoire graph", () => {
     walk(tree);
     expect(transpositions).toEqual(["Nf6"]);
     // Nc3 was added via the c4 move order but hangs under the shared position.
-    const endKey = line(["d4", "Nf6", "c4", "e6"]).at(-1)!.to;
+    const endKey = keyAfter(["d4", "Nf6", "c4", "e6"]);
     expect(r.positions[endKey].map((m) => m.san)).toEqual(["Nc3"]);
   });
 
@@ -113,7 +94,7 @@ describe("repertoire graph", () => {
       "Nc3",
       "a6",
     ]);
-    const target = line(["e4", "c5", "Nf3", "d6", "d4", "cxd4"]).at(-1)!.to;
+    const target = keyAfter(["e4", "c5", "Nf3", "d6", "d4", "cxd4"]);
     expect(findPath(r, target)?.map((s) => s.san)).toEqual([
       "e4",
       "c5",
@@ -140,7 +121,7 @@ describe("pgn", () => {
     const res = importPgn(newRepertoire("p", "t", "white"), pgn);
     expect(res.errors).toEqual([]);
     expect(res.added).toBe(9);
-    const c5 = line(["e4", "c5", "Nf3"]).at(-1)!;
+    const c5 = lastMove(["e4", "c5", "Nf3"]);
     expect(
       res.rep.positions[c5.from].find((m) => m.san === "Nf3")?.comment,
     ).toBe("Open Sicilian");

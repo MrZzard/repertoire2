@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lineFromSans, START_KEY } from "./chess";
+import { keyAfter, line } from "../test/lines";
+import { START_KEY } from "./chess";
 import {
   isOpeningCard,
   type MistakeCard,
@@ -17,7 +18,7 @@ import { describePlan, frequentMistakes, todayPlan, trainPrefs } from "./today";
 
 const rep = (name: string, side: "white" | "black", ...lines: string[][]) => {
   let r = newRepertoire("p", name, side);
-  for (const l of lines) r = addLine(r, lineFromSans(l)!);
+  for (const l of lines) r = addLine(r, line(l));
   return syncCards(r);
 };
 /** All cards learned at `at`, so they are due a while later. */
@@ -164,7 +165,7 @@ describe("today's plan", () => {
 
 describe("mistake cards by priority", () => {
   // The position after 1.e4 e5 2.Nf3 Nc6 3.Bc4 (opening) and a bare endgame (not).
-  const opening = lineFromSans(["e4", "e5", "Nf3", "Nc6", "Bc4"])!.at(-1)!.to;
+  const opening = keyAfter(["e4", "e5", "Nf3", "Nc6", "Bc4"]);
   const endgame = "8/5k2/8/8/8/8/5K2/7R w - -";
   it("puts opening mistakes first", () => {
     const due = (key: string, id: string) =>

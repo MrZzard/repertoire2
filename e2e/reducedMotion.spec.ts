@@ -15,8 +15,10 @@ async function styles(page: Page, reducedMotion: "reduce" | "no-preference") {
     const host = document.createElement("div");
     host.innerHTML = html;
     document.body.append(host);
-    const board = getComputedStyle(host.querySelector(".cg-wrap")!);
-    const bar = host.querySelector<HTMLElement>(".tc-indeterminate > div")!;
+    const wrap = host.querySelector(".cg-wrap");
+    const bar = host.querySelector<HTMLElement>(".tc-indeterminate > div");
+    if (!wrap || !bar) throw new Error("expected the board and the bar");
+    const board = getComputedStyle(wrap);
     const result = {
       shake: board.animationName,
       ring: board.boxShadow,

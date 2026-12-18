@@ -1,4 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { defined } from "../src/test/defined";
 
 /** Keeps the tests on this machine: everything outside the local server is refused (Lichess, GitHub, fonts…). */
 export async function offline(page: Page) {
@@ -65,13 +66,12 @@ export async function textContrast(page: Page, selector: string) {
     .evaluate((el) => {
       const style = getComputedStyle(el);
       const luminance = (css: string) => {
-        const [r, g, b] = css
-          .match(/[\d.]+/g)!
-          .slice(0, 3)
-          .map((v) => {
-            const c = Number(v) / 255;
-            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-          });
+        const channels = css.match(/[\d.]+/g);
+        if (!channels) throw new Error(`expected an rgb colour, got ${css}`);
+        const [r, g, b] = channels.slice(0, 3).map((v) => {
+          const c = Number(v) / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
       const [hi, lo] = [
@@ -82,6 +82,11 @@ export async function textContrast(page: Page, selector: string) {
     });
 }
 
+/** Where `locator`'s element sits on screen; fails naming the locator when it is not visible. */
+export async function boxOf(locator: Locator) {
+  return defined(await locator.boundingBox(), `a box for ${locator}`);
+}
+
 /** Plays a move on the board by tapping (or clicking) its two squares. */
 export async function move(
   page: Page,
@@ -89,7 +94,7 @@ export async function move(
   to: string,
   board = page.locator("cg-board").first(),
 ) {
-  const box = (await board.boundingBox())!;
+  const box = await boxOf(board);
   const black = await board.evaluate(
     (el) => !!el.closest(".orientation-black"),
   );

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { defined } from "../test/defined";
+import { keyAfter, line } from "../test/lines";
 import { findGaps } from "./audit";
-import { fenKey, lineFromSans, START_KEY } from "./chess";
+import { fenKey } from "./chess";
 import type { ExplorerResult } from "./lichess";
 import { addLine, newRepertoire } from "./repertoire";
 import { ExplorerUnavailableError } from "./requestPacing";
 
-const key = (sans: string[]) =>
-  sans.length ? lineFromSans(sans)!.at(-1)!.to : START_KEY;
 const stats = (moves: [string, number][]): ExplorerResult =>
   ({
     white: moves.reduce((a, [, n]) => a + n, 0),
@@ -29,31 +29,31 @@ describe("finding gaps", () => {
     ["d4", "Nf6", "c4", "e6", "Nc3", "d5"],
     ["d4", "e6", "c4", "Nf6"],
   ])
-    rep = addLine(rep, lineFromSans(l)!);
+    rep = addLine(rep, line(l));
   const db = new Map<string, ExplorerResult>([
     [
-      key(["d4"]),
+      keyAfter(["d4"]),
       stats([
         ["Nf6", 60],
         ["e6", 40],
       ]),
     ],
     [
-      key(["d4", "Nf6", "c4"]),
+      keyAfter(["d4", "Nf6", "c4"]),
       stats([
         ["e6", 50],
         ["g6", 50],
       ]),
     ],
     [
-      key(["d4", "e6", "c4"]),
+      keyAfter(["d4", "e6", "c4"]),
       stats([
         ["Nf6", 75],
         ["d5", 25],
       ]),
     ],
     [
-      key(["d4", "Nf6", "c4", "e6", "Nc3"]),
+      keyAfter(["d4", "Nf6", "c4", "e6", "Nc3"]),
       stats([
         ["Bb4", 50],
         ["d5", 30],
@@ -87,18 +87,24 @@ describe("finding gaps", () => {
       new AbortController().signal,
       explorer,
     );
-    const bb4 = r.gaps.find((g) => g.san === "Bb4")!;
+    const gap = (san: string, plies?: number) =>
+      defined(
+        r.gaps.find(
+          (g) =>
+            g.san === san && (plies === undefined || g.line.length === plies),
+        ),
+        `the gap ${san}`,
+      );
+    const bb4 = gap("Bb4");
     // Reach of the Nimzo position: 0.6·0.5 (via 1…Nf6) + 0.4·0.75 (via 1…e6) = 0.6; Bb4 is half of that.
     expect(bb4.reach).toBeCloseTo(0.3);
     expect(bb4.routes).toBe(2);
-    expect(r.gaps.find((g) => g.san === "g6")!.reach).toBeCloseTo(0.3);
-    expect(
-      r.gaps.find((g) => g.san === "d5" && g.line.length === 3)!.reach,
-    ).toBeCloseTo(0.1);
+    expect(gap("g6").reach).toBeCloseTo(0.3);
+    expect(gap("d5", 3).reach).toBeCloseTo(0.1);
     // Inside the preparation: 1 − (g6 0.3 + d5 0.1 + Bb4 0.3 + b6 0.12).
     expect(r.coverage).toBeCloseTo(0.18);
     expect(fenKey(`${bb4.key} 0 1`)).toBe(
-      key(["d4", "Nf6", "c4", "e6", "Nc3"]),
+      keyAfter(["d4", "Nf6", "c4", "e6", "Nc3"]),
     );
   });
 
@@ -137,7 +143,7 @@ describe("finding gaps", () => {
 
   it("lists the prepared branches you meet too rarely, the biggest first: what to trim", async () => {
     let r2 = rep;
-    r2 = addLine(r2, lineFromSans(["d4", "Nf6", "c4", "a5", "Nc3"])!); // a5: not in the database's list at all
+    r2 = addLine(r2, line(["d4", "Nf6", "c4", "a5", "Nc3"])); // a5: not in the database's list at all
     const r = await findGaps(
       r2,
       { ratings: [], speeds: [], minReach: 0.45, maxPly: 20 },
@@ -145,7 +151,8 @@ describe("finding gaps", () => {
       new AbortController().signal,
       explorer,
     );
-    const rare = r.rare!.map((b) => [
+    const rareBranches = defined(r.rare, "the rare branches");
+    const rare = rareBranches.map((b) => [
       b.line.join(" "),
       +b.reach.toFixed(2),
       b.plies,
@@ -157,6 +164,9 @@ describe("finding gaps", () => {
       // 2…e6 after 1…Nf6 2.c4: 30% (the other way there stopped at 1…e6); its moves stay reachable via 1…e6.
       ["d4 Nf6 c4 e6", 0.3, 1],
     ]);
-    expect(r.rare![0]).toMatchObject({ san: "e6", from: key(["d4"]) });
+    expect(rareBranches[0]).toMatchObject({
+      san: "e6",
+      from: keyAfter(["d4"]),
+    });
   });
 });

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { playSan, START_KEY } from "./chess";
+import { defined } from "../test/defined";
+import { keyAfter, move } from "../test/lines";
+import { START_KEY } from "./chess";
 import { cleanNags, mergeNags, nagText, toggleNag } from "./nags";
 import { exportPgn, importPgn } from "./pgn";
 import {
@@ -20,11 +22,7 @@ import {
 } from "./shapes";
 
 const white = () => newRepertoire("p", "w", "white");
-const keyAfter = (...sans: string[]) => {
-  let key = START_KEY;
-  for (const s of sans) key = playSan(key, s)!.to;
-  return key;
-};
+const shapesOf = (rep: Repertoire) => defined(rep.shapes, "the shapes");
 
 describe("arrows and circles in PGN comments", () => {
   it("reads Lichess-style comments (commands and text in one comment)", () => {
@@ -32,8 +30,8 @@ describe("arrows and circles in PGN comments", () => {
       white(),
       "1. e4 { [%csl Ge4,Rd5][%cal Ge2e4,Rd7d5] The centre } e5 *",
     );
-    const key = keyAfter("e4");
-    expect(res.rep.shapes![key]).toEqual(["Ge4", "Rd5", "Ge2e4", "Rd7d5"]);
+    const key = keyAfter(["e4"]);
+    expect(shapesOf(res.rep)[key]).toEqual(["Ge4", "Rd5", "Ge2e4", "Rd7d5"]);
     expect(movesAt(res.rep, START_KEY)[0].comment).toBe("The centre");
     expect(res.drawings).toBe(4);
     expect(res.comments).toBe(1);
@@ -43,14 +41,15 @@ describe("arrows and circles in PGN comments", () => {
     const pgn =
       "1. d4 {[%cal Gd2d4]} d5 2. Nc3 {[%cal Gc3b5][%csl Rc7]} { Idea: Nb5! [%mdl 32768] } Nf6 *";
     const res = importPgn(white(), pgn);
-    expect(res.rep.shapes![keyAfter("d4", "d5", "Nc3")]).toEqual([
+    expect(shapesOf(res.rep)[keyAfter(["d4", "d5", "Nc3"])]).toEqual([
       "Gc3b5",
       "Rc7",
     ]);
-    expect(res.rep.shapes![keyAfter("d4")]).toEqual(["Gd2d4"]);
-    const nc3 = movesAt(res.rep, keyAfter("d4", "d5")).find(
-      (m) => m.san === "Nc3",
-    )!;
+    expect(shapesOf(res.rep)[keyAfter(["d4"])]).toEqual(["Gd2d4"]);
+    const nc3 = defined(
+      movesAt(res.rep, keyAfter(["d4", "d5"])).find((m) => m.san === "Nc3"),
+      "the move Nc3",
+    );
     expect(nc3.comment).toBe("Idea: Nb5!");
   });
 
@@ -68,26 +67,29 @@ describe("arrows and circles in PGN comments", () => {
     const a = importPgn(white(), "1. d4 Nf6 2. c4 { [%cal Gc4c5] } *").rep;
     const b = importPgn(a, "1. c4 Nf6 2. d4 { [%csl Rd4] } *").rep;
     // 1.d4 Nf6 2.c4 and 1.c4 Nf6 2.d4 are the same position, so both drawings are there.
-    expect(b.shapes![keyAfter("d4", "Nf6", "c4")]).toEqual(["Gc4c5", "Rd4"]);
+    expect(shapesOf(b)[keyAfter(["d4", "Nf6", "c4"])]).toEqual([
+      "Gc4c5",
+      "Rd4",
+    ]);
   });
 
   it("exports drawings as [%csl]/[%cal] and reads them back unchanged", () => {
     let rep = addLine(white(), [
-      playSan(START_KEY, "e4")!,
-      playSan(keyAfter("e4"), "e5")!,
+      move(START_KEY, "e4"),
+      move(keyAfter(["e4"]), "e5"),
     ]);
-    rep = setShapes(rep, keyAfter("e4"), ["Gg1f3", "Rd5", "Ye4"]);
+    rep = setShapes(rep, keyAfter(["e4"]), ["Gg1f3", "Rd5", "Ye4"]);
     const pgn = exportPgn(rep);
     expect(pgn).toContain("[%csl Rd5,Ye4]");
     expect(pgn).toContain("[%cal Gg1f3]");
     const back = importPgn(white(), pgn);
-    expect(new Set(back.rep.shapes![keyAfter("e4")])).toEqual(
+    expect(new Set(shapesOf(back.rep)[keyAfter(["e4"])])).toEqual(
       new Set(["Gg1f3", "Rd5", "Ye4"]),
     );
   });
 
   it("exports comments that contain a closing brace without breaking the PGN", () => {
-    const rep = addLine(white(), [playSan(START_KEY, "e4")!]);
+    const rep = addLine(white(), [move(START_KEY, "e4")]);
     const withComment = {
       ...rep,
       positions: {
@@ -106,14 +108,14 @@ describe("arrows and circles in PGN comments", () => {
 
   it('does not turn the "transposition" marker of an export into a comment', () => {
     let rep = addLine(white(), [
-      playSan(START_KEY, "d4")!,
-      playSan(keyAfter("d4"), "Nf6")!,
-      playSan(keyAfter("d4", "Nf6"), "c4")!,
+      move(START_KEY, "d4"),
+      move(keyAfter(["d4"]), "Nf6"),
+      move(keyAfter(["d4", "Nf6"]), "c4"),
     ]);
     rep = addLine(rep, [
-      playSan(START_KEY, "c4")!,
-      playSan(keyAfter("c4"), "Nf6")!,
-      playSan(keyAfter("c4", "Nf6"), "d4")!,
+      move(START_KEY, "c4"),
+      move(keyAfter(["c4"]), "Nf6"),
+      move(keyAfter(["c4", "Nf6"]), "d4"),
     ]);
     const back = importPgn(white(), exportPgn(rep));
     expect(
@@ -138,14 +140,14 @@ describe("importing into an existing repertoire", () => {
   it("leaves an existing comment alone and only fills empty ones", () => {
     const res = importPgn(base(), "1. e4 { replaced? } e5 { black reply } *");
     expect(movesAt(res.rep, START_KEY)[0].comment).toBe("keep me");
-    expect(movesAt(res.rep, keyAfter("e4"))[0].comment).toBe("black reply");
+    expect(movesAt(res.rep, keyAfter(["e4"]))[0].comment).toBe("black reply");
     expect(res.comments).toBe(1);
   });
 
   it("adds drawings to what is already drawn without duplicating", () => {
     const once = importPgn(base(), "1. e4 { [%cal Ge2e4] } e5 *");
     const twice = importPgn(once.rep, "1. e4 { [%cal Ge2e4,Rf1c4] } e5 *");
-    expect(twice.rep.shapes![keyAfter("e4")]).toEqual(["Ge2e4", "Rf1c4"]);
+    expect(shapesOf(twice.rep)[keyAfter(["e4"])]).toEqual(["Ge2e4", "Rf1c4"]);
     expect(twice.drawings).toBe(1);
     expect(importPgn(twice.rep, "1. e4 { [%cal Ge2e4,Rf1c4] } *").rep).toBe(
       twice.rep,
@@ -184,7 +186,7 @@ describe("importing into an existing repertoire", () => {
       conflicts: "keep-mine",
     });
     // After 1.e4 c5 we had nothing yet, so both of the file's alternatives are new.
-    expect(movesAt(res.rep, keyAfter("e4", "c5")).map((m) => m.san)).toEqual([
+    expect(movesAt(res.rep, keyAfter(["e4", "c5"])).map((m) => m.san)).toEqual([
       "Nf3",
       "c3",
     ]);
@@ -196,7 +198,9 @@ describe("importing into an existing repertoire", () => {
     const res = importPgn(black, "1. e4 c5 (1... e6) *", {
       conflicts: "keep-mine",
     });
-    expect(movesAt(res.rep, keyAfter("e4")).map((m) => m.san)).toEqual(["e5"]);
+    expect(movesAt(res.rep, keyAfter(["e4"])).map((m) => m.san)).toEqual([
+      "e5",
+    ]);
     expect(res.skippedConflicts).toBe(2);
   });
 });
@@ -287,17 +291,19 @@ describe("shape helpers", () => {
 
   it("drawings of deleted branches disappear with them", () => {
     let rep = addLine(white(), [
-      playSan(START_KEY, "e4")!,
-      playSan(keyAfter("e4"), "e5")!,
+      move(START_KEY, "e4"),
+      move(keyAfter(["e4"]), "e5"),
     ]);
     rep = setShapes(
-      setShapes(rep, keyAfter("e4"), ["Ge2e4"]),
-      keyAfter("e4", "e5"),
+      setShapes(rep, keyAfter(["e4"]), ["Ge2e4"]),
+      keyAfter(["e4", "e5"]),
       ["Rd5"],
     );
-    const pruned = deleteMove(rep, keyAfter("e4"), "e7e5");
-    expect(Object.keys(pruned.shapes!)).toEqual([keyAfter("e4")]);
-    expect(Object.keys(deleteMove(rep, START_KEY, "e2e4").shapes!)).toEqual([]);
+    const pruned = deleteMove(rep, keyAfter(["e4"]), "e7e5");
+    expect(Object.keys(shapesOf(pruned))).toEqual([keyAfter(["e4"])]);
+    expect(Object.keys(shapesOf(deleteMove(rep, START_KEY, "e2e4")))).toEqual(
+      [],
+    );
   });
 });
 
@@ -305,9 +311,11 @@ describe("annotation symbols (NAGs)", () => {
   it("reads $-codes and !/? suffixes and keeps them per move", () => {
     const res = importPgn(white(), "1. e4! e5 $14 2. Nf3 $146 $36 Nc6?! *");
     expect(movesAt(res.rep, START_KEY)[0].nags).toEqual([1]);
-    expect(movesAt(res.rep, keyAfter("e4"))[0].nags).toEqual([14]);
-    expect(movesAt(res.rep, keyAfter("e4", "e5"))[0].nags).toEqual([36, 146]);
-    expect(movesAt(res.rep, keyAfter("e4", "e5", "Nf3"))[0].nags).toEqual([6]);
+    expect(movesAt(res.rep, keyAfter(["e4"]))[0].nags).toEqual([14]);
+    expect(movesAt(res.rep, keyAfter(["e4", "e5"]))[0].nags).toEqual([36, 146]);
+    expect(movesAt(res.rep, keyAfter(["e4", "e5", "Nf3"]))[0].nags).toEqual([
+      6,
+    ]);
     expect(res.symbols).toBe(5);
   });
 
@@ -317,14 +325,14 @@ describe("annotation symbols (NAGs)", () => {
     expect(pgn).toMatch(/e4 \$3/);
     const back = importPgn(white(), pgn).rep;
     expect(movesAt(back, START_KEY)[0].nags).toEqual([3]);
-    expect(movesAt(back, keyAfter("e4"))[0].nags).toEqual([16]);
+    expect(movesAt(back, keyAfter(["e4"]))[0].nags).toEqual([16]);
   });
 
   it("fills in missing symbols but never overrules an existing rating", () => {
     const base = importPgn(white(), "1. e4! e5 *").rep;
     const res = importPgn(base, "1. e4?! $146 e5 $14 *");
     expect(movesAt(res.rep, START_KEY)[0].nags).toEqual([1, 146]); // kept "!", added the novelty
-    expect(movesAt(res.rep, keyAfter("e4"))[0].nags).toEqual([14]);
+    expect(movesAt(res.rep, keyAfter(["e4"]))[0].nags).toEqual([14]);
     expect(res.symbols).toBe(2);
     expect(importPgn(res.rep, "1. e4! $146 e5 $14 *").rep).toBe(res.rep);
   });
@@ -370,7 +378,7 @@ describe("what other programs write", () => {
       white(),
       "1. e4 { [%cal Ge2e4, Rd7d5 ,Bg1f3] [%csl Ge4, Rd5] } e5 *",
     );
-    expect(res.rep.shapes![keyAfter("e4")]).toEqual([
+    expect(shapesOf(res.rep)[keyAfter(["e4"])]).toEqual([
       "Ge2e4",
       "Rd7d5",
       "Bg1f3",
@@ -400,9 +408,9 @@ describe("what other programs write", () => {
       known,
       `[SetUp "1"]\n[FEN "${fen}"]\n\n{ The open game [%csl Ge4] [%cal Gg1f3] } 2. Nf3 *`,
     );
-    const key = keyAfter("e4", "e5");
+    const key = keyAfter(["e4", "e5"]);
     expect(res.rep.notes[key]).toBe("The open game");
-    expect(res.rep.shapes![key]).toEqual(["Ge4", "Gg1f3"]);
+    expect(shapesOf(res.rep)[key]).toEqual(["Ge4", "Gg1f3"]);
     // an existing note stays
     const again = importPgn(
       res.rep,
@@ -458,7 +466,7 @@ describe("replacing a repertoire with a PGN", () => {
       ).rep,
     );
     const e4 = edgeId(START_KEY, "e2e4");
-    const bb5 = edgeId(keyAfter("e4", "e5", "Nf3", "Nc6"), "f1b5");
+    const bb5 = edgeId(keyAfter(["e4", "e5", "Nf3", "Nc6"]), "f1b5");
     rep = {
       ...rep,
       cards: {
@@ -470,8 +478,8 @@ describe("replacing a repertoire with a PGN", () => {
     rep = {
       ...rep,
       notes: {
-        [keyAfter("e4", "e5")]: "my own note",
-        [keyAfter("e4", "c5")]: "gone soon",
+        [keyAfter(["e4", "e5"])]: "my own note",
+        [keyAfter(["e4", "c5"])]: "gone soon",
       },
     };
     rep = {
@@ -488,21 +496,24 @@ describe("replacing a repertoire with a PGN", () => {
     );
     const r = res.rep;
     expect(movesAt(r, START_KEY).map((m) => m.san)).toEqual(["e4"]);
-    expect(movesAt(r, keyAfter("e4")).map((m) => m.san)).toEqual(["e5"]);
+    expect(movesAt(r, keyAfter(["e4"])).map((m) => m.san)).toEqual(["e5"]);
     expect(
-      movesAt(r, keyAfter("e4", "e5", "Nf3", "Nc6")).map((m) => m.san),
+      movesAt(r, keyAfter(["e4", "e5", "Nf3", "Nc6"])).map((m) => m.san),
     ).toEqual(["Bc4"]);
     expect(
-      movesAt(r, keyAfter("e4", "e5")).find((m) => m.san === "Nf3")!.comment,
+      defined(
+        movesAt(r, keyAfter(["e4", "e5"])).find((m) => m.san === "Nf3"),
+        "the move Nf3",
+      ).comment,
     ).toBe("new comment");
     // Progress stays for e4, Bb5's is gone with Bb5; Bc4 is new.
     expect(r.cards[e4].state).not.toBe(State.New);
     expect(r.cards[bb5]).toBeUndefined();
     expect(
-      r.cards[edgeId(keyAfter("e4", "e5", "Nf3", "Nc6"), "f1c4")].state,
+      r.cards[edgeId(keyAfter(["e4", "e5", "Nf3", "Nc6"]), "f1c4")].state,
     ).toBe(State.New);
     // The note on a position that stays is kept; the Sicilian's is gone; Bb5's engine verdict too.
-    expect(r.notes).toEqual({ [keyAfter("e4", "e5")]: "my own note" });
+    expect(r.notes).toEqual({ [keyAfter(["e4", "e5"])]: "my own note" });
     expect(r.engine).toEqual({});
     expect(r.id).toBe(rep.id);
     expect(res).toMatchObject({

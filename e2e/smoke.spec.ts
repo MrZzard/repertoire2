@@ -1,6 +1,7 @@
 // The main routes through the app, on desktop and phone width: a repertoire from a PGN, training it, a game with its
 // analysis, and a move against Maia. Slow parts (Stockfish, Maia) run for real, in the browser.
 import { expect, test } from "@playwright/test";
+import { defined } from "../src/test/defined";
 import { go, move, start } from "./helpers";
 
 const REP =
@@ -173,7 +174,11 @@ test("a game: import, analysis without spoilers, find a better move", async ({
   await page.getByRole("button", { name: "Done" }).click();
   const play = momentCard.getByRole("button", { name: /^Play \S+ vs Maia$/ });
   await expect(play).toBeVisible();
-  const best = /^Play (\S+) vs Maia$/.exec((await play.innerText()).trim())![1];
+  const label = (await play.innerText()).trim();
+  const best = defined(
+    /^Play (\S+) vs Maia$/.exec(label),
+    `a "Play <move> vs Maia" label, in "${label}"`,
+  )[1];
   expect(closed).not.toContain(best);
 });
 

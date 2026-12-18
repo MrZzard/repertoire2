@@ -2,6 +2,7 @@
 // only when asked: STOCKFISH=1 npx vitest run src/lib/analyzer.engine.test.ts
 import { spawn } from "node:child_process";
 import { describe, expect, it } from "vitest";
+import { defined } from "../test/defined";
 import { DAILY_PGN } from "./__fixtures__/dailyGame";
 import { analyseGame } from "./analyzer";
 import type { EngineLine, EngineOptions } from "./engine";
@@ -83,10 +84,16 @@ describe.skipIf(!process.env.STOCKFISH)(
       for (const m of a.moments) console.log(JSON.stringify(m));
       const plies = a.moments.map((m) => m.ply);
       expect(plies).toEqual(expect.arrayContaining([44, 62]));
-      const m23 = a.moments.find((m) => m.ply === 44)!;
+      const m23 = defined(
+        a.moments.find((m) => m.ply === 44),
+        "the moment at 23.fxg5",
+      );
       expect(m23.kind).toBe("miss");
       expect(m23.best).toContain("fxg5");
-      const m32 = a.moments.find((m) => m.ply === 62)!;
+      const m32 = defined(
+        a.moments.find((m) => m.ply === 62),
+        "the moment at move 32",
+      );
       expect(m32.best[0]).toBe("Ra7");
       expect(m32.threat?.[0]).toBe("Qxc4");
     });
