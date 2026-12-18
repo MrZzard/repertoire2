@@ -157,11 +157,12 @@ export function ChoiceDialog({
         className="row"
         style={{ justifyContent: "flex-end", flexWrap: "wrap" }}
       >
-        <button className="btn ghost" onClick={onClose}>
+        <button type="button" className="btn ghost" onClick={onClose}>
           Cancel
         </button>
         {choices.map((c) => (
           <button
+            type="button"
             key={c.label}
             autoFocus={c.kind === "primary" || c.kind === "danger"}
             className={`btn ${c.kind === "primary" ? "primary" : c.kind === "danger" ? "danger solid" : ""}`}

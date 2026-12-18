@@ -164,6 +164,7 @@ export function CalculationTab({
                   </span>
                   <span className="spacer" />
                   <button
+                    type="button"
                     className={`btn sm ${i === calc.mateRung ? "primary" : ""}`}
                     disabled={!open}
                     onClick={() => runMate(i)}
@@ -196,7 +197,7 @@ export function CalculationTab({
               </span>
             </div>
             <span className="spacer" />
-            <button className="btn primary" onClick={runGhost}>
+            <button type="button" className="btn primary" onClick={runGhost}>
               <Icon name="play" size={14} /> {t("ca.train", { n: SESSION })}
             </button>
           </div>

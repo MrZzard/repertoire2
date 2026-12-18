@@ -15,6 +15,7 @@ export function AnalysisPill() {
     return null;
   return (
     <button
+      type="button"
       className="btn sm ghost analysis-pill"
       onClick={() => setView("games")}
       title={

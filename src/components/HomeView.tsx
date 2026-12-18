@@ -221,7 +221,7 @@ export function HomeView() {
           <h2>{t("hv.yourReps")}</h2>
           <span>{t("hv.yourRepsLead")}</span>
         </div>
-        <button className="btn" onClick={() => setCreating(true)}>
+        <button type="button" className="btn" onClick={() => setCreating(true)}>
           <Icon name="plus" size={16} /> {t("hv.newRep")}
         </button>
       </div>
@@ -234,6 +234,7 @@ export function HomeView() {
           >
             {reps.length > 1 && (
               <button
+                type="button"
                 className="drag-handle"
                 title={t("hv.dragTitle")}
                 aria-label={t("hv.move", { name: rep.name })}
@@ -390,14 +391,23 @@ export function HomeView() {
               />
             </div>
             <div className="row studio-repertoire-actions">
-              <button className="btn sm" onClick={() => open(rep.id, "build")}>
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => open(rep.id, "build")}
+              >
                 <Icon name="board" size={14} /> {t("nav.build")}
               </button>
-              <button className="btn sm" onClick={() => open(rep.id, "tree")}>
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => open(rep.id, "tree")}
+              >
                 <Icon name="tree" size={14} /> {t("nav.tree")}
               </button>
               <span className="spacer" />
               <button
+                type="button"
                 className={`btn sm ${srs.due || srs.fresh ? "primary" : ""}`}
                 onClick={() => open(rep.id, "train")}
               >
@@ -548,14 +558,18 @@ function DeleteRepertoireDialog({
       </div>
       <div className="help">{t("hv.deleteHelp")}</div>
       <div className="row wrap">
-        <button className="btn" onClick={() => downloadRepertoire(rep)}>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => downloadRepertoire(rep)}
+        >
           <Icon name="download" size={16} /> {t("hv.downloadFirst")}
         </button>
         <span className="spacer" />
-        <button className="btn ghost" autoFocus onClick={onClose}>
+        <button type="button" className="btn ghost" autoFocus onClick={onClose}>
           {t("tr.cancel")}
         </button>
-        <button className="btn danger solid" onClick={confirm}>
+        <button type="button" className="btn danger solid" onClick={confirm}>
           {t("hv.deleteBtn")}
         </button>
       </div>
@@ -618,12 +632,14 @@ export function NewRepertoireDialog({ onClose }: { onClose: () => void }) {
         <label>{t("hv.youPlay")}</label>
         <div className="row">
           <button
+            type="button"
             className={`btn ${side === "white" ? "primary" : ""}`}
             onClick={() => setSide("white")}
           >
             ♔ {t("hv.white")}
           </button>
           <button
+            type="button"
             className={`btn ${side === "black" ? "primary" : ""}`}
             onClick={() => setSide("black")}
           >
@@ -653,10 +669,10 @@ export function NewRepertoireDialog({ onClose }: { onClose: () => void }) {
         </div>
       )}
       <div className="row" style={{ justifyContent: "flex-end" }}>
-        <button className="btn ghost" onClick={onClose}>
+        <button type="button" className="btn ghost" onClick={onClose}>
           {t("tr.cancel")}
         </button>
-        <button className="btn primary" onClick={create}>
+        <button type="button" className="btn primary" onClick={create}>
           {t("hv.create")}
         </button>
       </div>

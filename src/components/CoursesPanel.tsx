@@ -78,6 +78,7 @@ export function CoursesPanel() {
         <div className="small muted">{t("co.stay")}</div>
         <div className="row wrap" style={{ gap: 10 }}>
           <button
+            type="button"
             className="btn primary"
             disabled={busy}
             onClick={() => input.current?.click()}
@@ -162,23 +163,34 @@ function CourseCard({
             })}
           </div>
         </div>
-        <button className="btn sm" onClick={onToggle} aria-expanded={open}>
+        <button
+          type="button"
+          className="btn sm"
+          onClick={onToggle}
+          aria-expanded={open}
+        >
           {open ? t("co.close") : t("co.where")}
         </button>
         {confirm ? (
           <>
             <button
+              type="button"
               className="btn sm danger"
               onClick={() => void deleteCourse(course.id)}
             >
               {t("co.deleteIt")}
             </button>
-            <button className="btn sm ghost" onClick={() => setConfirm(false)}>
+            <button
+              type="button"
+              className="btn sm ghost"
+              onClick={() => setConfirm(false)}
+            >
               {t("co.keep")}
             </button>
           </>
         ) : (
           <button
+            type="button"
             className="btn sm ghost"
             onClick={() => setConfirm(true)}
             title={t("co.deleteTitle")}
@@ -193,7 +205,7 @@ function CourseCard({
           style={{ gap: 10, alignItems: "center" }}
         >
           <span style={{ flex: 1, minWidth: 200 }}>{t("co.older")}</span>
-          <button className="btn sm primary" onClick={onReimport}>
+          <button type="button" className="btn sm primary" onClick={onReimport}>
             <Icon name="upload" size={13} /> {t("co.again")}
           </button>
         </div>

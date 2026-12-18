@@ -132,7 +132,12 @@ export function SetRunner({
           </div>
         ))}
         <div className="row">
-          <button className="btn primary" onClick={onExit} autoFocus>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={onExit}
+            autoFocus
+          >
             {t("sr.back")}
           </button>
         </div>
@@ -150,12 +155,13 @@ export function SetRunner({
         <div className="feedback bad">{error}</div>
         <div className="row">
           <button
+            type="button"
             className="btn primary"
             onClick={() => setAttempt((a) => a + 1)}
           >
             <Icon name="refresh" size={14} /> {t("pv.tryAgain")}
           </button>
-          <button className="btn ghost" onClick={onExit}>
+          <button type="button" className="btn ghost" onClick={onExit}>
             {t("sr.back")}
           </button>
         </div>
@@ -175,7 +181,7 @@ export function SetRunner({
           <div />
         </div>
         <div className="row">
-          <button className="btn ghost" onClick={onExit}>
+          <button type="button" className="btn ghost" onClick={onExit}>
             {t("tr.cancel")}
           </button>
         </div>

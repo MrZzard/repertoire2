@@ -269,7 +269,7 @@ export function PuzzleSession({
                 })}
         </div>
         <div className="row">
-          <button className="btn primary" onClick={onExit}>
+          <button type="button" className="btn primary" onClick={onExit}>
             {t("egr.back")}
           </button>
         </div>
@@ -350,7 +350,11 @@ export function PuzzleSession({
             <div className="feedback bad stack" style={{ gap: 8 }}>
               <span>{error}</span>
               <div>
-                <button className="btn sm" onClick={() => void load()}>
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={() => void load()}
+                >
                   <Icon name="refresh" size={14} /> {t("egr.retry")}
                 </button>
               </div>
@@ -383,13 +387,19 @@ export function PuzzleSession({
           )}
           <div className="row wrap train-choices">
             {phase === "solved" || phase === "failed" ? (
-              <button className="btn primary" onClick={next} autoFocus>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={next}
+                autoFocus
+              >
                 {n + 1 >= count ? t("pr.finish") : t("epz.nextPuzzle")}{" "}
                 <Icon name="next" size={14} />
               </button>
             ) : (
               <>
                 <button
+                  type="button"
                   className="btn"
                   disabled={phase !== "play"}
                   onClick={hint}
@@ -398,6 +408,7 @@ export function PuzzleSession({
                   <Icon name="hint" size={14} /> {t("pr.hint")}
                 </button>
                 <button
+                  type="button"
                   className="btn ghost"
                   disabled={phase !== "play"}
                   onClick={showSolution}
@@ -407,7 +418,7 @@ export function PuzzleSession({
               </>
             )}
             <span className="spacer" />
-            <button className="btn ghost" onClick={onExit}>
+            <button type="button" className="btn ghost" onClick={onExit}>
               {t("pr.stop")}
             </button>
           </div>

@@ -447,7 +447,7 @@ function OnePuzzle({
       >
         <div className="feedback bad">{t("pr.unreadable")}</div>
         <div className="row">
-          <button className="btn primary" onClick={onNext}>
+          <button type="button" className="btn primary" onClick={onNext}>
             {t("pr.skip")}
           </button>
         </div>
@@ -589,6 +589,7 @@ function OnePuzzle({
               <div className="row wrap" style={{ gap: 6 }}>
                 {opts.askMotif.map((m) => (
                   <button
+                    type="button"
                     key={m.theme}
                     className="btn sm"
                     onClick={() => answerMotif(m.theme)}
@@ -597,6 +598,7 @@ function OnePuzzle({
                   </button>
                 ))}
                 <button
+                  type="button"
                   className="btn sm ghost"
                   onClick={() => answerMotif("")}
                 >
@@ -622,13 +624,19 @@ function OnePuzzle({
 
           <div className="row wrap train-choices">
             {done ? (
-              <button className="btn primary" onClick={onNext} autoFocus>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={onNext}
+                autoFocus
+              >
                 {last ? t("pr.finish") : t("pr.next")}{" "}
                 <Icon name="next" size={14} />
               </button>
             ) : (
               <>
                 <button
+                  type="button"
                   className="btn"
                   disabled={phase !== "play"}
                   onClick={hint}
@@ -637,6 +645,7 @@ function OnePuzzle({
                   <Icon name="hint" size={14} /> {t("pr.hint")}
                 </button>
                 <button
+                  type="button"
                   className="btn ghost"
                   disabled={phase !== "play"}
                   onClick={showMove}
@@ -645,6 +654,7 @@ function OnePuzzle({
                 </button>
                 {frozen && (
                   <button
+                    type="button"
                     className="btn ghost"
                     disabled={phase !== "play"}
                     onPointerDown={() => {
@@ -661,7 +671,7 @@ function OnePuzzle({
               </>
             )}
             <span className="spacer" />
-            <button className="btn ghost" onClick={onExit}>
+            <button type="button" className="btn ghost" onClick={onExit}>
               {t("pr.stop")}
             </button>
           </div>

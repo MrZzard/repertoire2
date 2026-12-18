@@ -93,10 +93,18 @@ export function ExplorerPanel({
       <div className="notice stack">
         <div>{rich("xp.connect")}</div>
         <div className="row">
-          <button className="btn primary" onClick={() => startLogin()}>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => startLogin()}
+          >
             {t("st.login")}
           </button>
-          <button className="btn ghost" onClick={() => setView("settings")}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => setView("settings")}
+          >
             {t("xp.orToken")}
           </button>
         </div>
@@ -110,6 +118,7 @@ export function ExplorerPanel({
     <div className="stack" style={{ gap: 8 }}>
       <div className="row">
         <button
+          type="button"
           className="btn sm ghost"
           onClick={() => setShowFilters((v) => !v)}
           title={t("xp.filters")}
@@ -234,6 +243,7 @@ export function ExplorerPanel({
                           </span>
                         )}{" "}
                         <button
+                          type="button"
                           className="btn sm icon ghost"
                           title={t("xp.add")}
                           onClick={(e) => {

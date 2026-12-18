@@ -56,6 +56,7 @@ export function DeckTabs() {
   return (
     <div className="deck-tabs" role="tablist">
       <button
+        type="button"
         role="tab"
         aria-selected={current === "today"}
         className={current === "today" ? "on" : ""}
@@ -65,6 +66,7 @@ export function DeckTabs() {
         {today > 0 && <span className="badge due">{today}</span>}
       </button>
       <button
+        type="button"
         role="tab"
         aria-selected={current === "repertoire"}
         className={current === "repertoire" ? "on" : ""}
@@ -76,6 +78,7 @@ export function DeckTabs() {
           : t("td.repertoire")}
       </button>
       <button
+        type="button"
         role="tab"
         aria-selected={current === "mistakes"}
         className={current === "mistakes" ? "on" : ""}
@@ -112,7 +115,11 @@ export function MistakesTrain() {
           <div className="empty stack" style={{ gap: 10 }}>
             <div>{t("mt.empty")}</div>
             <div>
-              <button className="btn primary" onClick={() => setView("games")}>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => setView("games")}
+              >
                 <Icon name="games" size={16} /> {t("mt.goGames")}
               </button>
             </div>
@@ -138,6 +145,7 @@ export function MistakesTrain() {
             )}
             <div className="row wrap">
               <button
+                type="button"
                 className="btn primary"
                 disabled={!c.due}
                 onClick={() => setSession(mistakeQueue(cards, 0))}
@@ -145,6 +153,7 @@ export function MistakesTrain() {
                 <Icon name="train" size={16} /> {t("tr.review", { n: c.due })}
               </button>
               <button
+                type="button"
                 className="btn"
                 disabled={!c.fresh}
                 onClick={() =>
@@ -160,6 +169,7 @@ export function MistakesTrain() {
                 {t("mt.learnNew", { n: c.fresh })}
               </button>
               <button
+                type="button"
                 className="btn"
                 onClick={() => setSession(shuffle(cards))}
                 title={t("mt.drillTitle")}
@@ -195,6 +205,7 @@ export function MistakesTrain() {
             <h3>{t("mt.yourCards")}</h3>
             <span className="spacer" />
             <button
+              type="button"
               className="btn sm ghost"
               title={t("mt.pgnTitle")}
               onClick={() =>
@@ -208,6 +219,7 @@ export function MistakesTrain() {
               <Icon name="download" size={14} /> PGN
             </button>
             <button
+              type="button"
               className="btn sm ghost"
               title={t("mt.copyTitle")}
               onClick={() =>
@@ -223,6 +235,7 @@ export function MistakesTrain() {
               <Icon name="copy" size={14} /> {t("mt.copy")}
             </button>
             <button
+              type="button"
               className="btn sm ghost"
               onClick={() => setShowAll((x) => !x)}
             >
@@ -274,6 +287,7 @@ function CardList({ cards }: { cards: MistakeCard[] }) {
                     })}
             </span>
             <button
+              type="button"
               className="btn sm icon ghost"
               title={t("mt.openGame")}
               onClick={() => openGame(c.games[0]?.id ?? null)}
@@ -281,6 +295,7 @@ function CardList({ cards }: { cards: MistakeCard[] }) {
               <Icon name="games" size={14} />
             </button>
             <button
+              type="button"
               className="btn sm icon ghost danger"
               title={t("mt.deleteCard")}
               onClick={() => {
@@ -622,7 +637,7 @@ export function MistakeSession({
         </div>
         {saved && <SavedNote state={saved} />}
         <div className="row">
-          <button className="btn primary" onClick={onExit}>
+          <button type="button" className="btn primary" onClick={onExit}>
             {t("tr.back")}
           </button>
         </div>
@@ -716,6 +731,7 @@ export function MistakeSession({
             {!finished ? (
               <>
                 <button
+                  type="button"
                   className="btn"
                   onClick={hint}
                   disabled={hinted || phase !== "await"}
@@ -723,6 +739,7 @@ export function MistakeSession({
                   <Icon name="hint" size={16} /> {t("tr.hint")}
                 </button>
                 <button
+                  type="button"
                   className="btn"
                   onClick={reveal}
                   disabled={phase === "intro" || phase === "checking"}
@@ -733,6 +750,7 @@ export function MistakeSession({
             ) : (
               <>
                 <button
+                  type="button"
                   className="btn primary"
                   onClick={() => setIndex((i) => i + 1)}
                   autoFocus
@@ -740,6 +758,7 @@ export function MistakeSession({
                   {t("mt.next")} <Icon name="next" size={16} />
                 </button>
                 <button
+                  type="button"
                   className="btn"
                   onClick={playOut}
                   title={t("mt.playOutTitle")}
@@ -749,7 +768,7 @@ export function MistakeSession({
               </>
             )}
             <span className="spacer" />
-            <button className="btn ghost" onClick={stop}>
+            <button type="button" className="btn ghost" onClick={stop}>
               {t("tr.stop")}
             </button>
           </div>

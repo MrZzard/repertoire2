@@ -425,6 +425,7 @@ export function BuildView() {
         </div>
         <div className="board-controls">
           <button
+            type="button"
             className="btn icon"
             onClick={() => setPly(0)}
             title={t("bv.first")}
@@ -432,6 +433,7 @@ export function BuildView() {
             <Icon name="first" />
           </button>
           <button
+            type="button"
             className="btn icon"
             onClick={() => setPly(ply - 1)}
             title={t("bv.back")}
@@ -439,6 +441,7 @@ export function BuildView() {
             <Icon name="prev" />
           </button>
           <button
+            type="button"
             className="btn icon"
             onClick={() => setPly(ply + 1)}
             title={t("bv.forward")}
@@ -446,6 +449,7 @@ export function BuildView() {
             <Icon name="next" />
           </button>
           <button
+            type="button"
             className="btn icon"
             onClick={() => setPly(line.length)}
             title={t("bv.last")}
@@ -470,6 +474,7 @@ export function BuildView() {
             )}
           </span>
           <button
+            type="button"
             className="btn icon"
             aria-pressed={showDrawings}
             onClick={() => setShowDrawings((v) => !v)}
@@ -480,6 +485,7 @@ export function BuildView() {
           </button>
           {!!stored?.length && showDrawings && (
             <button
+              type="button"
               className="btn icon"
               onClick={clearDrawings}
               title={t("bv.clearTitle")}
@@ -488,6 +494,7 @@ export function BuildView() {
             </button>
           )}
           <button
+            type="button"
             className="btn icon"
             onClick={() =>
               setOrientation((o) => (o === "white" ? "black" : "white"))
@@ -514,6 +521,7 @@ export function BuildView() {
             </span>
             <div className="row wrap" style={{ flexBasis: "100%", gap: 6 }}>
               <button
+                type="button"
                 className="btn sm"
                 disabled={!inRepertoire}
                 title={t(inRepertoire ? "bv.trainTitle" : "bv.saveFirst")}
@@ -522,6 +530,7 @@ export function BuildView() {
                 <Icon name="train" size={14} /> {t("bv.trainHere")}
               </button>
               <button
+                type="button"
                 className="btn sm"
                 title={t("bv.playTitle")}
                 onClick={() => playFrom(current)}
@@ -530,6 +539,7 @@ export function BuildView() {
               </button>
               <span className="spacer" />
               <button
+                type="button"
                 className="btn sm ghost"
                 title={t("bv.importTitle")}
                 onClick={() => setImporting(true)}
@@ -547,10 +557,16 @@ export function BuildView() {
                   <b>{t("bv.newMoves", { n: unsaved })}</b>
                   <div className="small muted">{t("bv.notYet")}</div>
                 </div>
-                <button className="btn ghost" onClick={discard} title="Esc">
+                <button
+                  type="button"
+                  className="btn ghost"
+                  onClick={discard}
+                  title="Esc"
+                >
                   {t("bv.discard")}
                 </button>
                 <button
+                  type="button"
                   className="btn primary"
                   onClick={() => save(current)}
                   title="Enter"
@@ -578,18 +594,21 @@ export function BuildView() {
           <div className="section">
             <div className="tabs">
               <button
+                type="button"
                 className={tab === "lichess" ? "on" : ""}
                 onClick={() => setTab("lichess")}
               >
                 {t("bv.lichessGames")}
               </button>
               <button
+                type="button"
                 className={tab === "masters" ? "on" : ""}
                 onClick={() => setTab("masters")}
               >
                 {t("bv.masters")}
               </button>
               <button
+                type="button"
                 className={tab === "engine" ? "on" : ""}
                 onClick={() => setTab("engine")}
               >
@@ -670,6 +689,7 @@ function LineBar({
           <span key={i} style={{ display: "contents" }}>
             {i % 2 === 0 && <span className="mn">{moveNumber(i)}</span>}
             <button
+              type="button"
               className={`line-move ${i === ply - 1 ? "current" : ""} ${saved ? "" : "unsaved"} ${i >= ply ? "future" : ""}`}
               onClick={() => onJump(i + 1)}
             >
@@ -706,6 +726,7 @@ function NagPicker({
 }) {
   const button = (n: number) => (
     <button
+      type="button"
       key={n}
       className="btn sm"
       aria-pressed={nags.includes(n)}
@@ -826,6 +847,7 @@ function RepMoves({
             <span className="spacer" />
             {i > 0 && (
               <button
+                type="button"
                 className="btn sm icon ghost"
                 title={t("bv.makeMain")}
                 onClick={() =>
@@ -840,6 +862,7 @@ function RepMoves({
               </button>
             )}
             <button
+              type="button"
               className="btn sm icon ghost"
               title={t("bv.comment")}
               onClick={() => setEditing(editing === m.uci ? null : m.uci)}
@@ -847,6 +870,7 @@ function RepMoves({
               <Icon name="comment" size={15} />
             </button>
             <button
+              type="button"
               className="btn sm icon ghost danger"
               title={t("bv.deleteMoveTitle")}
               onClick={() => onDelete(m)}
@@ -932,7 +956,11 @@ function CommentText({ text }: { text: string }) {
         {text}
       </div>
       {long && (
-        <button className="btn sm ghost" onClick={() => setOpen(!open)}>
+        <button
+          type="button"
+          className="btn sm ghost"
+          onClick={() => setOpen(!open)}
+        >
           {t(open ? "bv.less" : "bv.more")}
         </button>
       )}
@@ -968,6 +996,7 @@ function ArrivalComment({
         </span>
         <span className="spacer" />
         <button
+          type="button"
           className="btn sm ghost"
           aria-pressed={symbols}
           onClick={() => setSymbols((v) => !v)}
@@ -977,6 +1006,7 @@ function ArrivalComment({
         </button>
         {!editing && (
           <button
+            type="button"
             className="btn sm ghost"
             onClick={() => setEditing(true)}
             title={t(saved.comment ? "bv.editComment" : "bv.commentMove")}
@@ -1041,7 +1071,11 @@ function NoteEditor({
   if (!open) {
     return (
       <div className="section">
-        <button className="btn sm ghost" onClick={() => setOpen(true)}>
+        <button
+          type="button"
+          className="btn sm ghost"
+          onClick={() => setOpen(true)}
+        >
           <Icon name="plus" size={14} /> {t("bv.noteFor")}
         </button>
       </div>

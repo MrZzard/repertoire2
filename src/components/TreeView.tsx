@@ -714,6 +714,7 @@ export function TreeView() {
         <div className="tree-toolbar">
           <span className="muted small">{t("tv2.openTo")}</span>
           <button
+            type="button"
             className="btn sm icon"
             onClick={() => openTo((d) => Math.max(2, d - 2))}
           >
@@ -722,10 +723,15 @@ export function TreeView() {
           <b className="num" style={{ minWidth: 18, textAlign: "center" }}>
             {Math.ceil(depth / 2)}
           </b>
-          <button className="btn sm icon" onClick={() => openTo((d) => d + 2)}>
+          <button
+            type="button"
+            className="btn sm icon"
+            onClick={() => openTo((d) => d + 2)}
+          >
             +
           </button>
           <button
+            type="button"
             className="btn sm ghost"
             onClick={() => openTo(() => 200)}
             title={t("tv2.expand")}
@@ -733,6 +739,7 @@ export function TreeView() {
             <Icon name="expand" size={14} /> {t("tv2.all")}
           </button>
           <button
+            type="button"
             className="btn sm ghost"
             onClick={() =>
               setToggled(
@@ -777,6 +784,7 @@ export function TreeView() {
           </label>
           <span className="tree-tools">
             <button
+              type="button"
               className={`btn sm icon ${orientation === "lr" ? "on" : ""}`}
               aria-pressed={orientation === "lr"}
               onClick={() => setOrientation("lr")}
@@ -785,6 +793,7 @@ export function TreeView() {
               <Icon name="next" size={15} />
             </button>
             <button
+              type="button"
               className={`btn sm icon ${orientation === "td" ? "on" : ""}`}
               aria-pressed={orientation === "td"}
               onClick={() => setOrientation("td")}
@@ -795,6 +804,7 @@ export function TreeView() {
           </span>
           <span className="tree-tools">
             <button
+              type="button"
               className="btn sm icon"
               onClick={() => zoomTo(zoom / 1.25)}
               disabled={zoom <= MIN_ZOOM}
@@ -803,6 +813,7 @@ export function TreeView() {
               <Icon name="zoomOut" size={16} />
             </button>
             <button
+              type="button"
               className="btn sm ghost num zoom-pct"
               onClick={() => zoomTo(1)}
               title={t("tv2.zoom100")}
@@ -810,6 +821,7 @@ export function TreeView() {
               {Math.round(zoom * 100)}%
             </button>
             <button
+              type="button"
               className="btn sm icon"
               onClick={() => zoomTo(zoom * 1.25)}
               disabled={zoom >= MAX_ZOOM}
@@ -817,7 +829,12 @@ export function TreeView() {
             >
               <Icon name="zoomIn" size={16} />
             </button>
-            <button className="btn sm icon" onClick={fit} title={t("tv2.fit")}>
+            <button
+              type="button"
+              className="btn sm icon"
+              onClick={fit}
+              title={t("tv2.fit")}
+            >
               <Icon name="fit" size={15} />
             </button>
           </span>
@@ -1251,10 +1268,11 @@ function NodeDetails({
       </div>
       {comment && <div className="comment-text small muted">{comment}</div>}
       <div className="row wrap">
-        <button className="btn primary" onClick={onOpen}>
+        <button type="button" className="btn primary" onClick={onOpen}>
           <Icon name="board" size={16} /> {t("tv2.open")}
         </button>
         <button
+          type="button"
           className="btn"
           onClick={() => trainFrom(node.to)}
           title={t("bv.trainTitle")}
@@ -1262,13 +1280,14 @@ function NodeDetails({
           <Icon name="train" size={16} /> {t("bv.trainHere")}
         </button>
         <button
+          type="button"
           className="btn"
           onClick={() => playFrom(findPath(rep, node.to) ?? [])}
           title={t("bv.playTitle")}
         >
           <Icon name="play" size={16} /> {t("bv.playHere")}
         </button>
-        <button className="btn danger" onClick={onPrune}>
+        <button type="button" className="btn danger" onClick={onPrune}>
           <Icon name="scissors" size={16} /> {t("tv2.pruneBranch")}
         </button>
       </div>

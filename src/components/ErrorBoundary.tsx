@@ -26,10 +26,14 @@ function NotLoaded({ onBack }: { onBack: () => void }) {
       <h2>{t("view.notLoaded")}</h2>
       <div className="muted">{t("view.notLoadedHelp")}</div>
       <div className="row wrap">
-        <button className="btn primary" onClick={() => void reloadForUpdate()}>
+        <button
+          type="button"
+          className="btn primary"
+          onClick={() => void reloadForUpdate()}
+        >
           {t("eb.reload")}
         </button>
-        <button className="btn" onClick={onBack}>
+        <button type="button" className="btn" onClick={onBack}>
           {t("eb.back")}
         </button>
       </div>
@@ -79,13 +83,18 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
           {details}
         </pre>
         <div className="row wrap">
-          <button className="btn primary" onClick={this.back}>
+          <button type="button" className="btn primary" onClick={this.back}>
             {t("eb.back")}
           </button>
-          <button className="btn" onClick={() => location.reload()}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => location.reload()}
+          >
             {t("eb.reload")}
           </button>
           <button
+            type="button"
             className="btn ghost"
             onClick={() => navigator.clipboard?.writeText(details)}
           >

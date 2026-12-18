@@ -29,6 +29,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
   return (
     <div className="menu-wrap" ref={ref}>
       <button
+        type="button"
         ref={trigger}
         className="btn sm icon ghost"
         aria-label={label}
@@ -43,6 +44,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
         <div className="menu" role="menu">
           {items.map((it) => (
             <button
+              type="button"
               key={it.label}
               role="menuitem"
               className={`menu-item ${it.danger ? "danger" : ""}`}

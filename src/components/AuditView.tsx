@@ -299,7 +299,7 @@ export function AuditView() {
           <div className="row">
             {gapRun ? (
               <>
-                <button className="btn" onClick={stop}>
+                <button type="button" className="btn" onClick={stop}>
                   {t("au.stop")}
                 </button>
                 <span className="small muted">
@@ -313,6 +313,7 @@ export function AuditView() {
               </>
             ) : (
               <button
+                type="button"
                 className={`btn ${!gaps || gapChange || needsLower || needsLocal ? "primary" : ""}`}
                 onClick={runGaps}
               >
@@ -347,7 +348,11 @@ export function AuditView() {
           {!getToken() && (
             <div className="notice small">
               {t("au.needsLogin")}{" "}
-              <button className="btn sm" onClick={() => startLogin()}>
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => startLogin()}
+              >
                 {t("au.loginBtn")}
               </button>
             </div>
@@ -356,7 +361,11 @@ export function AuditView() {
             <div className="notice error">
               {gapError.message}{" "}
               {gapError instanceof AuthRequiredError && (
-                <button className="btn sm" onClick={() => setView("settings")}>
+                <button
+                  type="button"
+                  className="btn sm"
+                  onClick={() => setView("settings")}
+                >
                   {t("au.settings")}
                 </button>
               )}
@@ -572,6 +581,7 @@ export function AuditView() {
                         {!gone && (
                           <span className="row" style={{ gap: 4 }}>
                             <button
+                              type="button"
                               className="btn sm ghost"
                               aria-pressed={kept}
                               onClick={() => toggleKeep(rep, it.id)}
@@ -581,6 +591,7 @@ export function AuditView() {
                             </button>
                             {!kept && (
                               <button
+                                type="button"
                                 className="btn sm ghost danger"
                                 onClick={() => trimBranch(rep, b)}
                                 title={t("au.deleteTitle", { move: b.san })}
@@ -660,7 +671,7 @@ export function AuditView() {
           <div className="row">
             {engRun ? (
               <>
-                <button className="btn" onClick={stop}>
+                <button type="button" className="btn" onClick={stop}>
                   {t("au.stop")}
                 </button>
                 <span className="small muted num">
@@ -673,6 +684,7 @@ export function AuditView() {
               </>
             ) : (
               <button
+                type="button"
                 className={`btn ${!issues || engChange || engSettings ? "primary" : ""}`}
                 onClick={runEngine}
               >

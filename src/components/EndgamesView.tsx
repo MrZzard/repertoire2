@@ -150,6 +150,7 @@ export function EndgamesView() {
         </div>
         <div className="row wrap" style={{ gap: 10 }}>
           <button
+            type="button"
             className={`btn ${due.length ? "primary" : ""}`}
             disabled={!due.length}
             onClick={() => startDrills(due, t("egv.review"))}
@@ -161,6 +162,7 @@ export function EndgamesView() {
           </button>
           {next && (
             <button
+              type="button"
               className={`btn wraps ${due.length ? "" : "primary"}`}
               onClick={() =>
                 startDrills(sectionQueue(next, progress), next.title)
@@ -180,6 +182,7 @@ export function EndgamesView() {
           <div className="eg-weak">
             {weak.map(({ drill, section, misses }) => (
               <button
+                type="button"
                 key={drill.id}
                 className="eg-weak-item"
                 onClick={() => startDrills([drill], drill.title)}
@@ -196,6 +199,7 @@ export function EndgamesView() {
             ))}
             {weakT.slice(0, 4).map(({ test, score }) => (
               <button
+                type="button"
                 key={test.theme}
                 className="eg-weak-item"
                 onClick={() => setMode({ kind: "puzzles", test, count: 10 })}
@@ -303,6 +307,7 @@ export function EndgamesView() {
                             : "—"}
                       </span>
                       <button
+                        type="button"
                         className="btn sm"
                         onClick={() =>
                           setMode({ kind: "puzzles", test, count: test.size })
@@ -315,6 +320,7 @@ export function EndgamesView() {
                         {t("egv.test", { size: test.size })}
                       </button>
                       <button
+                        type="button"
                         className="btn sm ghost"
                         onClick={() =>
                           setMode({ kind: "puzzles", test, count: 5 })
@@ -431,6 +437,7 @@ function SectionCard({
       )}
       <div className="row wrap" style={{ gap: 8 }}>
         <button
+          type="button"
           className={`btn sm ${done ? "" : "primary"}`}
           onClick={() => onPractise(sectionQueue(section, progress))}
         >
@@ -438,6 +445,7 @@ function SectionCard({
           {done ? t("egv.practiseAgain") : t("egv.practise")}
         </button>
         <button
+          type="button"
           className="btn sm ghost"
           onClick={onToggle}
           aria-expanded={open}
@@ -448,6 +456,7 @@ function SectionCard({
         </button>
         {section.puzzles?.[0] && (
           <button
+            type="button"
             className="btn sm ghost"
             onClick={() => onPuzzles(section.puzzles![0])}
             title={t("egv.puzzlesTitle")}
@@ -509,6 +518,7 @@ function DrillRow({
           : t("egv.inARow", { n: r!.box });
   return (
     <button
+      type="button"
       className="eg-drill-row"
       onClick={onPlay}
       title={t("egv.practiseTitle", { title: drill.title })}

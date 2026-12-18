@@ -423,7 +423,7 @@ export function LineReviewSession({
         </div>
         {saved && <SavedNote state={saved} />}
         <div className="row">
-          <button className="btn primary" onClick={onExit}>
+          <button type="button" className="btn primary" onClick={onExit}>
             {t("tr.back")}
           </button>
         </div>
@@ -476,11 +476,16 @@ export function LineReviewSession({
             {message ?? t(phase === "await" ? "tr.yourMove" : "lr.thinking")}
           </div>
           <div className="row">
-            <button className="btn" onClick={hint} disabled={!canHint}>
+            <button
+              type="button"
+              className="btn"
+              onClick={hint}
+              disabled={!canHint}
+            >
               <Icon name="hint" size={16} /> {t("tr.hint")}
             </button>
             <span className="spacer" />
-            <button className="btn ghost" onClick={stop}>
+            <button type="button" className="btn ghost" onClick={stop}>
               {t("tr.stop")}
             </button>
           </div>
