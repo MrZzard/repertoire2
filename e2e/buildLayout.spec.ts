@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { go, move, start, textContrast } from "./helpers";
+import { boxOf, go, move, start, textContrast } from "./helpers";
 
 const SLAV_SAMPLE = "1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 a6 *";
 
@@ -11,8 +11,8 @@ async function openBuild(page: Page) {
 
 /** How far the board pokes out of its card on each side, in pixels (0 when it sits inside). */
 async function boardOverflow(page: Page) {
-  const card = (await page.locator(".build .board-area").boundingBox())!;
-  const board = (await page.locator(".build .board-wrap").boundingBox())!;
+  const card = await boxOf(page.locator(".build .board-area"));
+  const board = await boxOf(page.locator(".build .board-wrap"));
   return {
     left: Math.max(0, card.x - board.x),
     right: Math.max(0, board.x + board.width - (card.x + card.width)),
@@ -21,8 +21,8 @@ async function boardOverflow(page: Page) {
 
 /** Whether the side panel sits to the right of the board card, as it should on screens wider than 900 px. */
 async function panelBesideBoard(page: Page) {
-  const card = (await page.locator(".build .board-area").boundingBox())!;
-  const panel = (await page.locator(".build .side-panel").boundingBox())!;
+  const card = await boxOf(page.locator(".build .board-area"));
+  const panel = await boxOf(page.locator(".build .side-panel"));
   return panel.x >= card.x + card.width && panel.y < card.y + card.height;
 }
 

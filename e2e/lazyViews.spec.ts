@@ -1,13 +1,15 @@
 // Each view's code loads when the view is first opened, not up front (#7): what the first load fetches, the loading
 // state while a view's code arrives, and every view opening on a later visit with the network off.
 import { expect, type Page, test } from "@playwright/test";
+import { defined } from "../src/test/defined";
 import { allowWrites, failWrites, offline, start } from "./helpers";
 
 const REP = "1. e4 {The main move} e5 2. Nf3 Nc6 *";
 
 type View = { title: string; view: string; chunk?: string };
+type SplitView = View & { chunk: string };
 // The views split from the first load: the nav title that opens each, its view, and the module its code chunk is named after.
-const HEAVY: View[] = [
+const HEAVY: SplitView[] = [
   { title: "Build", view: "build", chunk: "BuildView" },
   { title: "Tree", view: "tree", chunk: "TreeView" },
   { title: "Play", view: "play", chunk: "PlayView" },
@@ -16,7 +18,7 @@ const HEAVY: View[] = [
   { title: "Check", view: "audit", chunk: "AuditView" },
   { title: "Settings", view: "settings", chunk: "SettingsView" },
 ];
-const ABOUT: View = { title: "About", view: "about", chunk: "AboutView" };
+const ABOUT: SplitView = { title: "About", view: "about", chunk: "AboutView" };
 const FIRST_LOAD: View[] = [
   { title: "Home", view: "home" },
   { title: "Train", view: "train" },
@@ -51,7 +53,11 @@ async function opened(page: Page, v: View) {
   await expect(page.getByText("Something went wrong")).toHaveCount(0);
 }
 
-const view = (name: string) => HEAVY.find((v) => v.view === name)!;
+const view = (name: string) =>
+  defined(
+    HEAVY.find((v) => v.view === name),
+    `a split view named ${name}`,
+  );
 const notLoaded = (page: Page) =>
   page.getByRole("heading", { name: "This screen did not load" });
 
@@ -84,14 +90,14 @@ test.describe("served from the network", () => {
     await page.reload();
     await opened(page, FIRST_LOAD[0]);
     for (const v of [...HEAVY, ABOUT])
-      expect(fetched(paths, v.chunk!), `${v.chunk} in the first load`).toBe(
+      expect(fetched(paths, v.chunk), `${v.chunk} in the first load`).toBe(
         false,
       );
     // One view's code can bring another's along (Tree uses a value from Build), so each is checked once it is open.
     for (const v of [...HEAVY, ABOUT]) {
       await open(page, v);
       await opened(page, v);
-      expect(fetched(paths, v.chunk!), v.chunk).toBe(true);
+      expect(fetched(paths, v.chunk), v.chunk).toBe(true);
     }
   });
 
@@ -117,7 +123,7 @@ test.describe("served from the network", () => {
     for (const other of ["en-US", "es", "nl"])
       expect(fetched(paths, `texts-${other}`), other).toBe(false);
 
-    await open(page, HEAVY.find((v) => v.view === "settings")!);
+    await open(page, view("settings"));
     await page.locator("#studio-settings-language select").selectOption("es");
     await expect(page.locator("#studio-settings-language h2")).toHaveText(
       "Idioma",
@@ -138,7 +144,7 @@ test.describe("served from the network", () => {
     page,
   }) => {
     await start(page);
-    const settings = HEAVY.find((v) => v.view === "settings")!;
+    const settings = view("settings");
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route(/\/assets\/SettingsView-[^/]*\.js$/, async (route) => {
@@ -283,9 +289,7 @@ test("OFFLINE: after one online visit, every view opens with the network off", a
     return urls.map((u) => new URL(u).pathname);
   });
   for (const v of [...HEAVY, ABOUT])
-    expect(fetched(cached, v.chunk!), `${v.chunk} saved for offline`).toBe(
-      true,
-    );
+    expect(fetched(cached, v.chunk), `${v.chunk} saved for offline`).toBe(true);
   for (const l of ["en-GB", "en-US", "es", "nl"])
     expect(fetched(cached, `texts-${l}`), `${l} saved for offline`).toBe(true);
   await context.setOffline(true);

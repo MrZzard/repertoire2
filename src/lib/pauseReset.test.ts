@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { lineFromSans } from "./chess";
+import { line } from "../test/lines";
 import { mergeData, type SyncBase } from "./merge";
 import {
   addLine,
@@ -22,7 +22,7 @@ const rep0 = () =>
   syncCards(
     addLine(
       newRepertoire("p", "e4", "white"),
-      lineFromSans(["e4", "e5", "Nf3", "Nc6", "Bb5"])!,
+      line(["e4", "e5", "Nf3", "Nc6", "Bb5"]),
     ),
   );
 const learnAll = (r: Repertoire, at: number) => ({

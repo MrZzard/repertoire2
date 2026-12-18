@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defined } from "../../test/defined";
 import { posFromFen } from "../chess";
 import { ALL_DRILLS, ALL_SECTIONS, ALL_TESTS, STAGES } from "./curriculum";
 import {
@@ -175,7 +176,10 @@ describe("overview", () => {
   });
 
   it("passes a puzzle test on 80% of the last puzzles", () => {
-    const test = ALL_TESTS.find((t) => t.size === 20)!;
+    const test = defined(
+      ALL_TESTS.find((t) => t.size === 20),
+      "the 20-puzzle test",
+    );
     let r = recordPuzzle(undefined, true);
     for (let i = 0; i < 15; i++) r = recordPuzzle(r, true);
     for (let i = 0; i < 4; i++) r = recordPuzzle(r, false);
@@ -198,9 +202,10 @@ describe.skipIf(!process.env.EG_TABLEBASE)(
     // More than seven pieces (the breakthrough) was checked against Stockfish by hand.
     for (const d of ALL_DRILLS.filter((x) => x.fen && pieceCount(x.fen) <= 7)) {
       it(d.id, async () => {
-        const a = await assess(d.fen!);
+        const fen = defined(d.fen, `the position of ${d.id}`);
+        const a = await assess(fen);
         expect(a.source).toBe("tablebase");
-        const toMove = d.fen!.split(" ")[1] === "w" ? "white" : "black";
+        const toMove = fen.split(" ")[1] === "w" ? "white" : "black";
         const mine =
           toMove === d.side
             ? a.outcome

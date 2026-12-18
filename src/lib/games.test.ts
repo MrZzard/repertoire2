@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defined } from "../test/defined";
 import { DAILY_EVALS, DAILY_PGN } from "./__fixtures__/dailyGame";
 import {
   accuracy,
@@ -202,15 +203,19 @@ describe("judging the moves (Lichess’ method)", () => {
     expect(d.endgame).toBeGreaterThan(60);
     expect(phaseOf(44, d)).toBe("middlegame");
     expect(phaseOf(76, d)).toBe("endgame");
-    const white = accuracy(DAILY_EVALS, "white")!;
-    const black = accuracy(DAILY_EVALS, "black")!;
+    const white = defined(accuracy(DAILY_EVALS, "white"), "White's accuracy");
+    const black = defined(accuracy(DAILY_EVALS, "black"), "Black's accuracy");
     expect(white).toBeGreaterThan(75);
     expect(white).toBeLessThan(95);
     expect(black).toBeGreaterThan(white - 10);
     const s = summarize(DAILY_EVALS, d, "white");
     expect(s.blunders + s.misses).toBe(3);
     expect(s.mistakes).toBe(1);
-    expect(s.byPhase.opening!).toBeGreaterThan(s.byPhase.middlegame!);
+    expect(
+      defined(s.byPhase.opening, "the opening's accuracy"),
+    ).toBeGreaterThan(
+      defined(s.byPhase.middlegame, "the middlegame's accuracy"),
+    );
   });
 
   it("explains a moment in words", () => {
@@ -338,7 +343,10 @@ describe("syncing games", () => {
       data([g("b", { analysis, updatedAt: 50, dismissed: [44] }), g("c")]),
     );
     expect(merged.games.map((x) => x.id).sort()).toEqual(["a", "b", "c"]);
-    const b = merged.games.find((x) => x.id === "b")!;
+    const b = defined(
+      merged.games.find((x) => x.id === "b"),
+      "the merged game b",
+    );
     expect(b.analysis).toBe(analysis);
     expect(b.dismissed).toEqual([44]);
   });
@@ -432,9 +440,7 @@ describe("clocks and export", () => {
     for (const g of games) {
       const pos = startingPosition(g.headers).unwrap();
       for (const node of g.moves.mainline()) {
-        const m = parseSan(pos, node.san);
-        expect(m, node.san).toBeTruthy();
-        pos.play(m!);
+        pos.play(defined(parseSan(pos, node.san), `${node.san} to be legal`));
       }
     }
     expect(pgn).toContain("23. fxg5!");
@@ -487,7 +493,7 @@ describe("pawnquestGame", () => {
 `;
 
   it("takes the side from YourColor and a stable id", () => {
-    const g = pawnquestGame(pgn, "p1")!;
+    const g = defined(pawnquestGame(pgn, "p1"), "the Pawnquest game");
     expect(g.id).toBe("p1|pawnquest:g1");
     expect(g.source).toBe("pawnquest");
     expect(g.myColor).toBe("black");

@@ -21,7 +21,8 @@ test("line-length: running text on the Overview has room for at most 75 characte
   const wide = await home.evaluate((root) => {
     const sample =
       "Practise the lines you know, then grow your repertoire where your games go.";
-    const canvas = document.createElement("canvas").getContext("2d")!;
+    const canvas = document.createElement("canvas").getContext("2d");
+    if (!canvas) throw new Error("expected a 2d canvas context");
     const found: { chars: number; text: string }[] = [];
     for (const el of root.querySelectorAll("*")) {
       // Running text: an element holding a sentence of its own, four words or more ending in a full stop, a question

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { go, move, start } from "./helpers";
+import { boxOf, go, move, start } from "./helpers";
 
 const SAMPLE = "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 *";
 const SIZES = [320, 360, 375, 390, 430, 768];
@@ -74,14 +74,12 @@ test("all primary pages and an active training board fit narrow phone sizes with
     await page.getByRole("button", { name: "Start learning" }).click();
     await expect(page.locator(".train cg-board")).toBeVisible();
     await noOverflow(page, "Active learning", width);
-    const box = await page.locator(".train cg-board").boundingBox();
-    expect(box).not.toBeNull();
-    expect(box!.x, "board starts inside viewport").toBeGreaterThanOrEqual(0);
-    expect(
-      box!.x + box!.width,
-      "board ends inside viewport",
-    ).toBeLessThanOrEqual(width + 1);
-    expect(Math.abs(box!.width - box!.height)).toBeLessThan(2);
+    const box = await boxOf(page.locator(".train cg-board"));
+    expect(box.x, "board starts inside viewport").toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, "board ends inside viewport").toBeLessThanOrEqual(
+      width + 1,
+    );
+    expect(Math.abs(box.width - box.height)).toBeLessThan(2);
     await page
       .locator(".train-panel")
       .getByRole("button", { name: "Stop" })
@@ -159,9 +157,8 @@ test("Home and Today offer warned repertoire moves before they are due without c
             if (!seed) return;
             const data = req.result;
             const cards = data.repertoires[0].cards;
-            const first = Object.keys(cards).find((id) =>
-              id.endsWith("|e2e4"),
-            )!;
+            const first = Object.keys(cards).find((id) => id.endsWith("|e2e4"));
+            if (!first) return reject(new Error("expected a card for 1. e4"));
             Object.assign(cards[first], {
               state: 2,
               lapses: 4,

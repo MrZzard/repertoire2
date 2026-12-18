@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defined } from "../test/defined";
 import {
   type LegacySnapshot,
   legacyPlan,
@@ -111,8 +112,10 @@ describe("read-only original-app migration", () => {
     const merged = mergeLegacyData(current, old, false);
     expect(merged.repertoires).toHaveLength(2);
     expect(
-      merged.repertoires.find((r) => r.id === "slav")!.cards["position|d7d5"]
-        .reps,
+      defined(
+        merged.repertoires.find((r) => r.id === "slav"),
+        "the slav repertoire",
+      ).cards["position|d7d5"].reps,
     ).toBe(99);
     expect(legacyPlan(current, [], old).existingRepertoires).toBe(1);
     expect(old.data.repertoires[0].cards["position|d7d5"].reps).toBe(5);

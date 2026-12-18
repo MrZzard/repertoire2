@@ -36,18 +36,20 @@ async function scan(page: Page) {
       for (const el of document.querySelectorAll("body *")) {
         if (exempt(el) || !shown(el)) continue;
         const own = [...el.childNodes].some(
-          (n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim(),
+          (n) => n instanceof Text && n.data.trim(),
         );
         const size = parseFloat(getComputedStyle(el).fontSize);
         if (own && size < minText - 0.01) text.push(`${label(el)} ${size}px`);
       }
 
-      const inSentence = (el: Element) =>
-        el.tagName === "A" &&
-        [...el.parentElement!.childNodes].some(
-          (n) =>
-            n !== el && n.nodeType === Node.TEXT_NODE && n.textContent!.trim(),
+      const inSentence = (el: Element) => {
+        if (el.tagName !== "A") return false;
+        const parent = el.parentElement;
+        if (!parent) throw new Error(`expected a parent for ${label(el)}`);
+        return [...parent.childNodes].some(
+          (n) => n !== el && n instanceof Text && n.data.trim(),
         );
+      };
       const controls = document.querySelectorAll(
         'button, a[href], select, textarea, input:not([type="hidden"]), summary, [role="button"], [role="tab"], [role="switch"]',
       );
@@ -109,6 +111,8 @@ test("desktop keeps its denser control sizes", async ({ page }, info) => {
   expect(await height(".studio-appearance-toggle button")).toBe(30);
   // A standard button, field and select, and the repertoire scope picker on Games and Check (`select.input.sm`): 34px.
   await page.evaluate(() => {
+    const main = document.querySelector("main");
+    if (!main) throw new Error("expected a main element");
     for (const [tag, className] of [
       ["button", "btn"],
       ["input", "input"],
@@ -117,7 +121,7 @@ test("desktop keeps its denser control sizes", async ({ page }, info) => {
     ]) {
       const probe = document.createElement(tag);
       probe.className = `${className} probe`;
-      document.querySelector("main")!.append(probe);
+      main.append(probe);
     }
   });
   expect(

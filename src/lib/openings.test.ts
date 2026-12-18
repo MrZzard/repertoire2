@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { lineFromSans, START_KEY } from "./chess";
+import { keyAfter, line } from "../test/lines";
+import { START_KEY } from "./chess";
 import { openingOfLine, parseOpenings, shortName } from "./openings";
 
 const tsv = readFileSync(
   new URL("../data/openings.tsv", import.meta.url),
   "utf8",
 );
-const keyOf = (s: string) => lineFromSans(s.split(" "))!.at(-1)!.to;
+const keyOf = (s: string) => keyAfter(s.split(" "));
 
 describe("opening names", () => {
   const t0 = performance.now();
@@ -33,13 +34,13 @@ describe("opening names", () => {
   });
 
   it("the name of a line is that of its last named position", () => {
-    const line = lineFromSans(
+    const najdorf = line(
       "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6 Be3 e5 Nb3".split(" "),
-    )!;
+    );
     expect(
       openingOfLine(
         byKey,
-        line.map((m) => m.to),
+        najdorf.map((m) => m.to),
       )?.name,
     ).toMatch(/^Sicilian Defense: Najdorf Variation/);
   });

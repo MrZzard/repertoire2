@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { keyToFen, lineFromSans, START_KEY } from "./chess";
+import { keyAfter, line } from "../test/lines";
+import { keyToFen } from "./chess";
 import { learnBatch } from "./learnOrder";
 import { type ExplorerResult, explorerCacheKey } from "./lichess";
 import { loadShareOf } from "./lineShares";
@@ -29,11 +30,9 @@ const stats = (moves: [string, number][]): ExplorerResult => ({
 
 const rep = (side: "white" | "black", ...lines: string[][]) => {
   let r = newRepertoire("p", "R", side);
-  for (const l of lines) r = addLine(r, lineFromSans(l)!);
+  for (const l of lines) r = addLine(r, line(l));
   return syncCards(r);
 };
-const keyAfter = (moves: string[]) =>
-  moves.length ? lineFromSans(moves)!.at(-1)!.to : START_KEY;
 /** Each item as the moves before it and its own move, e.g. "e4 c5 | Nf3". */
 const named = (positions: string[][]) => {
   const byKey = new Map(positions.map((m) => [keyAfter(m), m.join(" ")]));

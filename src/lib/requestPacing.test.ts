@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { defined } from "../test/defined";
 import {
   type Clock,
   ExplorerUnavailableError,
@@ -182,7 +183,7 @@ describe("RequestPacing", { tags: ["acceptance"] }, () => {
     // Four failures widened the spacing to 3 s × 1.1⁴ = 4.392 s; the fifth leaves it there.
     const gaveUpAt = clock.now();
     await pacing.send(request);
-    expect(sentAt.at(-1)! - gaveUpAt).toBe(4392);
+    expect(defined(sentAt.at(-1), "a sent request") - gaveUpAt).toBe(4392);
   });
   it("other-errors-rethrown: an error other than a TypeError is rethrown at once, sent once", async () => {
     const { clock, waits } = fakeClock();

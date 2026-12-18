@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { lineFromSans, START_KEY } from "./chess";
+import { keyAfter, line } from "../test/lines";
+import { START_KEY } from "./chess";
 import { gameActions, makeDue } from "./gameActions";
 import type { PlayedGame } from "./games";
 import { addLine, edgeId, newRepertoire } from "./repertoire";
@@ -9,9 +10,9 @@ const rep = syncCards(
   addLine(
     addLine(
       newRepertoire("p", "e4", "white"),
-      lineFromSans(["e4", "e5", "Nf3", "Nc6", "Bb5"])!,
+      line(["e4", "e5", "Nf3", "Nc6", "Bb5"]),
     ),
-    lineFromSans(["e4", "c5", "Nf3"])!,
+    line(["e4", "c5", "Nf3"]),
   ),
 );
 let n = 0;
@@ -64,7 +65,7 @@ describe("what your games ask of your repertoire", () => {
   });
 
   it('"forgot it" makes the card due today', () => {
-    const key = lineFromSans(["e4", "e5", "Nf3", "Nc6"])!.at(-1)!.to;
+    const key = keyAfter(["e4", "e5", "Nf3", "Nc6"]);
     const id = edgeId(key, "f1b5");
     const learned = {
       ...rep,

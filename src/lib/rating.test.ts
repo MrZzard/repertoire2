@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { defined } from "../test/defined";
 import type { PlayedGame } from "./games";
 import {
   categoryOf,
@@ -177,10 +178,9 @@ describe("ratings from your rated games", () => {
     expect(b.rating).toBe(a.rating);
     expect(b.rd).toBe(a.rd);
     const steps = ratingsFrom(games).byGame;
-    expect(steps.get("p|practice:1")!.before).toBe(400);
-    expect(steps.get("p|practice:2")!.before).toBe(
-      steps.get("p|practice:1")!.after,
-    );
+    const step = (id: string) => defined(steps.get(id), `the step of ${id}`);
+    expect(step("p|practice:1").before).toBe(400);
+    expect(step("p|practice:2").before).toBe(step("p|practice:1").after);
   });
 
   it("winning every game against a bot at your own level climbs, and a dozen games make it established", () => {
@@ -229,7 +229,12 @@ describe("runs: start again at 400", () => {
       runsOf([{ id: "speedrun", name: "Speedrun", startedAt: T + 10 * DAY }]),
     );
     expect(runs.map((r) => r.games.length)).toEqual([2, 3]);
-    expect(runs[1].ratings.byGame.get("p|practice:11")!.before).toBe(400);
+    expect(
+      defined(
+        runs[1].ratings.byGame.get("p|practice:11"),
+        "the step of p|practice:11",
+      ).before,
+    ).toBe(400);
     expect(runs[0].ratings.byCategory.blitz.rating).toBeGreaterThan(700);
     expect(runs[1].record).toEqual({ won: 1, drawn: 1, lost: 1 });
     expect(runs[0].record).toEqual({ won: 2, drawn: 0, lost: 0 });
@@ -245,8 +250,9 @@ describe("runs: start again at 400", () => {
       runsOf(undefined),
     );
     const steps = [...runs[0].ratings.byGame.values()].map((s) => s.after);
-    expect(runs[0].peak!.rating).toBe(Math.max(...steps));
-    expect(runs[0].peak!.rating).toBeGreaterThan(
+    const peak = defined(runs[0].peak, "the run's peak");
+    expect(peak.rating).toBe(Math.max(...steps));
+    expect(peak.rating).toBeGreaterThan(
       runs[0].ratings.byCategory.blitz.rating,
     );
   });

@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { lineFromSans } from "./chess";
+import { keyAfter, line } from "../test/lines";
 import { addLine, edgeId, newRepertoire, type Repertoire } from "./repertoire";
 import { gradeCard, Rating, syncCards } from "./srs";
 import { cardWeakness, weaknessBelow, weakSpotWeights } from "./weakSpots";
 
-const keyAfter = (sans: string[]) => lineFromSans(sans)!.at(-1)!.to;
 const NOW = Date.now();
 
 /** Black: after 1.e4 c5 (Sicilian) and 1.e4 e5 (open game), all cards learned well and not due. */
@@ -14,7 +13,7 @@ function rep(): Repertoire {
     ["e4", "c5", "Nf3", "d6", "d4", "cxd4"],
     ["d4", "d5", "c4", "e6"],
   ])
-    r = addLine(r, lineFromSans(l)!);
+    r = addLine(r, line(l));
   r = syncCards(r);
   const long = NOW - 1000;
   r = {

@@ -1,7 +1,9 @@
 import { Chess } from "chessops/chess";
 import { parseFen } from "chessops/fen";
 import { describe, expect, it } from "vitest";
-import { type PlayedMove, playSan, START_KEY } from "./chess";
+import { defined } from "../test/defined";
+import { keyAfter, line } from "../test/lines";
+import { START_KEY } from "./chess";
 import { encodeBoard, legalMoves, moveIndex, sampleMove } from "./maiaEncoding";
 import { mergeData, sameSyncedContent } from "./merge";
 import {
@@ -17,17 +19,6 @@ import {
 import { gradeCard, Rating, syncCards } from "./srs";
 import { type AppData, EMPTY_DATA, type Profile, useApp } from "./store";
 import { classify } from "./sync";
-
-function line(sans: string[]): PlayedMove[] {
-  const out: PlayedMove[] = [];
-  let key = START_KEY;
-  for (const san of sans) {
-    const m = playSan(key, san)!;
-    out.push(m);
-    key = m.to;
-  }
-  return out;
-}
 
 const profile = (id: string, updatedAt = 1): Profile => ({
   id,
@@ -54,8 +45,6 @@ const data = (patch: Partial<AppData>): AppData => ({
   ...EMPTY_DATA,
   ...patch,
 });
-
-const keyAfter = (...sans: string[]) => line(sans).at(-1)!.to;
 
 describe("mergeData", () => {
   it("keeps items that exist on only one side", () => {
@@ -182,7 +171,12 @@ describe("maia encoding", () => {
       { uci: "c", san: "c", move: { from: 0, to: 3 }, p: 0.01 },
     ];
     for (const r of [0, 0.5, 0.99, 0.9999])
-      expect(sampleMove(preds, 0.02, () => r)!.uci).not.toBe("c");
+      expect(
+        defined(
+          sampleMove(preds, 0.02, () => r),
+          "a sample",
+        ).uci,
+      ).not.toBe("c");
   });
 });
 
@@ -280,21 +274,23 @@ describe("three-way merge (what each device changed since its last sync)", () =>
   it("a branch pruned on one device disappears on the other", () => {
     const b = add(synced(), ["e4", "c5", "Nf3"], 100);
     const desktop = {
-      ...deleteMove(b, keyAfter("e4"), "c7c5"),
+      ...deleteMove(b, keyAfter(["e4"]), "c7c5"),
       updatedAt: 200,
     };
     const phone = train(b, 300);
     const m = mergeData(wrap(phone), wrap(desktop), base(b)).repertoires[0];
     expect(sans(m).has("c5")).toBe(false);
     expect(
-      Object.keys(m.cards).every((id) => !id.startsWith(keyAfter("e4", "c5"))),
+      Object.keys(m.cards).every(
+        (id) => !id.startsWith(keyAfter(["e4", "c5"])),
+      ),
     ).toBe(true);
   });
 
   it("edits on both devices are combined: one adds, the other prunes elsewhere", () => {
     const b = add(synced(), ["e4", "c5", "Nf3"], 100);
     const desktop = {
-      ...deleteMove(b, keyAfter("e4"), "c7c5"),
+      ...deleteMove(b, keyAfter(["e4"]), "c7c5"),
       updatedAt: 200,
     };
     const phone = add(b, ["d4", "d5", "c4"], 150);
@@ -331,12 +327,12 @@ describe("three-way merge (what each device changed since its last sync)", () =>
 
   it("removing a note or drawing on one side removes it everywhere", () => {
     const b = setShapes(
-      setNote(synced(), keyAfter("e4"), "note"),
-      keyAfter("e4"),
+      setNote(synced(), keyAfter(["e4"]), "note"),
+      keyAfter(["e4"]),
       ["Rd5"],
     );
     const desktop = {
-      ...setShapes(setNote(b, keyAfter("e4"), ""), keyAfter("e4"), []),
+      ...setShapes(setNote(b, keyAfter(["e4"]), ""), keyAfter(["e4"]), []),
       updatedAt: 200,
     };
     const phone = add(b, ["d4"], 150);

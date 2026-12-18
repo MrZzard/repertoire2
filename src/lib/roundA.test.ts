@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineFromSans } from "./chess";
+import { line } from "../test/lines";
 import { addLine, newRepertoire, setPaused, setTrainDepth } from "./repertoire";
 import { gradeCard, Rating, State, syncCards } from "./srs";
 import { reviewOnlyPlan, type TrainPrefs, unlearnedMoves } from "./today";
@@ -14,7 +14,7 @@ const prepared = () =>
   syncCards(
     addLine(
       newRepertoire("player", "Scotch", "white"),
-      lineFromSans(["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4"])!,
+      line(["e4", "e5", "Nf3", "Nc6", "d4", "exd4", "Nxd4"]),
     ),
   );
 

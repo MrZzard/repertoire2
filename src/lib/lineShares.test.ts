@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { keyToFen, lineFromSans } from "./chess";
+import { keyAfter, line } from "../test/lines";
+import { keyToFen } from "./chess";
 import type { PlayedGame } from "./games";
 import { type ExplorerResult, explorerCacheKey } from "./lichess";
 import { composeShareOf, loadShareOf } from "./lineShares";
@@ -23,7 +24,6 @@ vi.mock("./lichess", async (importOriginal) => ({
   peekCache: (key: string) => device.memory.get(key),
 }));
 
-const keyAfter = (sans: string[]) => lineFromSans(sans)!.at(-1)!.to;
 const stats = (moves: [string, number][]): ExplorerResult => ({
   white: moves.reduce((a, [, n]) => a + n, 0),
   draws: 0,
@@ -124,7 +124,7 @@ describe("loadShareOf", () => {
       ["e4", "c5", "Nf3", "d6"],
       ["e4", "e5", "Nf3", "Nc6"],
     ])
-      rep = addLine(rep, lineFromSans(l)!);
+      rep = addLine(rep, line(l));
     const filters = { ratings: [2000, 1800], speeds: ["blitz"] };
     const cacheKey = (sans: string[]) =>
       explorerCacheKey({

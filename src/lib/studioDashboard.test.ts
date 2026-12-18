@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineFromSans } from "./chess";
+import { line } from "../test/lines";
 import { addLine, newRepertoire } from "./repertoire";
 import { newCard } from "./srs";
 import {
@@ -13,9 +13,7 @@ describe("Warm Studio dashboard real data", () => {
     const empty = newRepertoire("player", "Scotch", "white");
     expect(mainlinePreview(empty).length).toBe(1);
     const sans = ["e4", "e5", "Nf3", "Nc6", "d4"];
-    const line = lineFromSans(sans);
-    expect(line).not.toBeNull();
-    const rep = addLine(empty, line!);
+    const rep = addLine(empty, line(sans));
     expect(
       mainlinePreview(rep)
         .slice(1)
