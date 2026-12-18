@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { keyToFen, lineFromSans, moveFromBoard, uciToArrow } from '../lib/chess';
+import { lineFromSans, moveFromBoard, uciToArrow } from '../lib/chess';
 import { gamesOf, useGames } from '../lib/gamesStore';
-import { explorerCacheKey, peekCache, totalGames, warmCache, type ExplorerResult } from '../lib/lichess';
-import { practiceLines, type PracticeLine, type ShareOf } from '../lib/practiceLines';
-import { replyCounts } from '../lib/practiceReply';
-import { isMine, movesAt, reachable, ROOT, type PathStep, type Repertoire } from '../lib/repertoire';
+import { loadShareOf } from '../lib/lineShares';
+import { practiceLines, type PracticeLine } from '../lib/practiceLines';
+import { isMine, movesAt, ROOT, type PathStep, type Repertoire } from '../lib/repertoire';
 import { moveNo } from '../lib/analysis';
 import { playMoveSound } from '../lib/sound';
 import { useKey, useScrollToTop } from '../lib/hooks';
@@ -59,23 +58,8 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
   // (as the Tree's line thickness), otherwise from your own games.
   useEffect(() => {
     let alive = true;
-    const own = replyCounts(gamesOf(gamesData, rep.profileId), rep.side);
-    const query = (key: string) => ({ db: 'lichess' as const, fen: keyToFen(key), ratings: profile?.ratings ?? [], speeds: profile?.speeds ?? [] });
-    const theirs = [...reachable(rep.positions, startKey)].filter((key) => !isMine(rep, key) && movesAt(rep, key).length > 1);
-    const shareOf: ShareOf = (key, san) => {
-      const result = peekCache<ExplorerResult>(explorerCacheKey(query(key)));
-      const total = result ? totalGames(result) : 0;
-      if (result && total) {
-        const m = result.moves.find((x) => x.san === san);
-        return m ? totalGames(m) / total : 0;
-      }
-      const at = own.get(key);
-      const played = at ? [...at.values()].reduce((a, b) => a + b, 0) : 0;
-      return at && played ? (at.get(san) ?? 0) / played : undefined;
-    };
-    warmCache(theirs.map((key) => explorerCacheKey(query(key))))
-      .catch(() => 0)
-      .then(() => alive && setLines(practiceLines(rep, startKey, shareOf)));
+    const filters = { ratings: profile?.ratings ?? [], speeds: profile?.speeds ?? [] };
+    loadShareOf(rep, filters, gamesOf(gamesData, rep.profileId)).then((shareOf) => alive && setLines(practiceLines(rep, startKey, shareOf)));
     return () => {
       alive = false;
     };
