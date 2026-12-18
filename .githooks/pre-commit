@@ -1,0 +1,3 @@
+#!/bin/sh
+# Lint is left out until Biome reports nothing (the Biome clean-up's last ticket puts it back).
+npm run -s typecheck && npm run -s test

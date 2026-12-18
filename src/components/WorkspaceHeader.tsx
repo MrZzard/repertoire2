@@ -1,37 +1,65 @@
-import { useMemo } from 'react';
-import { Icon, type IconName } from './Icon';
-import { stats, type Repertoire } from '../lib/repertoire';
-import { counts } from '../lib/srs';
-import { orderedReps, useApp } from '../lib/store';
-import { useTodayPlan } from '../lib/today';
-import { t, useLang } from '../lib/i18n';
+import { useMemo } from "react";
+import { t, useLang } from "../lib/i18n";
+import { type Repertoire, stats } from "../lib/repertoire";
+import { counts } from "../lib/srs";
+import { orderedReps, useApp } from "../lib/store";
+import { useTodayPlan } from "../lib/today";
+import { Icon, type IconName } from "./Icon";
 
-export type StudioView = 'build' | 'train' | 'tree' | 'play' | 'skills' | 'games' | 'audit' | 'settings';
+export type StudioView =
+  | "build"
+  | "train"
+  | "tree"
+  | "play"
+  | "skills"
+  | "games"
+  | "audit"
+  | "settings";
 
 const ICONS: Record<StudioView, IconName> = {
-  build: 'board',
-  train: 'train',
-  tree: 'tree',
-  play: 'play',
-  skills: 'target',
-  games: 'games',
-  audit: 'audit',
-  settings: 'settings',
+  build: "board",
+  train: "train",
+  tree: "tree",
+  play: "play",
+  skills: "target",
+  games: "games",
+  audit: "audit",
+  settings: "settings",
 };
 
-export function WorkspaceHeader({ view, rep }: { view: StudioView; rep: Repertoire | null }) {
+export function WorkspaceHeader({
+  view,
+  rep,
+}: {
+  view: StudioView;
+  rep: Repertoire | null;
+}) {
   const setView = useApp((state) => state.setView);
   const setActiveRep = useApp((state) => state.setActiveRep);
   const data = useApp((state) => state.data);
   const deck = useApp((state) => state.trainDeck);
   const reps = useMemo(() => orderedReps(data, data.activeProfileId), [data]);
   const today = useTodayPlan();
-  const info = useMemo(() => rep ? { lines: stats(rep).lineEnds, cards: counts(rep).total } : null, [rep]);
+  const info = useMemo(
+    () =>
+      rep ? { lines: stats(rep).lineEnds, cards: counts(rep).total } : null,
+    [rep],
+  );
   useLang();
-  const active = { eyebrow: t(`ws.${view}.eyebrow`), title: t(`ws.${view}.title`), lead: t(`ws.${view}.lead`), icon: ICONS[view] };
-  const aboutRep = view === 'build' || view === 'tree' || view === 'audit';
-  const showSelector = aboutRep || (view === 'train' && deck === 'repertoire');
-  const total = view === 'train' ? t('ws.today', { n: today.total }) : aboutRep ? t('ws.lines', { n: info?.lines ?? 0 }) : null;
+  const active = {
+    eyebrow: t(`ws.${view}.eyebrow`),
+    title: t(`ws.${view}.title`),
+    lead: t(`ws.${view}.lead`),
+    icon: ICONS[view],
+  };
+  const aboutRep = view === "build" || view === "tree" || view === "audit";
+  const showSelector = aboutRep || (view === "train" && deck === "repertoire");
+  const total =
+    view === "train"
+      ? t("ws.today", { n: today.total })
+      : aboutRep
+        ? t("ws.lines", { n: info?.lines ?? 0 })
+        : null;
 
   return (
     <header className="studio-workspace-header">
@@ -43,11 +71,17 @@ export function WorkspaceHeader({ view, rep }: { view: StudioView; rep: Repertoi
       <div className="studio-workspace-meta">
         {showSelector && (
           <label className="studio-workspace-selector">
-            <span className="sr-only">{t('ws.workingRep')}</span>
-            <select className="input" aria-label={t('ws.workingRep')} value={rep?.id ?? ''}
-              onChange={(event) => setActiveRep(event.target.value)}>
+            <span className="sr-only">{t("ws.workingRep")}</span>
+            <select
+              className="input"
+              aria-label={t("ws.workingRep")}
+              value={rep?.id ?? ""}
+              onChange={(event) => setActiveRep(event.target.value)}
+            >
               {reps.map((r) => (
-                <option key={r.id} value={r.id}>{r.side === 'white' ? '♔' : '♚'} {r.name}</option>
+                <option key={r.id} value={r.id}>
+                  {r.side === "white" ? "♔" : "♚"} {r.name}
+                </option>
               ))}
             </select>
           </label>
@@ -57,8 +91,12 @@ export function WorkspaceHeader({ view, rep }: { view: StudioView; rep: Repertoi
             <Icon name={active.icon} size={15} /> {total}
           </span>
         )}
-        <button className="studio-back-home" type="button" onClick={() => setView('home')}>
-          <Icon name="home" size={16} /> {t('nav.home')}
+        <button
+          className="studio-back-home"
+          type="button"
+          onClick={() => setView("home")}
+        >
+          <Icon name="home" size={16} /> {t("nav.home")}
         </button>
       </div>
     </header>

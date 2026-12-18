@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 // Issue #40, review 1: without browser storage (no IndexedDB, as in some private windows) a change lives only in
 // memory, so the update banner's reload must keep refusing, however often it is pressed.
@@ -6,24 +6,28 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 const env = vi.hoisted(() => {
   // No `indexedDB` global: the stores get no IndexedDB store. They still listen for the page hiding.
-  vi.stubGlobal('addEventListener', () => {});
-  vi.stubGlobal('document', { addEventListener: () => {}, visibilityState: 'visible', documentElement: {} });
+  vi.stubGlobal("addEventListener", () => {});
+  vi.stubGlobal("document", {
+    addEventListener: () => {},
+    visibilityState: "visible",
+    documentElement: {},
+  });
   const reload = vi.fn();
-  vi.stubGlobal('location', { reload });
+  vi.stubGlobal("location", { reload });
   return { reload };
 });
 
-const { reloadForUpdate } = await import('./version');
-const { loadData, useApp } = await import('./store');
-const { loadGames } = await import('./gamesStore');
+const { reloadForUpdate } = await import("./version");
+const { loadData, useApp } = await import("./store");
+const { loadGames } = await import("./gamesStore");
 
-describe('reloadForUpdate without browser storage', () => {
+describe("reloadForUpdate without browser storage", () => {
   beforeAll(async () => {
     await loadData();
     await loadGames();
   });
 
-  it('#40-no-storage does not reload on a second press while a change is only in memory', async () => {
+  it("#40-no-storage does not reload on a second press while a change is only in memory", async () => {
     useApp.setState({ data: { ...useApp.getState().data } });
 
     expect(await reloadForUpdate()).toBe(false);

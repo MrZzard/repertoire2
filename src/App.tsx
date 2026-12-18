@@ -1,23 +1,34 @@
-import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
-import { loadCourses } from './lib/courses/courses';
-import { Footer } from './components/Footer';
-import { ErrorBoundary, ViewNotLoaded } from './components/ErrorBoundary';
-import { AnalysisPill } from './components/AnalysisPill';
-import { HomeView } from './components/HomeView';
-import { WorkspaceHeader } from './components/WorkspaceHeader';
-import { LegacyImportPrompt } from './components/LegacyImport';
-import { Icon, type IconName } from './components/Icon';
-import { SaveIndicator, SyncBanner, UpdateBanner } from './components/SaveIndicator';
-import { WhatsNew } from './components/WhatsNew';
-import { markVersionSeen } from './lib/changelog';
-import { TrainView } from './components/TrainView';
-import { googleClientId, preloadGoogle } from './lib/drive';
-import { useKey } from './lib/hooks';
-import { t, useLang, type MessageKey } from './lib/i18n';
-import { setAppearance, useAppearance } from './lib/appearance';
-import { useTodayPlan } from './lib/today';
-import { activeRep, PROFILE_COLORS, useApp, type View } from './lib/store';
-import { connectDrive, reconnectMessage, syncNow, useSync } from './lib/sync';
+import {
+  type ComponentType,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useState,
+} from "react";
+import { AnalysisPill } from "./components/AnalysisPill";
+import { ErrorBoundary, ViewNotLoaded } from "./components/ErrorBoundary";
+import { Footer } from "./components/Footer";
+import { HomeView } from "./components/HomeView";
+import { Icon, type IconName } from "./components/Icon";
+import { LegacyImportPrompt } from "./components/LegacyImport";
+import {
+  SaveIndicator,
+  SyncBanner,
+  UpdateBanner,
+} from "./components/SaveIndicator";
+import { TrainView } from "./components/TrainView";
+import { WhatsNew } from "./components/WhatsNew";
+import { WorkspaceHeader } from "./components/WorkspaceHeader";
+import { setAppearance, useAppearance } from "./lib/appearance";
+import { markVersionSeen } from "./lib/changelog";
+import { loadCourses } from "./lib/courses/courses";
+import { googleClientId, preloadGoogle } from "./lib/drive";
+import { useKey } from "./lib/hooks";
+import { type MessageKey, t, useLang } from "./lib/i18n";
+import { activeRep, PROFILE_COLORS, useApp, type View } from "./lib/store";
+import { connectDrive, reconnectMessage, syncNow, useSync } from "./lib/sync";
+import { useTodayPlan } from "./lib/today";
 
 // The views most visits never open load their code when first opened, so it is not in the first load (#7). Overview,
 // Train and the first start are what a visit opens with, so they stay in it.
@@ -30,27 +41,48 @@ const onOpen = <P extends object>(load: () => Promise<ComponentType<P>>) =>
       },
     ),
   );
-const AboutView = onOpen(() => import('./components/AboutView').then((m) => m.AboutView));
-const AuditView = onOpen(() => import('./components/AuditView').then((m) => m.AuditView));
-const BuildView = onOpen(() => import('./components/BuildView').then((m) => m.BuildView));
-const GamesView = onOpen(() => import('./components/GamesView').then((m) => m.GamesView));
-const PlayView = onOpen(() => import('./components/PlayView').then((m) => m.PlayView));
-const SettingsView = onOpen(() => import('./components/SettingsView').then((m) => m.SettingsView));
-const SkillsView = onOpen(() => import('./components/SkillsView').then((m) => m.SkillsView));
-const TreeView = onOpen(() => import('./components/TreeView').then((m) => m.TreeView));
+const AboutView = onOpen(() =>
+  import("./components/AboutView").then((m) => m.AboutView),
+);
+const AuditView = onOpen(() =>
+  import("./components/AuditView").then((m) => m.AuditView),
+);
+const BuildView = onOpen(() =>
+  import("./components/BuildView").then((m) => m.BuildView),
+);
+const GamesView = onOpen(() =>
+  import("./components/GamesView").then((m) => m.GamesView),
+);
+const PlayView = onOpen(() =>
+  import("./components/PlayView").then((m) => m.PlayView),
+);
+const SettingsView = onOpen(() =>
+  import("./components/SettingsView").then((m) => m.SettingsView),
+);
+const SkillsView = onOpen(() =>
+  import("./components/SkillsView").then((m) => m.SkillsView),
+);
+const TreeView = onOpen(() =>
+  import("./components/TreeView").then((m) => m.TreeView),
+);
 
-const NAV: { view: View; label: MessageKey; icon: IconName; needsRep: boolean }[] = [
-  { view: 'home', label: 'nav.home', icon: 'home', needsRep: false },
-  { view: 'train', label: 'nav.train', icon: 'train', needsRep: false },
-  { view: 'build', label: 'nav.build', icon: 'board', needsRep: true },
-  { view: 'tree', label: 'nav.tree', icon: 'tree', needsRep: true },
-  { view: 'play', label: 'nav.play', icon: 'play', needsRep: false },
-  { view: 'skills', label: 'nav.skills', icon: 'target', needsRep: false },
-  { view: 'games', label: 'nav.games', icon: 'games', needsRep: false },
-  { view: 'audit', label: 'nav.audit', icon: 'audit', needsRep: true },
+const NAV: {
+  view: View;
+  label: MessageKey;
+  icon: IconName;
+  needsRep: boolean;
+}[] = [
+  { view: "home", label: "nav.home", icon: "home", needsRep: false },
+  { view: "train", label: "nav.train", icon: "train", needsRep: false },
+  { view: "build", label: "nav.build", icon: "board", needsRep: true },
+  { view: "tree", label: "nav.tree", icon: "tree", needsRep: true },
+  { view: "play", label: "nav.play", icon: "play", needsRep: false },
+  { view: "skills", label: "nav.skills", icon: "target", needsRep: false },
+  { view: "games", label: "nav.games", icon: "games", needsRep: false },
+  { view: "audit", label: "nav.audit", icon: "audit", needsRep: true },
 ];
 
-const goHome = () => useApp.getState().setView('home');
+const goHome = () => useApp.getState().setView("home");
 
 export function App() {
   useLang();
@@ -62,16 +94,17 @@ export function App() {
   const trainDeck = useApp((s) => s.trainDeck);
   const { undoLast, redoLast, hideToast } = useApp.getState();
 
-  useKey(
-    (e) => {
-      if (!(e.ctrlKey || e.metaKey)) return;
-      if (e.key.toLowerCase() === 'z' && !e.shiftKey) undoLast();
-      else if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) redoLast();
-      else return;
-      e.preventDefault();
-    },
-    [],
-  );
+  useKey((e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (e.key.toLowerCase() === "z" && !e.shiftKey) undoLast();
+    else if (
+      e.key.toLowerCase() === "y" ||
+      (e.key.toLowerCase() === "z" && e.shiftKey)
+    )
+      redoLast();
+    else return;
+    e.preventDefault();
+  }, []);
 
   // Your own imported courses (kept on this device) join the training track.
   useEffect(() => {
@@ -86,15 +119,20 @@ export function App() {
   // #about opens the About page, so it can be linked to; the address follows while it is open.
   useEffect(() => {
     const fromHash = () => {
-      if (location.hash === '#about') useApp.getState().setView('about');
+      if (location.hash === "#about") useApp.getState().setView("about");
     };
     fromHash();
-    addEventListener('hashchange', fromHash);
-    return () => removeEventListener('hashchange', fromHash);
+    addEventListener("hashchange", fromHash);
+    return () => removeEventListener("hashchange", fromHash);
   }, []);
   useEffect(() => {
-    const want = view === 'about' ? '#about' : '';
-    if (location.hash !== want && (want || location.hash === '#about')) history.replaceState(null, '', location.pathname + location.search + want);
+    const want = view === "about" ? "#about" : "";
+    if (location.hash !== want && (want || location.hash === "#about"))
+      history.replaceState(
+        null,
+        "",
+        location.pathname + location.search + want,
+      );
   }, [view]);
 
   if (!loaded) return null;
@@ -102,7 +140,13 @@ export function App() {
   // screen, and its dialog must stay mounted until the import is saved (#28).
   const legacyPrompt = <LegacyImportPrompt key="legacy-import" />;
   if (!hasProfiles) {
-    if (view !== 'about') return <><Onboarding />{legacyPrompt}</>;
+    if (view !== "about")
+      return (
+        <>
+          <Onboarding />
+          {legacyPrompt}
+        </>
+      );
     return (
       <div className="app">
         <main>
@@ -118,18 +162,21 @@ export function App() {
   }
 
   const needsRep = NAV.find((n) => n.view === view)?.needsRep;
-  let content;
+  let content: ReactNode;
   if (needsRep && !rep) content = <HomeView />;
-  else if (view === 'build') content = <BuildView key={rep!.id} />;
-  else if (view === 'tree') content = <TreeView key={rep!.id} />;
+  else if (view === "build") content = <BuildView key={rep!.id} />;
+  else if (view === "tree") content = <TreeView key={rep!.id} />;
   // Today's session goes from repertoire to repertoire (selecting each), so it must not start over when the selection changes.
-  else if (view === 'train') content = <TrainView key={trainDeck === 'today' ? 'today' : (rep?.id ?? 'none')} />;
-  else if (view === 'games') content = <GamesView />;
-  else if (view === 'audit') content = <AuditView key={rep!.id} />;
-  else if (view === 'play') content = <PlayView />;
-  else if (view === 'skills') content = <SkillsView />;
-  else if (view === 'settings') content = <SettingsView />;
-  else if (view === 'about') content = <AboutView />;
+  else if (view === "train")
+    content = (
+      <TrainView key={trainDeck === "today" ? "today" : (rep?.id ?? "none")} />
+    );
+  else if (view === "games") content = <GamesView />;
+  else if (view === "audit") content = <AuditView key={rep!.id} />;
+  else if (view === "play") content = <PlayView />;
+  else if (view === "skills") content = <SkillsView />;
+  else if (view === "settings") content = <SettingsView />;
+  else if (view === "about") content = <AboutView />;
   else content = <HomeView />;
   content = <Suspense fallback={<ViewLoading />}>{content}</Suspense>;
 
@@ -141,12 +188,21 @@ export function App() {
         <SyncBanner />
         <main>
           <ErrorBoundary key={view} onReset={goHome}>
-            {(view === 'build' || view === 'train' || view === 'tree' || view === 'play' || view === 'skills' || view === 'games' || view === 'audit' || view === 'settings') ? (
+            {view === "build" ||
+            view === "train" ||
+            view === "tree" ||
+            view === "play" ||
+            view === "skills" ||
+            view === "games" ||
+            view === "audit" ||
+            view === "settings" ? (
               <div className={`studio-workspace studio-workspace-${view}`}>
                 <WorkspaceHeader view={view} rep={rep} />
                 {content}
               </div>
-            ) : content}
+            ) : (
+              content
+            )}
           </ErrorBoundary>
         </main>
         <Footer />
@@ -165,7 +221,12 @@ export function App() {
                 {toast.action.label}
               </button>
             )}
-            <button className="btn sm icon ghost" style={{ color: 'inherit', border: 0 }} onClick={hideToast} aria-label={t('top.close')}>
+            <button
+              className="btn sm icon ghost"
+              style={{ color: "inherit", border: 0 }}
+              onClick={hideToast}
+              aria-label={t("top.close")}
+            >
               <Icon name="x" size={14} />
             </button>
           </div>
@@ -182,7 +243,7 @@ function ViewLoading() {
   useLang();
   return (
     <div className="view-loading" role="status">
-      <div className="muted">{t('nav.loading')}</div>
+      <div className="muted">{t("nav.loading")}</div>
       <div className="progress tc-indeterminate" aria-hidden="true">
         <div />
       </div>
@@ -196,27 +257,38 @@ function SyncButton() {
   const error = useSync((s) => s.error);
   const setView = useApp((s) => s.setView);
   const showToast = useApp((s) => s.showToast);
-  if (status === 'unconfigured' || status === 'off') return null;
+  if (status === "unconfigured" || status === "off") return null;
   const color =
-    status === 'synced' ? 'var(--mine)' : status === 'error' ? 'var(--gap)' : status === 'syncing' ? 'var(--accent)' : 'var(--due)';
+    status === "synced"
+      ? "var(--mine)"
+      : status === "error"
+        ? "var(--gap)"
+        : status === "syncing"
+          ? "var(--accent)"
+          : "var(--due)";
   const title =
-    status === 'synced'
-      ? t('sync.synced')
-      : status === 'syncing'
-        ? t('sync.syncing')
-        : status === 'pending'
-          ? t('sync.pending')
-          : status === 'needs-auth'
-            ? t('sync.needsAuth')
-            : t('sync.error', { error: error ?? '' });
+    status === "synced"
+      ? t("sync.synced")
+      : status === "syncing"
+        ? t("sync.syncing")
+        : status === "pending"
+          ? t("sync.pending")
+          : status === "needs-auth"
+            ? t("sync.needsAuth")
+            : t("sync.error", { error: error ?? "" });
   const click = () => {
-    if (status === 'needs-auth') void reconnectMessage().then(showToast);
-    else if (status === 'error') setView('settings');
+    if (status === "needs-auth") void reconnectMessage().then(showToast);
+    else if (status === "error") setView("settings");
     else syncNow();
   };
   return (
-    <button className="btn icon ghost" onClick={click} title={title} style={{ color }}>
-      <Icon name={status === 'syncing' ? 'refresh' : 'cloud'} />
+    <button
+      className="btn icon ghost"
+      onClick={click}
+      title={title}
+      style={{ color }}
+    >
+      <Icon name={status === "syncing" ? "refresh" : "cloud"} />
     </button>
   );
 }
@@ -229,8 +301,8 @@ function TopBar() {
   const rep = useApp(activeRep);
   const canUndo = useApp((s) => s.undo.length > 0);
   const canRedo = useApp((s) => s.redo.length > 0);
-  const { setView, setTrainDeck, setActiveProfile, undoLast, redoLast } = useApp.getState();
-
+  const { setView, setTrainDeck, setActiveProfile, undoLast, redoLast } =
+    useApp.getState();
 
   // The same number as on the Overview and in today's session.
   const due = useTodayPlan().total;
@@ -239,11 +311,33 @@ function TopBar() {
     <header className="topbar">
       {/* Left: identity, selection and navigation. It wraps onto a second line on narrow screens. */}
       <div className="topbar-left">
-        <div className="brand studio-brand" role="img" aria-label="Repertoire 2 — original chess knight and laurel">
-          <img className="studio-brand-original" src={`${import.meta.env.BASE_URL}brand-lockup-v2.svg?v=round-b`} alt="" width="248" height="77" />
+        <div
+          className="brand studio-brand"
+          role="img"
+          aria-label="Repertoire 2 — original chess knight and laurel"
+        >
+          <img
+            className="studio-brand-original"
+            src={`${import.meta.env.BASE_URL}brand-lockup-v2.svg?v=round-b`}
+            alt=""
+            width="248"
+            height="77"
+          />
           <div className="studio-brand-compact" aria-hidden="true">
-            <img className="studio-brand-knight studio-knight-light" src={`${import.meta.env.BASE_URL}brand-knight.svg?v=round-b`} alt="" width="48" height="48" />
-            <img className="studio-brand-knight studio-knight-dark" src={`${import.meta.env.BASE_URL}brand-knight.svg?v=brand3`} alt="" width="48" height="48" />
+            <img
+              className="studio-brand-knight studio-knight-light"
+              src={`${import.meta.env.BASE_URL}brand-knight.svg?v=round-b`}
+              alt=""
+              width="48"
+              height="48"
+            />
+            <img
+              className="studio-brand-knight studio-knight-dark"
+              src={`${import.meta.env.BASE_URL}brand-knight.svg?v=brand3`}
+              alt=""
+              width="48"
+              height="48"
+            />
             <span>Repertoire 2</span>
           </div>
         </div>
@@ -253,7 +347,7 @@ function TopBar() {
             {data.profiles.map((p) => (
               <button
                 key={p.id}
-                className={`profile-pill ${p.id === data.activeProfileId ? 'on' : ''}`}
+                className={`profile-pill ${p.id === data.activeProfileId ? "on" : ""}`}
                 onClick={() => setActiveProfile(p.id)}
                 title={p.name}
               >
@@ -266,40 +360,104 @@ function TopBar() {
           </div>
         )}
 
-
         <nav className="nav">
           {NAV.map((n) => (
-            <button key={n.view} className={view === n.view ? 'on' : ''} disabled={n.needsRep && !rep} onClick={() => { if (n.view === 'train') setTrainDeck('today'); setView(n.view); }} title={t(n.label)}>
+            <button
+              key={n.view}
+              className={view === n.view ? "on" : ""}
+              disabled={n.needsRep && !rep}
+              onClick={() => {
+                if (n.view === "train") setTrainDeck("today");
+                setView(n.view);
+              }}
+              title={t(n.label)}
+            >
               <Icon name={n.icon} size={16} />
               <span className="label">{t(n.label)}</span>
-              {n.view === 'train' && due > 0 && <span className="badge due">{due}</span>}
+              {n.view === "train" && due > 0 && (
+                <span className="badge due">{due}</span>
+              )}
             </button>
           ))}
           <div className="studio-nav-spacer" aria-hidden="true" />
-          <button className={view === 'settings' ? 'on studio-nav-settings' : 'studio-nav-settings'} onClick={() => setView('settings')} title={t('nav.settings')}>
+          <button
+            className={
+              view === "settings"
+                ? "on studio-nav-settings"
+                : "studio-nav-settings"
+            }
+            onClick={() => setView("settings")}
+            title={t("nav.settings")}
+          >
             <Icon name="settings" size={17} />
-            <span className="label">{t('nav.settings')}</span>
+            <span className="label">{t("nav.settings")}</span>
           </button>
         </nav>
       </div>
 
       {/* Right: always visible, whatever the window width. */}
       <div className="topbar-right">
-        <div className="studio-appearance-toggle" role="group" aria-label={t('top.appearance')}>
-          <button type="button" className={appearance === 'light' ? 'on' : ''} title={t('top.light')} aria-label={t('top.light')} aria-pressed={appearance === 'light'} onClick={() => setAppearance('light')}><Icon name="sun" size={17}/></button>
-          <button type="button" className={appearance === 'auto' ? 'on' : ''} title={t('top.auto')} aria-label={t('top.autoLabel')} aria-pressed={appearance === 'auto'} onClick={() => setAppearance('auto')}><Icon name="monitor" size={17}/></button>
-          <button type="button" className={appearance === 'dark' ? 'on' : ''} title={t('top.dark')} aria-label={t('top.dark')} aria-pressed={appearance === 'dark'} onClick={() => setAppearance('dark')}><Icon name="moon" size={17}/></button>
+        <div
+          className="studio-appearance-toggle"
+          role="group"
+          aria-label={t("top.appearance")}
+        >
+          <button
+            type="button"
+            className={appearance === "light" ? "on" : ""}
+            title={t("top.light")}
+            aria-label={t("top.light")}
+            aria-pressed={appearance === "light"}
+            onClick={() => setAppearance("light")}
+          >
+            <Icon name="sun" size={17} />
+          </button>
+          <button
+            type="button"
+            className={appearance === "auto" ? "on" : ""}
+            title={t("top.auto")}
+            aria-label={t("top.autoLabel")}
+            aria-pressed={appearance === "auto"}
+            onClick={() => setAppearance("auto")}
+          >
+            <Icon name="monitor" size={17} />
+          </button>
+          <button
+            type="button"
+            className={appearance === "dark" ? "on" : ""}
+            title={t("top.dark")}
+            aria-label={t("top.dark")}
+            aria-pressed={appearance === "dark"}
+            onClick={() => setAppearance("dark")}
+          >
+            <Icon name="moon" size={17} />
+          </button>
         </div>
         <AnalysisPill />
         <SaveIndicator />
         <SyncButton />
-        <button className="btn icon ghost" disabled={!canUndo} onClick={undoLast} title={t('top.undo')}>
+        <button
+          className="btn icon ghost"
+          disabled={!canUndo}
+          onClick={undoLast}
+          title={t("top.undo")}
+        >
           <Icon name="undo" />
         </button>
-        <button className="btn icon ghost" disabled={!canRedo} onClick={redoLast} title={t('top.redo')}>
+        <button
+          className="btn icon ghost"
+          disabled={!canRedo}
+          onClick={redoLast}
+          title={t("top.redo")}
+        >
           <Icon name="redo" />
         </button>
-        <button className={`btn icon topbar-settings ${view === 'settings' ? '' : 'ghost'}`} onClick={() => setView('settings')} title={t('nav.settings')} aria-label={t('nav.settings')}>
+        <button
+          className={`btn icon topbar-settings ${view === "settings" ? "" : "ghost"}`}
+          onClick={() => setView("settings")}
+          title={t("nav.settings")}
+          aria-label={t("nav.settings")}
+        >
           <Icon name="settings" />
         </button>
       </div>
@@ -308,9 +466,9 @@ function TopBar() {
 }
 
 const LEVELS: { label: MessageKey; ratings: number[]; rating: number }[] = [
-  { label: 'level.beginner', ratings: [0, 1000, 1200], rating: 1000 },
-  { label: 'level.club', ratings: [1400, 1600, 1800], rating: 1500 },
-  { label: 'level.strong', ratings: [1800, 2000, 2200], rating: 2000 },
+  { label: "level.beginner", ratings: [0, 1000, 1200], rating: 1000 },
+  { label: "level.club", ratings: [1400, 1600, 1800], rating: 1500 },
+  { label: "level.strong", ratings: [1800, 2000, 2200], rating: 2000 },
 ];
 
 function Onboarding() {
@@ -318,7 +476,7 @@ function Onboarding() {
   const { addProfile, setActiveProfile, showToast } = useApp.getState();
   // Someone new has nothing older to compare with: no "What's new" for them after they start.
   useEffect(() => markVersionSeen(), []);
-  const [people, setPeople] = useState([{ name: '', level: 1 }]);
+  const [people, setPeople] = useState([{ name: "", level: 1 }]);
   const [loading, setLoading] = useState(false);
   const driveReady = !!googleClientId();
 
@@ -327,10 +485,10 @@ function Onboarding() {
       .filter((p, i) => p.name.trim() || i === 0)
       .map((p, i) =>
         addProfile({
-          name: p.name.trim() || t('start.me'),
+          name: p.name.trim() || t("start.me"),
           color: PROFILE_COLORS[i % PROFILE_COLORS.length],
           ratings: LEVELS[p.level].ratings,
-          speeds: ['blitz', 'rapid', 'classical'],
+          speeds: ["blitz", "rapid", "classical"],
           rating: LEVELS[p.level].rating,
         }),
       );
@@ -341,7 +499,7 @@ function Onboarding() {
     setLoading(true);
     try {
       await connectDrive();
-      if (!useApp.getState().data.profiles.length) showToast(t('start.noData'));
+      if (!useApp.getState().data.profiles.length) showToast(t("start.noData"));
     } catch (e) {
       showToast((e as Error).message);
     } finally {
@@ -353,29 +511,59 @@ function Onboarding() {
     setPeople((ps) => ps.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   return (
-    <div className="studio-onboarding" style={{ minHeight: '100%', display: 'grid', gridTemplateRows: '1fr auto', gridTemplateColumns: 'minmax(0, 1fr)', padding: 16 }}>
-      <div className="card card-pad stack" style={{ width: 'min(560px, 100%)', gap: 16, alignSelf: 'center', justifySelf: 'center' }}>
+    <div
+      className="studio-onboarding"
+      style={{
+        minHeight: "100%",
+        display: "grid",
+        gridTemplateRows: "1fr auto",
+        gridTemplateColumns: "minmax(0, 1fr)",
+        padding: 16,
+      }}
+    >
+      <div
+        className="card card-pad stack"
+        style={{
+          width: "min(560px, 100%)",
+          gap: 16,
+          alignSelf: "center",
+          justifySelf: "center",
+        }}
+      >
         <div className="row">
-          <img className="studio-inline-brand" src={`${import.meta.env.BASE_URL}brand-transparent.svg?v=round-a`} alt="Repertoire 2" width="46" height="46" />
+          <img
+            className="studio-inline-brand"
+            src={`${import.meta.env.BASE_URL}brand-transparent.svg?v=round-a`}
+            alt="Repertoire 2"
+            width="46"
+            height="46"
+          />
           <div>
-            <h2 style={{ fontSize: 22 }}>{t('start.title')}</h2>
-            <div className="muted">{t('start.lead')}</div>
+            <h2 style={{ fontSize: 22 }}>{t("start.title")}</h2>
+            <div className="muted">{t("start.lead")}</div>
           </div>
         </div>
-        <div className="help">{t('start.help')}</div>
+        <div className="help">{t("start.help")}</div>
         {people.map((p, i) => (
           <div key={i} className="field">
-            <label>{i === 0 ? t('start.yourName') : t('start.player', { n: i + 1 })}</label>
+            <label>
+              {i === 0 ? t("start.yourName") : t("start.player", { n: i + 1 })}
+            </label>
             <div className="row wrap">
               <input
                 className="input"
-                style={{ flex: '1 1 160px', minWidth: 0 }}
-                placeholder={t('start.name')}
+                style={{ flex: "1 1 160px", minWidth: 0 }}
+                placeholder={t("start.name")}
                 value={p.name}
                 autoFocus={i === 0}
                 onChange={(e) => update(i, { name: e.target.value })}
               />
-              <select className="input" style={{ minWidth: 0, maxWidth: '100%' }} value={p.level} onChange={(e) => update(i, { level: Number(e.target.value) })}>
+              <select
+                className="input"
+                style={{ minWidth: 0, maxWidth: "100%" }}
+                value={p.level}
+                onChange={(e) => update(i, { level: Number(e.target.value) })}
+              >
                 {LEVELS.map((l, j) => (
                   <option key={j} value={j}>
                     {t(l.label)}
@@ -383,7 +571,13 @@ function Onboarding() {
                 ))}
               </select>
               {i > 0 && (
-                <button className="btn icon ghost" title={t('start.remove')} onClick={() => setPeople((ps) => ps.filter((_, j) => j !== i))}>
+                <button
+                  className="btn icon ghost"
+                  title={t("start.remove")}
+                  onClick={() =>
+                    setPeople((ps) => ps.filter((_, j) => j !== i))
+                  }
+                >
                   <Icon name="x" size={16} />
                 </button>
               )}
@@ -391,23 +585,40 @@ function Onboarding() {
           </div>
         ))}
         <div>
-          <button className="btn sm ghost" onClick={() => setPeople((ps) => [...ps, { name: '', level: 1 }])}>
-            <Icon name="plus" size={14} /> {t('start.addPlayer')}
+          <button
+            className="btn sm ghost"
+            onClick={() => setPeople((ps) => [...ps, { name: "", level: 1 }])}
+          >
+            <Icon name="plus" size={14} /> {t("start.addPlayer")}
           </button>
         </div>
         <div className="row wrap">
-          <span className="help">{t('start.later')}</span>
+          <span className="help">{t("start.later")}</span>
           <span className="spacer" />
           <button className="btn primary" onClick={start}>
-            {t('start.go')}
+            {t("start.go")}
           </button>
         </div>
         {driveReady && (
-          <div className="stack" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
-            <div className="help">{t('start.otherDevice')}</div>
+          <div
+            className="stack"
+            style={{
+              gap: 8,
+              borderTop: "1px solid var(--border)",
+              paddingTop: 14,
+            }}
+          >
+            <div className="help">{t("start.otherDevice")}</div>
             <div>
-              <button className="btn" disabled={loading} onPointerEnter={preloadGoogle} onFocus={preloadGoogle} onClick={loadFromDrive}>
-                <Icon name="cloud" size={16} /> {loading ? t('start.loading') : t('start.fromDrive')}
+              <button
+                className="btn"
+                disabled={loading}
+                onPointerEnter={preloadGoogle}
+                onFocus={preloadGoogle}
+                onClick={loadFromDrive}
+              >
+                <Icon name="cloud" size={16} />{" "}
+                {loading ? t("start.loading") : t("start.fromDrive")}
               </button>
             </div>
           </div>

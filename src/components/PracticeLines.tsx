@@ -1,30 +1,49 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { lineFromSans, moveFromBoard, uciToArrow } from '../lib/chess';
-import { gamesOf, useGames } from '../lib/gamesStore';
-import { loadShareOf } from '../lib/lineShares';
-import { practiceLines, type PracticeLine } from '../lib/practiceLines';
-import { isMine, movesAt, ROOT, type PathStep, type Repertoire } from '../lib/repertoire';
-import { moveNo } from '../lib/analysis';
-import { playMoveSound } from '../lib/sound';
-import { useKey, useScrollToTop } from '../lib/hooks';
-import { activeProfile, useApp } from '../lib/store';
-import { Board, moveArrow, type Shape } from './Board';
-import { OpeningLabel } from './OpeningLabel';
-import { AuthorText, PositionLinks, tailOf, useFlash } from './TrainView';
-import { rich, t, useLang } from '../lib/i18n';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { moveNo } from "../lib/analysis";
+import { lineFromSans, moveFromBoard, uciToArrow } from "../lib/chess";
+import { gamesOf, useGames } from "../lib/gamesStore";
+import { useKey, useScrollToTop } from "../lib/hooks";
+import { rich, t, useLang } from "../lib/i18n";
+import { loadShareOf } from "../lib/lineShares";
+import { type PracticeLine, practiceLines } from "../lib/practiceLines";
+import {
+  isMine,
+  movesAt,
+  type PathStep,
+  type Repertoire,
+  ROOT,
+} from "../lib/repertoire";
+import { playMoveSound } from "../lib/sound";
+import { activeProfile, useApp } from "../lib/store";
+import { Board, moveArrow, type Shape } from "./Board";
+import { OpeningLabel } from "./OpeningLabel";
+import { AuthorText, PositionLinks, tailOf, useFlash } from "./TrainView";
 
 interface Words {
   label: string;
   text: string;
 }
 
-const pct = (x: number) => (x >= 0.1 ? `${Math.round(x * 100)}%` : x >= 0.01 ? `${(x * 100).toFixed(1)}%` : '<1%');
+const pct = (x: number) =>
+  x >= 0.1
+    ? `${Math.round(x * 100)}%`
+    : x >= 0.01
+      ? `${(x * 100).toFixed(1)}%`
+      : "<1%";
 
 /**
  * Practice whole lines: every line of the repertoire (or of the branch you train from), each to its end and past the
  * training depth, the lines you meet most often first. Nothing is graded: the cards keep their schedule.
  */
-export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start: PathStep[]; onExit: () => void }) {
+export function PracticeSession({
+  rep,
+  start,
+  onExit,
+}: {
+  rep: Repertoire;
+  start: PathStep[];
+  onExit: () => void;
+}) {
   useScrollToTop();
   useLang();
   const profile = useApp(activeProfile);
@@ -47,7 +66,8 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
   const [attempt, setAttempt] = useState(1);
   const [flash, triggerFlash] = useFlash();
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
+  const later = (fn: () => void, ms: number) =>
+    timers.current.push(setTimeout(fn, ms));
   const clearTimers = () => {
     timers.current.forEach(clearTimeout);
     timers.current = [];
@@ -58,8 +78,13 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
   // (as the Tree's line thickness), otherwise from your own games.
   useEffect(() => {
     let alive = true;
-    const filters = { ratings: profile?.ratings ?? [], speeds: profile?.speeds ?? [] };
-    loadShareOf(rep, filters, gamesOf(gamesData, rep.profileId)).then((shareOf) => alive && setLines(practiceLines(rep, startKey, shareOf)));
+    const filters = {
+      ratings: profile?.ratings ?? [],
+      speeds: profile?.speeds ?? [],
+    };
+    loadShareOf(rep, filters, gamesOf(gamesData, rep.profileId)).then(
+      (shareOf) => alive && setLines(practiceLines(rep, startKey, shareOf)),
+    );
     return () => {
       alive = false;
     };
@@ -91,26 +116,40 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
     if (k === steps.length) {
       setBusy(true);
       if (missed) {
-        setMessage(t('pl.endAgain'));
+        setMessage(t("pl.endAgain"));
         later(() => goTo(index), 1600);
         return;
       }
-      setMessage(line.via !== undefined ? t('pl.endVia', { move: `${moveNo(start.length + line.via)}${steps[line.via].san}` }) : t('pl.end'));
+      setMessage(
+        line.via !== undefined
+          ? t("pl.endVia", {
+              move: `${moveNo(start.length + line.via)}${steps[line.via].san}`,
+            })
+          : t("pl.end"),
+      );
       setStats((s) => ({ ...s, lines: s.lines + 1 }));
       later(() => goTo(index + 1), 1400);
       return;
     }
     if (isMine(rep, next.from)) return;
     setBusy(true);
-    const timer = setTimeout(() => {
-      playMoveSound(next);
-      setShown(next.to);
-      setK(k + 1);
-      setBusy(false);
-      const said = next.comment?.trim();
-      const note = rep.notes[next.to]?.trim();
-      setTheirs([...(said ? [{ label: `${moveNo(start.length + k)}${next.san}`, text: said }] : []), ...(note ? [{ label: t('tr.note'), text: note }] : [])]);
-    }, k === 0 ? 700 : 450);
+    const timer = setTimeout(
+      () => {
+        playMoveSound(next);
+        setShown(next.to);
+        setK(k + 1);
+        setBusy(false);
+        const said = next.comment?.trim();
+        const note = rep.notes[next.to]?.trim();
+        setTheirs([
+          ...(said
+            ? [{ label: `${moveNo(start.length + k)}${next.san}`, text: said }]
+            : []),
+          ...(note ? [{ label: t("tr.note"), text: note }] : []),
+        ]);
+      },
+      k === 0 ? 700 : 450,
+    );
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [line, k]);
@@ -121,28 +160,28 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
     if (!m) return;
     playMoveSound(m);
     if (m.uci === next.uci) {
-      triggerFlash('flash-good');
+      triggerFlash("flash-good");
       setShapes([]);
       setMessage(null);
       setStats((s) => ({ ...s, good: s.good + 1 }));
       setShown(next.to);
       setK(k + 1);
       const text = next.comment?.trim();
-      setMine(text ? [{ label: `${moveNo(start.length + k)}${next.san}`, text }] : []);
+      setMine(
+        text ? [{ label: `${moveNo(start.length + k)}${next.san}`, text }] : [],
+      );
       setTheirs([]);
       return;
     }
     const other = movesAt(rep, pos).some((x) => x.uci === m.uci);
     if (!other) {
-      triggerFlash('flash-bad');
+      triggerFlash("flash-bad");
       setStats((s) => ({ ...s, bad: s.bad + 1 }));
       setMissed(true);
     }
     setShown(m.to);
     setBusy(true);
-    setMessage(
-      rich(other ? 'pl.alsoYours' : 'pl.repPlays', { san: next.san }),
-    );
+    setMessage(rich(other ? "pl.alsoYours" : "pl.repPlays", { san: next.san }));
     later(() => {
       setShown(pos);
       setBusy(false);
@@ -152,31 +191,48 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
 
   useKey(
     (e) => {
-      if (e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey && lines && index < lines.length) goTo(index + 1);
+      if (
+        e.key.toLowerCase() === "n" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        lines &&
+        index < lines.length
+      )
+        goTo(index + 1);
     },
     [lines, index],
   );
 
   const header = (
     <div className="row">
-      <h2>{t('pl.title')}</h2>
+      <h2>{t("pl.title")}</h2>
       <span className="spacer" />
-      <span className="badge mine">{t('tr.right', { n: stats.good })}</span>
-      <span className="badge gap">{t('tr.wrong', { n: stats.bad })}</span>
+      <span className="badge mine">{t("tr.right", { n: stats.good })}</span>
+      <span className="badge gap">{t("tr.wrong", { n: stats.bad })}</span>
     </div>
   );
 
   const unknown = useMemo(() => !!lines?.some((l) => !l.known), [lines]);
   // The same array while nothing changes: a new one would set the board up again and drop a piece you had picked up.
   const lastUci = k ? steps[k - 1]?.uci : start.at(-1)?.uci;
-  const lastMove = useMemo(() => (shown === pos && lastUci ? uciToArrow(lastUci) : null), [shown === pos, lastUci]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lastMove = useMemo(
+    () => (shown === pos && lastUci ? uciToArrow(lastUci) : null),
+    [shown === pos, lastUci],
+  ); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (lines && index >= lines.length) {
     return (
-      <div style={{ maxWidth: 560, margin: '40px auto' }} className="card card-pad stack">
-        <h2>{lines.length ? t('pl.allPlayed', { n: lines.length }) : t('pl.none')}</h2>
+      <div
+        style={{ maxWidth: 560, margin: "40px auto" }}
+        className="card card-pad stack"
+      >
+        <h2>
+          {lines.length ? t("pl.allPlayed", { n: lines.length }) : t("pl.none")}
+        </h2>
         {lines.length > 0 && (
-          <div className="muted">{t('pl.result', { good: stats.good, bad: stats.bad })}</div>
+          <div className="muted">
+            {t("pl.result", { good: stats.good, bad: stats.bad })}
+          </div>
         )}
         <div className="row">
           {lines.length > 0 && (
@@ -187,11 +243,11 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
                 goTo(0);
               }}
             >
-              {t('pl.again')}
+              {t("pl.again")}
             </button>
           )}
           <button className="btn" onClick={onExit}>
-            {t('tr.back')}
+            {t("tr.back")}
           </button>
         </div>
       </div>
@@ -218,37 +274,71 @@ export function PracticeSession({ rep, start, onExit }: { rep: Repertoire; start
           <div className="small muted">
             {lines ? (
               <>
-                {t('pl.lineOf', { i: index + 1, n: lines.length })}
-                {attempt > 1 && t('pl.try', { n: attempt })}
-                {line?.known && t(start.length ? 'pl.aboutHere' : 'pl.about', { pct: pct(line.reach) })}
+                {t("pl.lineOf", { i: index + 1, n: lines.length })}
+                {attempt > 1 && t("pl.try", { n: attempt })}
+                {line?.known &&
+                  t(start.length ? "pl.aboutHere" : "pl.about", {
+                    pct: pct(line.reach),
+                  })}
               </>
             ) : (
-              t('pl.finding')
+              t("pl.finding")
             )}
           </div>
           <div className="progress">
-            <div style={{ width: `${lines?.length ? (index / lines.length) * 100 : 0}%` }} />
+            <div
+              style={{
+                width: `${lines?.length ? (index / lines.length) * 100 : 0}%`,
+              }}
+            />
           </div>
-          <div className="small muted train-context">{tailOf(sans) || t('tr.start')}</div>
-          <OpeningLabel keys={(lineFromSans(sans) ?? []).map((m) => m.to)} reserve />
-          <div className="feedback info">{message ?? (!line ? '…' : next && isMine(rep, pos) ? t('tr.yourMove') : t('pl.opponent'))}</div>
+          <div className="small muted train-context">
+            {tailOf(sans) || t("tr.start")}
+          </div>
+          <OpeningLabel
+            keys={(lineFromSans(sans) ?? []).map((m) => m.to)}
+            reserve
+          />
+          <div className="feedback info">
+            {message ??
+              (!line
+                ? "…"
+                : next && isMine(rep, pos)
+                  ? t("tr.yourMove")
+                  : t("pl.opponent"))}
+          </div>
           <div className="row">
-            <button className="btn" onClick={() => goTo(index)} disabled={!line}>
-              {t('pl.restart')}
+            <button
+              className="btn"
+              onClick={() => goTo(index)}
+              disabled={!line}
+            >
+              {t("pl.restart")}
             </button>
-            <button className="btn" onClick={() => goTo(index + 1)} disabled={!line} title={t('pl.nextTitle')}>
-              {t('pl.next')}
+            <button
+              className="btn"
+              onClick={() => goTo(index + 1)}
+              disabled={!line}
+              title={t("pl.nextTitle")}
+            >
+              {t("pl.next")}
             </button>
             <span className="spacer" />
             <button className="btn ghost" onClick={onExit}>
-              {t('tr.stop')}
+              {t("tr.stop")}
             </button>
           </div>
-          <PositionLinks line={lineFromSans(sans) ?? []} positionKey={pos} orientation={rep.side} />
+          <PositionLinks
+            line={lineFromSans(sans) ?? []}
+            positionKey={pos}
+            orientation={rep.side}
+          />
           <AuthorText words={[...mine, ...theirs]} />
           <div className="small faint">
-            {rep.trainDepth ? t('pl.helpDepth', { depth: rep.trainDepth }) : t('pl.help')}
-            {unknown && t('pl.unknown')}
+            {rep.trainDepth
+              ? t("pl.helpDepth", { depth: rep.trainDepth })
+              : t("pl.help")}
+            {unknown && t("pl.unknown")}
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 // Spacing and back-off for Lichess requests: a port of extract-pgn's converter/src/explorer/RequestPacing.ts.
-import { t } from './i18n';
+import { t } from "./i18n";
 
 export interface Clock {
   now(): number;
@@ -16,12 +16,12 @@ const maxSpacingMultiplier = 10;
 const tooManyRequests = 429;
 const serverErrorFloor = 500;
 
-type Failure = 'tooManyRequests' | 'unavailable';
+type Failure = "tooManyRequests" | "unavailable";
 
 /** Lichess failed too many times in a row (429, 5xx or no connection). */
 export class ExplorerUnavailableError extends Error {
   constructor() {
-    super(t('lc.unavailable'));
+    super(t("lc.unavailable"));
   }
 }
 
@@ -40,35 +40,51 @@ export class RequestPacing {
     for (;;) {
       await this.waitForTurn();
       const outcome = await this.attempt(request);
-      if (typeof outcome !== 'string') {
-        this.spacingMultiplier = Math.max(this.spacingMultiplier * successShrink, 1);
+      if (typeof outcome !== "string") {
+        this.spacingMultiplier = Math.max(
+          this.spacingMultiplier * successShrink,
+          1,
+        );
         return outcome;
       }
       failuresInARow += 1;
-      if (failuresInARow === maxFailuresInARow) throw new ExplorerUnavailableError();
-      this.spacingMultiplier = Math.min(this.spacingMultiplier * spacingGrowth, maxSpacingMultiplier);
+      if (failuresInARow === maxFailuresInARow)
+        throw new ExplorerUnavailableError();
+      this.spacingMultiplier = Math.min(
+        this.spacingMultiplier * spacingGrowth,
+        maxSpacingMultiplier,
+      );
       const pause = pauseAfter(failuresInARow);
-      if (outcome === 'tooManyRequests') {
-        console.warn(`Lichess answered too many requests: backing off for ${Math.round(pause / 1000)} s`);
+      if (outcome === "tooManyRequests") {
+        console.warn(
+          `Lichess answered too many requests: backing off for ${Math.round(pause / 1000)} s`,
+        );
       }
       await this.clock.wait(pause);
     }
   }
 
-  private async attempt(request: () => Promise<Response>): Promise<Response | Failure> {
+  private async attempt(
+    request: () => Promise<Response>,
+  ): Promise<Response | Failure> {
     this.lastStartedAt = this.clock.now();
     try {
       const response = await request();
-      if (response.status === tooManyRequests || response.status >= serverErrorFloor) {
+      if (
+        response.status === tooManyRequests ||
+        response.status >= serverErrorFloor
+      ) {
         await response.body?.cancel();
-        return response.status === tooManyRequests ? 'tooManyRequests' : 'unavailable';
+        return response.status === tooManyRequests
+          ? "tooManyRequests"
+          : "unavailable";
       }
       // Reading a clone here retries a connection dropped mid-body too, and leaves the body buffered for the caller.
       await response.clone().arrayBuffer();
       return response;
     } catch (error) {
       // fetch rejects with a TypeError when the network fails, worded differently by each browser (and Node).
-      if (error instanceof TypeError) return 'unavailable';
+      if (error instanceof TypeError) return "unavailable";
       throw error;
     }
   }

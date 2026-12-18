@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
-import { keyToFen } from './chess';
-import { cloudEvaluation, type Evaluation } from './evaluate';
-import { engine } from './engine';
-import { pvToSan } from './evaluate';
-import { fetchExplorer, type ExplorerDb, type ExplorerResult } from './lichess';
+import { useEffect, useState } from "react";
+import { keyToFen } from "./chess";
+import { engine } from "./engine";
+import { cloudEvaluation, type Evaluation, pvToSan } from "./evaluate";
+import { type ExplorerDb, type ExplorerResult, fetchExplorer } from "./lichess";
 
 export interface Async<T> {
   data: T | null;
@@ -11,9 +10,19 @@ export interface Async<T> {
   loading: boolean;
 }
 
-export function useExplorer(key: string, db: ExplorerDb, ratings: number[], speeds: string[], enabled = true): Async<ExplorerResult> {
-  const [state, setState] = useState<Async<ExplorerResult>>({ data: null, error: null, loading: false });
-  const filterKey = `${ratings.join(',')}|${speeds.join(',')}`;
+export function useExplorer(
+  key: string,
+  db: ExplorerDb,
+  ratings: number[],
+  speeds: string[],
+  enabled = true,
+): Async<ExplorerResult> {
+  const [state, setState] = useState<Async<ExplorerResult>>({
+    data: null,
+    error: null,
+    loading: false,
+  });
+  const filterKey = `${ratings.join(",")}|${speeds.join(",")}`;
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
@@ -21,8 +30,12 @@ export function useExplorer(key: string, db: ExplorerDb, ratings: number[], spee
     // Small debounce so scrolling through a line doesn't fire a request per move.
     const t = setTimeout(() => {
       fetchExplorer({ db, fen: keyToFen(key), ratings, speeds })
-        .then((data) => alive && setState({ data, error: null, loading: false }))
-        .catch((error) => alive && setState({ data: null, error, loading: false }));
+        .then(
+          (data) => alive && setState({ data, error: null, loading: false }),
+        )
+        .catch(
+          (error) => alive && setState({ data: null, error, loading: false }),
+        );
     }, 150);
     return () => {
       alive = false;
@@ -34,7 +47,12 @@ export function useExplorer(key: string, db: ExplorerDb, ratings: number[], spee
 }
 
 /** Cloud eval if Lichess has one, otherwise streams a local Stockfish analysis. */
-export function useEvaluation(key: string, enabled: boolean, multiPv = 3, depth = 22): Evaluation | null {
+export function useEvaluation(
+  key: string,
+  enabled: boolean,
+  multiPv = 3,
+  depth = 22,
+): Evaluation | null {
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
   useEffect(() => {
     if (!enabled) {
@@ -54,9 +72,13 @@ export function useEvaluation(key: string, enabled: boolean, multiPv = 3, depth 
         .analyse(keyToFen(key), { multiPv, depth }, (lines) => {
           if (!alive) return;
           setEvaluation({
-            source: 'local',
+            source: "local",
             depth: lines[0]?.depth ?? 0,
-            lines: lines.map((l) => ({ cp: l.cp, mate: l.mate, ...pvToSan(key, l.pv) })),
+            lines: lines.map((l) => ({
+              cp: l.cp,
+              mate: l.mate,
+              ...pvToSan(key, l.pv),
+            })),
           });
         })
         .catch(() => {});
@@ -76,12 +98,19 @@ export function useKey(handler: (e: KeyboardEvent) => void, deps: unknown[]) {
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-      if (t instanceof Element && t.closest('dialog')) return;
+      if (
+        t &&
+        (t.tagName === "INPUT" ||
+          t.tagName === "TEXTAREA" ||
+          t.tagName === "SELECT" ||
+          t.isContentEditable)
+      )
+        return;
+      if (t instanceof Element && t.closest("dialog")) return;
       handler(e);
     };
-    addEventListener('keydown', h);
-    return () => removeEventListener('keydown', h);
+    addEventListener("keydown", h);
+    return () => removeEventListener("keydown", h);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }

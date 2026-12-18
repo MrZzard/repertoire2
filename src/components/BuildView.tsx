@@ -1,8 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { keyToFen, moveFromBoard, moveNumber, playSan, turnOfKey, uciToArrow, type PlayedMove, type Side } from '../lib/chess';
-import { LOCAL_GAP_SHARE, lossLabel, reachOfLine } from '../lib/audit';
-import { explorerCacheKey, totalGames, warmCache } from '../lib/lichess';
-import { useEvaluation, useExplorer, useKey } from '../lib/hooks';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LOCAL_GAP_SHARE, lossLabel, reachOfLine } from "../lib/audit";
+import {
+  keyToFen,
+  moveFromBoard,
+  moveNumber,
+  type PlayedMove,
+  playSan,
+  type Side,
+  turnOfKey,
+  uciToArrow,
+} from "../lib/chess";
+import { useEvaluation, useExplorer, useKey } from "../lib/hooks";
+import { rich, t, useLang } from "../lib/i18n";
+import { explorerCacheKey, totalGames, warmCache } from "../lib/lichess";
+import {
+  MOVE_NAGS,
+  nagInfo,
+  nagText,
+  nagTitle,
+  POSITION_NAGS,
+  toggleNag,
+} from "../lib/nags";
+import {
+  loadOpenings,
+  openingOfLine,
+  useOpeningNames,
+  useOpenings,
+} from "../lib/openings";
 import {
   addLine,
   countEdges,
@@ -13,31 +37,28 @@ import {
   isMine,
   movesAt,
   promoteMove,
-  reachable,
+  type Repertoire,
+  type RepMove,
   ROOT,
+  reachable,
   setMoveComment,
   setMoveNags,
   setNote,
   setShapes,
   toMoves,
-  type Repertoire,
-  type RepMove,
-} from '../lib/repertoire';
-import { State } from '../lib/srs';
-import { MOVE_NAGS, nagInfo, nagText, nagTitle, POSITION_NAGS, toggleNag } from '../lib/nags';
-import { shapesToTokens, tokensToShapes } from '../lib/shapes';
-import { activeProfile, activeRep, useApp } from '../lib/store';
-import { Board, gapArrow, moveArrow, type Shape } from './Board';
-import { ChoiceDialog, type Choice } from './Dialog';
-import { EnginePanel, EvalBar } from './EnginePanel';
-import { ExplorerPanel, isGapMove } from './ExplorerPanel';
-import { Icon } from './Icon';
-import { CheckTourBar } from './CheckTour';
-import { loadOpenings, openingOfLine, useOpeningNames, useOpenings } from '../lib/openings';
-import { ImportPgnDialog } from './ImportPgnDialog';
-import { rich, t, useLang } from '../lib/i18n';
+} from "../lib/repertoire";
+import { shapesToTokens, tokensToShapes } from "../lib/shapes";
+import { State } from "../lib/srs";
+import { activeProfile, activeRep, useApp } from "../lib/store";
+import { Board, gapArrow, moveArrow, type Shape } from "./Board";
+import { CheckTourBar } from "./CheckTour";
+import { type Choice, ChoiceDialog } from "./Dialog";
+import { EnginePanel, EvalBar } from "./EnginePanel";
+import { ExplorerPanel, isGapMove } from "./ExplorerPanel";
+import { Icon } from "./Icon";
+import { ImportPgnDialog } from "./ImportPgnDialog";
 
-type Tab = 'lichess' | 'masters' | 'engine';
+type Tab = "lichess" | "masters" | "engine";
 
 function readPref<T>(key: string, fallback: T): T {
   try {
@@ -65,33 +86,57 @@ export function BuildView() {
   const profile = useApp(activeProfile)!;
   const line = useApp((s) => s.line);
   const ply = useApp((s) => s.ply);
-  const { playMove, setPly, updateRep, showToast, undoLast, trainFrom, playFrom } = useApp.getState();
+  const {
+    playMove,
+    setPly,
+    updateRep,
+    showToast,
+    undoLast,
+    trainFrom,
+    playFrom,
+  } = useApp.getState();
 
   const key = ply === 0 ? ROOT : line[ply - 1].to;
   const [orientation, setOrientation] = useState<Side>(rep.side);
   useEffect(() => {
     setOrientation(rep.side);
   }, [rep.id, rep.side]);
-  const [tab, setTab] = useState<Tab>(() => readPref('repertoire2-build-tab', 'lichess'));
-  const [engineOn, setEngineOn] = useState<boolean>(() => readPref('repertoire2-engine-on', true));
+  const [tab, setTab] = useState<Tab>(() =>
+    readPref("repertoire2-build-tab", "lichess"),
+  );
+  const [engineOn, setEngineOn] = useState<boolean>(() =>
+    readPref("repertoire2-engine-on", true),
+  );
   const [hover, setHover] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<{ title: string; body: React.ReactNode; choices: Choice[] } | null>(null);
+  const [dialog, setDialog] = useState<{
+    title: string;
+    body: React.ReactNode;
+    choices: Choice[];
+  } | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
-  const [showDrawings, setShowDrawings] = useState<boolean>(() => readPref('repertoire2-show-drawings', true));
+  const [showDrawings, setShowDrawings] = useState<boolean>(() =>
+    readPref("repertoire2-show-drawings", true),
+  );
 
   useEffect(() => {
-    writePref('repertoire2-show-drawings', showDrawings);
+    writePref("repertoire2-show-drawings", showDrawings);
   }, [showDrawings]);
   useEffect(() => {
-    writePref('repertoire2-build-tab', tab);
+    writePref("repertoire2-build-tab", tab);
   }, [tab]);
   useEffect(() => {
-    writePref('repertoire2-engine-on', engineOn);
+    writePref("repertoire2-engine-on", engineOn);
   }, [engineOn]);
 
-  const explorerDb = tab === 'masters' ? 'masters' : 'lichess';
-  const explorer = useExplorer(key, explorerDb, profile.ratings, profile.speeds, tab !== 'engine');
+  const explorerDb = tab === "masters" ? "masters" : "lichess";
+  const explorer = useExplorer(
+    key,
+    explorerDb,
+    profile.ratings,
+    profile.speeds,
+    tab !== "engine",
+  );
   const evaluation = useEvaluation(key, engineOn);
 
   // The opening's name from the list in the app (works without Lichess); the explorer's when names are switched off.
@@ -100,10 +145,19 @@ export function BuildView() {
   useEffect(() => {
     if (namesOn) void loadOpenings();
   }, [namesOn]);
-  const localOpening = namesOn && openingsByKey && ply > 0 ? openingOfLine(openingsByKey, line.slice(0, ply).map((m) => m.to)) : null;
+  const localOpening =
+    namesOn && openingsByKey && ply > 0
+      ? openingOfLine(
+          openingsByKey,
+          line.slice(0, ply).map((m) => m.to),
+        )
+      : null;
   useEffect(() => {
     if (ply === 0) setOpening(null);
-    else if (explorer.data?.opening) setOpening(`${explorer.data.opening.eco} · ${explorer.data.opening.name}`);
+    else if (explorer.data?.opening)
+      setOpening(
+        `${explorer.data.opening.eco} · ${explorer.data.opening.name}`,
+      );
   }, [explorer.data, ply]);
 
   const repMoves = movesAt(rep, key);
@@ -114,31 +168,68 @@ export function BuildView() {
     const keys = line
       .slice(0, ply)
       .filter((m) => turnOfKey(m.from) !== rep.side)
-      .map((m) => explorerCacheKey({ db: 'lichess', fen: keyToFen(m.from), ratings: profile.ratings, speeds: profile.speeds }));
-    if (keys.length) warmCache(keys).then((n) => n && setCacheTick((t) => t + 1));
+      .map((m) =>
+        explorerCacheKey({
+          db: "lichess",
+          fen: keyToFen(m.from),
+          ratings: profile.ratings,
+          speeds: profile.speeds,
+        }),
+      );
+    if (keys.length)
+      warmCache(keys).then((n) => n && setCacheTick((t) => t + 1));
   }, [line, ply, rep.side, profile.ratings, profile.speeds]);
   const reach = useMemo(
-    () => (explorer.data ? reachOfLine(line.slice(0, ply), rep.side, profile.ratings, profile.speeds) : null),
-    [line, ply, rep.side, profile.ratings, profile.speeds, explorer.data, cacheTick], // eslint-disable-line react-hooks/exhaustive-deps
+    () =>
+      explorer.data
+        ? reachOfLine(
+            line.slice(0, ply),
+            rep.side,
+            profile.ratings,
+            profile.speeds,
+          )
+        : null,
+    [
+      line,
+      ply,
+      rep.side,
+      profile.ratings,
+      profile.speeds,
+      explorer.data,
+      cacheTick,
+    ], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const mine = isMine(rep, key);
   const current = line.slice(0, ply);
   const firstUnsaved = current.findIndex((m) => !findMove(rep, m.from, m.uci));
   const unsaved = firstUnsaved < 0 ? 0 : current.length - firstUnsaved;
-  const inRepertoire = unsaved === 0 && (key === ROOT || movesAt(rep, key).length > 0 || current.length > 0);
+  const inRepertoire =
+    unsaved === 0 &&
+    (key === ROOT || movesAt(rep, key).length > 0 || current.length > 0);
 
-  const lastMove = useMemo(() => (ply ? uciToArrow(line[ply - 1].uci) : null), [line, ply]);
+  const lastMove = useMemo(
+    () => (ply ? uciToArrow(line[ply - 1].uci) : null),
+    [line, ply],
+  );
 
   // Arrows and circles of this position (from PGN comments, or drawn here with the right mouse button).
   const stored = rep.shapes?.[key];
-  const drawn = useMemo(() => (showDrawings ? (tokensToShapes(stored) as Shape[]) : undefined), [stored, showDrawings]);
+  const drawn = useMemo(
+    () => (showDrawings ? (tokensToShapes(stored) as Shape[]) : undefined),
+    [stored, showDrawings],
+  );
   const onDraw = (all: Shape[]) => {
     setShowDrawings(true);
-    updateRep(rep.id, (r) => setShapes(r, key, shapesToTokens(all)), t('bv.undoDrawing'), { coalesce: `shapes:${key}` });
+    updateRep(
+      rep.id,
+      (r) => setShapes(r, key, shapesToTokens(all)),
+      t("bv.undoDrawing"),
+      { coalesce: `shapes:${key}` },
+    );
   };
   const clearDrawings = () => {
-    updateRep(rep.id, (r) => setShapes(r, key, []), t('bv.undoClear'));
-    showToast(t('bv.cleared'), { label: t('tr.undo'), run: undoLast });
+    updateRep(rep.id, (r) => setShapes(r, key, []), t("bv.undoClear"));
+    showToast(t("bv.cleared"), { label: t("tr.undo"), run: undoLast });
   };
   const arrival = ply > 0 ? line[ply - 1] : null;
 
@@ -147,30 +238,47 @@ export function BuildView() {
   const annotated = showDrawings && !!stored?.length;
   const shapes = useMemo<Shape[]>(() => {
     const turn = turnOfKey(key);
-    const s: Shape[] = repMoves.map((m) => moveArrow(m.uci, turn, { soft: annotated, width: mine ? 12 : 9 }));
+    const s: Shape[] = repMoves.map((m) =>
+      moveArrow(m.uci, turn, { soft: annotated, width: mine ? 12 : 9 }),
+    );
     // Gaps in red, as marked in the database table: the replies people play here that you have not prepared.
-    const data = tab !== 'engine' ? explorer.data : null;
-    if (data && data.moves.length) {
+    const data = tab !== "engine" ? explorer.data : null;
+    if (data?.moves.length) {
       const total = totalGames(data);
-      const ctx = { oppToMove: turn !== rep.side, repMoves, gapShare: GAP_SHARE };
+      const ctx = {
+        oppToMove: turn !== rep.side,
+        repMoves,
+        gapShare: GAP_SHARE,
+      };
       for (const m of data.moves) {
         if (!isGapMove(m, total, ctx)) continue;
         const uci = playSan(key, m.san)?.uci ?? m.uci;
         s.push(gapArrow(uci, totalGames(m) / total, { soft: annotated }));
       }
     }
-    if (tab === 'engine' && engineOn && evaluation?.lines[0]?.uci[0]) {
+    if (tab === "engine" && engineOn && evaluation?.lines[0]?.uci[0]) {
       const [orig, dest] = uciToArrow(evaluation.lines[0].uci[0]);
-      s.push({ orig, dest, brush: 'engine' } as Shape);
+      s.push({ orig, dest, brush: "engine" } as Shape);
     }
     if (hover) {
       const played = explorer.data?.moves.find((m) => m.uci === hover);
       const uci = played ? (playSan(key, played.san)?.uci ?? hover) : hover;
       const [orig, dest] = uciToArrow(uci);
-      s.push({ orig, dest, brush: 'pointer' } as Shape);
+      s.push({ orig, dest, brush: "pointer" } as Shape);
     }
     return s;
-  }, [repMoves, mine, annotated, hover, tab, engineOn, evaluation, explorer.data, key, rep.side]);
+  }, [
+    repMoves,
+    mine,
+    annotated,
+    hover,
+    tab,
+    engineOn,
+    evaluation,
+    explorer.data,
+    key,
+    rep.side,
+  ]);
 
   const onBoardMove = (orig: string, dest: string) => {
     const m = moveFromBoard(key, orig, dest);
@@ -182,42 +290,54 @@ export function BuildView() {
     if (m) playMove(m);
   };
 
-  const doSave = (steps: PlayedMove[], replace?: { from: string; ucis: string[] }) => {
+  const doSave = (
+    steps: PlayedMove[],
+    replace?: { from: string; ucis: string[] },
+  ) => {
     const before = countEdges(rep.positions);
     let added = 0;
     updateRep(
       rep.id,
       (r) => {
         let next = r;
-        if (replace) for (const u of replace.ucis) next = deleteMove(next, replace.from, u);
+        if (replace)
+          for (const u of replace.ucis)
+            next = deleteMove(next, replace.from, u);
         next = addLine(next, steps);
         added = countEdges(next.positions) - before;
         return next;
       },
-      t('bv.undoSave'),
+      t("bv.undoSave"),
     );
     showToast(
-      replace ? t('bv.replaced') : t('bv.saved', { n: toMoves(added) }),
-      { label: t('tr.undo'), run: undoLast },
+      replace ? t("bv.replaced") : t("bv.saved", { n: toMoves(added) }),
+      { label: t("tr.undo"), run: undoLast },
     );
   };
 
   const save = (steps: PlayedMove[]) => {
-    const conflict = steps.find((s) => isMine(rep, s.from) && movesAt(rep, s.from).length > 0 && !findMove(rep, s.from, s.uci));
+    const conflict = steps.find(
+      (s) =>
+        isMine(rep, s.from) &&
+        movesAt(rep, s.from).length > 0 &&
+        !findMove(rep, s.from, s.uci),
+    );
     if (!conflict) return doSave(steps);
     const existing = movesAt(rep, conflict.from);
-    const names = existing.map((m) => m.san).join(' / ');
+    const names = existing.map((m) => m.san).join(" / ");
     setDialog({
-      title: t('bv.conflictTitle'),
-      body: (
-        rich('bv.conflictBody', { names, san: conflict.san })
-      ),
+      title: t("bv.conflictTitle"),
+      body: rich("bv.conflictBody", { names, san: conflict.san }),
       choices: [
-        { label: t('bv.keepBoth'), run: () => doSave(steps) },
+        { label: t("bv.keepBoth"), run: () => doSave(steps) },
         {
-          label: t('bv.replaceWith', { names, san: conflict.san }),
-          kind: 'danger',
-          run: () => doSave(steps, { from: conflict.from, ucis: existing.map((m) => m.uci) }),
+          label: t("bv.replaceWith", { names, san: conflict.san }),
+          kind: "danger",
+          run: () =>
+            doSave(steps, {
+              from: conflict.from,
+              ucis: existing.map((m) => m.uci),
+            }),
         },
       ],
     });
@@ -238,21 +358,28 @@ export function BuildView() {
   const askDelete = (m: RepMove) => {
     const impact = deletionImpact(rep, key, m.uci);
     setDialog({
-      title: t('bv.deleteTitle', { san: m.san }),
+      title: t("bv.deleteTitle", { san: m.san }),
       body: (
         <>
-          {rich('bv.deleteBody', { moves: impact.moves })}
-          {impact.cards > 0 && rich('bv.deleteCards', { cards: impact.cards })}
-          {t('bv.deleteEnd')}
+          {rich("bv.deleteBody", { moves: impact.moves })}
+          {impact.cards > 0 && rich("bv.deleteCards", { cards: impact.cards })}
+          {t("bv.deleteEnd")}
         </>
       ),
       choices: [
         {
-          label: t('bv.delete'),
-          kind: 'danger',
+          label: t("bv.delete"),
+          kind: "danger",
           run: () => {
-            updateRep(rep.id, (r) => deleteMove(r, key, m.uci), t('bv.undoDeleted', { san: m.san }));
-            showToast(t('bv.deletedToast', { san: m.san, n: impact.moves }), { label: t('tr.undo'), run: undoLast });
+            updateRep(
+              rep.id,
+              (r) => deleteMove(r, key, m.uci),
+              t("bv.undoDeleted", { san: m.san }),
+            );
+            showToast(t("bv.deletedToast", { san: m.san, n: impact.moves }), {
+              label: t("tr.undo"),
+              run: undoLast,
+            });
           },
         },
       ],
@@ -261,13 +388,14 @@ export function BuildView() {
 
   useKey(
     (e) => {
-      if (e.key === 'ArrowLeft') setPly(ply - 1);
-      else if (e.key === 'ArrowRight') setPly(ply + 1);
-      else if (e.key === 'Home' || e.key === 'ArrowUp') setPly(0);
-      else if (e.key === 'End' || e.key === 'ArrowDown') setPly(line.length);
-      else if (e.key === 'Enter' && unsaved) save(current);
-      else if (e.key === 'Escape' && unsaved) discard();
-      else if (e.key === 'f') setOrientation((o) => (o === 'white' ? 'black' : 'white'));
+      if (e.key === "ArrowLeft") setPly(ply - 1);
+      else if (e.key === "ArrowRight") setPly(ply + 1);
+      else if (e.key === "Home" || e.key === "ArrowUp") setPly(0);
+      else if (e.key === "End" || e.key === "ArrowDown") setPly(line.length);
+      else if (e.key === "Enter" && unsaved) save(current);
+      else if (e.key === "Escape" && unsaved) discard();
+      else if (e.key === "f")
+        setOrientation((o) => (o === "white" ? "black" : "white"));
       else return;
       e.preventDefault();
     },
@@ -278,36 +406,66 @@ export function BuildView() {
     <div className="build">
       <div>
         <div className="board-area">
-          {engineOn && <EvalBar evaluation={evaluation} flipped={orientation === 'black'} />}
-          <Board position={key} orientation={orientation} movable="both" lastMove={lastMove} shapes={shapes} drawn={drawn} onDraw={onDraw} onMove={onBoardMove} />
+          {engineOn && (
+            <EvalBar
+              evaluation={evaluation}
+              flipped={orientation === "black"}
+            />
+          )}
+          <Board
+            position={key}
+            orientation={orientation}
+            movable="both"
+            lastMove={lastMove}
+            shapes={shapes}
+            drawn={drawn}
+            onDraw={onDraw}
+            onMove={onBoardMove}
+          />
         </div>
         <div className="board-controls">
-          <button className="btn icon" onClick={() => setPly(0)} title={t('bv.first')}>
+          <button
+            className="btn icon"
+            onClick={() => setPly(0)}
+            title={t("bv.first")}
+          >
             <Icon name="first" />
           </button>
-          <button className="btn icon" onClick={() => setPly(ply - 1)} title={t('bv.back')}>
+          <button
+            className="btn icon"
+            onClick={() => setPly(ply - 1)}
+            title={t("bv.back")}
+          >
             <Icon name="prev" />
           </button>
-          <button className="btn icon" onClick={() => setPly(ply + 1)} title={t('bv.forward')}>
+          <button
+            className="btn icon"
+            onClick={() => setPly(ply + 1)}
+            title={t("bv.forward")}
+          >
             <Icon name="next" />
           </button>
-          <button className="btn icon" onClick={() => setPly(line.length)} title={t('bv.last')}>
+          <button
+            className="btn icon"
+            onClick={() => setPly(line.length)}
+            title={t("bv.last")}
+          >
             <Icon name="last" />
           </button>
           <span className="spacer" />
-          <span className="legend" title={t('bv.legendTitle')}>
+          <span className="legend" title={t("bv.legendTitle")}>
             <span>
               <i className="side-dot white" />
-              {t('bv.white')}
+              {t("bv.white")}
             </span>
             <span>
               <i className="side-dot black" />
-              {t('bv.black')}
+              {t("bv.black")}
             </span>
-            {tab === 'engine' && engineOn && (
+            {tab === "engine" && engineOn && (
               <span>
                 <i className="engine-key" />
-                {t('bv.engine')}
+                {t("bv.engine")}
               </span>
             )}
           </span>
@@ -315,17 +473,27 @@ export function BuildView() {
             className="btn icon"
             aria-pressed={showDrawings}
             onClick={() => setShowDrawings((v) => !v)}
-            title={t(showDrawings ? 'bv.hideDrawings' : 'bv.showDrawings')}
+            title={t(showDrawings ? "bv.hideDrawings" : "bv.showDrawings")}
           >
             <Icon name="eye" />
             {!!stored?.length && <span className="pip">{stored.length}</span>}
           </button>
           {!!stored?.length && showDrawings && (
-            <button className="btn icon" onClick={clearDrawings} title={t('bv.clearTitle')}>
+            <button
+              className="btn icon"
+              onClick={clearDrawings}
+              title={t("bv.clearTitle")}
+            >
               <Icon name="x" />
             </button>
           )}
-          <button className="btn icon" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} title={t('bv.flip')}>
+          <button
+            className="btn icon"
+            onClick={() =>
+              setOrientation((o) => (o === "white" ? "black" : "white"))
+            }
+            title={t("bv.flip")}
+          >
             <Icon name="flip" />
           </button>
         </div>
@@ -335,24 +503,38 @@ export function BuildView() {
         <CheckTourBar rep={rep} />
         <div className="card">
           <div className="section pos-head">
-            <span className="opening-name">{localOpening ? `${localOpening.eco} · ${localOpening.name}` : (opening ?? (ply === 0 ? t('tr.start') : ' '))}</span>
+            <span className="opening-name">
+              {localOpening
+                ? `${localOpening.eco} · ${localOpening.name}`
+                : (opening ?? (ply === 0 ? t("tr.start") : " "))}
+            </span>
             <span className="spacer" />
-            <span className={`badge ${mine ? 'mine' : 'opp'}`}>{t(mine ? 'bv.yourMove' : 'bv.oppToMove')}</span>
-            <div className="row wrap" style={{ flexBasis: '100%', gap: 6 }}>
+            <span className={`badge ${mine ? "mine" : "opp"}`}>
+              {t(mine ? "bv.yourMove" : "bv.oppToMove")}
+            </span>
+            <div className="row wrap" style={{ flexBasis: "100%", gap: 6 }}>
               <button
                 className="btn sm"
                 disabled={!inRepertoire}
-                title={t(inRepertoire ? 'bv.trainTitle' : 'bv.saveFirst')}
+                title={t(inRepertoire ? "bv.trainTitle" : "bv.saveFirst")}
                 onClick={() => trainFrom(key)}
               >
-                <Icon name="train" size={14} /> {t('bv.trainHere')}
+                <Icon name="train" size={14} /> {t("bv.trainHere")}
               </button>
-              <button className="btn sm" title={t('bv.playTitle')} onClick={() => playFrom(current)}>
-                <Icon name="play" size={14} /> {t('bv.playHere')}
+              <button
+                className="btn sm"
+                title={t("bv.playTitle")}
+                onClick={() => playFrom(current)}
+              >
+                <Icon name="play" size={14} /> {t("bv.playHere")}
               </button>
               <span className="spacer" />
-              <button className="btn sm ghost" title={t('bv.importTitle')} onClick={() => setImporting(true)}>
-                <Icon name="upload" size={14} /> {t('bv.import')}
+              <button
+                className="btn sm ghost"
+                title={t("bv.importTitle")}
+                onClick={() => setImporting(true)}
+              >
+                <Icon name="upload" size={14} /> {t("bv.import")}
               </button>
             </div>
           </div>
@@ -362,21 +544,32 @@ export function BuildView() {
             <div className="section">
               <div className="save-banner">
                 <div style={{ flex: 1 }}>
-                  <b>{t('bv.newMoves', { n: unsaved })}</b>
-                  <div className="small muted">{t('bv.notYet')}</div>
+                  <b>{t("bv.newMoves", { n: unsaved })}</b>
+                  <div className="small muted">{t("bv.notYet")}</div>
                 </div>
                 <button className="btn ghost" onClick={discard} title="Esc">
-                  {t('bv.discard')}
+                  {t("bv.discard")}
                 </button>
-                <button className="btn primary" onClick={() => save(current)} title="Enter">
-                  <Icon name="check" size={16} /> {t('bv.save')}
+                <button
+                  className="btn primary"
+                  onClick={() => save(current)}
+                  title="Enter"
+                >
+                  <Icon name="check" size={16} /> {t("bv.save")}
                 </button>
               </div>
             </div>
           )}
           <div className="section stack" style={{ gap: 8 }}>
-            <h3>{t(mine ? 'bv.yourMoveHere' : 'bv.replies')}</h3>
-            <RepMoves rep={rep} positionKey={key} moves={repMoves} mine={mine} onPlay={playHere} onDelete={askDelete} />
+            <h3>{t(mine ? "bv.yourMoveHere" : "bv.replies")}</h3>
+            <RepMoves
+              rep={rep}
+              positionKey={key}
+              moves={repMoves}
+              mine={mine}
+              onPlay={playHere}
+              onDelete={askDelete}
+            />
           </div>
           <NoteEditor rep={rep} positionKey={key} />
         </div>
@@ -384,19 +577,28 @@ export function BuildView() {
         <div className="card">
           <div className="section">
             <div className="tabs">
-              <button className={tab === 'lichess' ? 'on' : ''} onClick={() => setTab('lichess')}>
-                {t('bv.lichessGames')}
+              <button
+                className={tab === "lichess" ? "on" : ""}
+                onClick={() => setTab("lichess")}
+              >
+                {t("bv.lichessGames")}
               </button>
-              <button className={tab === 'masters' ? 'on' : ''} onClick={() => setTab('masters')}>
-                {t('bv.masters')}
+              <button
+                className={tab === "masters" ? "on" : ""}
+                onClick={() => setTab("masters")}
+              >
+                {t("bv.masters")}
               </button>
-              <button className={tab === 'engine' ? 'on' : ''} onClick={() => setTab('engine')}>
-                {t('bv.engineTab')}
+              <button
+                className={tab === "engine" ? "on" : ""}
+                onClick={() => setTab("engine")}
+              >
+                {t("bv.engineTab")}
               </button>
             </div>
           </div>
           <div className="section">
-            {tab === 'engine' ? (
+            {tab === "engine" ? (
               <EnginePanel
                 evaluation={evaluation}
                 enabled={engineOn}
@@ -424,27 +626,40 @@ export function BuildView() {
         </div>
         <div className="help">
           <span className="desktop-only">
-            {rich('bv.keys')}
+            {rich("bv.keys")}
             <br />
-            {rich('bv.draw')}
+            {rich("bv.draw")}
             <br />
           </span>
-          {rich('bv.arrows', { key: <span className="gap-key" />, pct: Math.round(GAP_SHARE * 100) })}
+          {rich("bv.arrows", {
+            key: <span className="gap-key" />,
+            pct: Math.round(GAP_SHARE * 100),
+          })}
         </div>
       </div>
 
       {dialog && <ChoiceDialog {...dialog} onClose={() => setDialog(null)} />}
-      {importing && <ImportPgnDialog rep={rep} onClose={() => setImporting(false)} />}
+      {importing && (
+        <ImportPgnDialog rep={rep} onClose={() => setImporting(false)} />
+      )}
     </div>
   );
 }
 
-function LineBar({ line, ply, rep, onJump }: { line: PlayedMove[]; ply: number; rep: Repertoire; onJump: (ply: number) => void }) {
+function LineBar({
+  line,
+  ply,
+  rep,
+  onJump,
+}: {
+  line: PlayedMove[];
+  ply: number;
+  rep: Repertoire;
+  onJump: (ply: number) => void;
+}) {
   useLang();
   if (!line.length) {
-    return (
-      <div className="line-bar section faint">{t('bv.emptyLine')}</div>
-    );
+    return <div className="line-bar section faint">{t("bv.emptyLine")}</div>;
   }
   return (
     <div className="line-bar section">
@@ -452,10 +667,10 @@ function LineBar({ line, ply, rep, onJump }: { line: PlayedMove[]; ply: number; 
         const edge = findMove(rep, m.from, m.uci);
         const saved = !!edge;
         return (
-          <span key={i} style={{ display: 'contents' }}>
+          <span key={i} style={{ display: "contents" }}>
             {i % 2 === 0 && <span className="mn">{moveNumber(i)}</span>}
             <button
-              className={`line-move ${i === ply - 1 ? 'current' : ''} ${saved ? '' : 'unsaved'} ${i >= ply ? 'future' : ''}`}
+              className={`line-move ${i === ply - 1 ? "current" : ""} ${saved ? "" : "unsaved"} ${i >= ply ? "future" : ""}`}
               onClick={() => onJump(i + 1)}
             >
               {m.san}
@@ -475,27 +690,39 @@ function Nags({ nags }: { nags?: number[] }) {
   return (
     <span className="nag" title={nagTitle(nags)}>
       {text.move}
-      {text.move && text.rest ? ' ' : ''}
+      {text.move && text.rest ? " " : ""}
       {text.rest}
     </span>
   );
 }
 
 /** Buttons for the symbols of one move; choosing one replaces the other of its kind. */
-function NagPicker({ nags, onChange }: { nags: number[]; onChange: (next: number[]) => void }) {
+function NagPicker({
+  nags,
+  onChange,
+}: {
+  nags: number[];
+  onChange: (next: number[]) => void;
+}) {
   const button = (n: number) => (
-    <button key={n} className="btn sm" aria-pressed={nags.includes(n)} title={nagInfo(n).text} onClick={() => onChange(toggleNag(nags, n))}>
+    <button
+      key={n}
+      className="btn sm"
+      aria-pressed={nags.includes(n)}
+      title={nagInfo(n).text}
+      onClick={() => onChange(toggleNag(nags, n))}
+    >
       {nagInfo(n).symbol}
     </button>
   );
   return (
     <div className="nag-picker">
       <div className="row wrap" style={{ gap: 4 }}>
-        <span className="small muted">{t('bv.move')}</span>
+        <span className="small muted">{t("bv.move")}</span>
         {MOVE_NAGS.map(button)}
       </div>
       <div className="row wrap" style={{ gap: 4 }}>
-        <span className="small muted">{t('bv.position')}</span>
+        <span className="small muted">{t("bv.position")}</span>
         {POSITION_NAGS.map(button)}
       </div>
     </div>
@@ -536,10 +763,10 @@ function RepMoves({
     return (
       <div className="empty">
         {positionKey === ROOT && !mine
-          ? t('bv.emptyRoot')
+          ? t("bv.emptyRoot")
           : mine
-            ? t('bv.emptyMine')
-            : t('bv.emptyEnd')}
+            ? t("bv.emptyMine")
+            : t("bv.emptyEnd")}
       </div>
     );
   }
@@ -549,7 +776,7 @@ function RepMoves({
     <div className="rep-moves">
       {mine && moves.length > 1 && (
         <div className="notice small">
-          {t('bv.several', { n: moves.length })}
+          {t("bv.several", { n: moves.length })}
         </div>
       )}
       {moves.map((m, i) => {
@@ -558,46 +785,84 @@ function RepMoves({
         const flag = rep.engine[id];
         const label = flag ? lossLabel(flag.loss) : null;
         return (
-          <div key={m.uci} className={`rep-move ${mine ? 'mine' : 'opp'}`}>
-            <span className="san" onClick={() => onPlay(m.san)} title={t('bv.playThis')}>
+          <div key={m.uci} className={`rep-move ${mine ? "mine" : "opp"}`}>
+            <span
+              className="san"
+              onClick={() => onPlay(m.san)}
+              title={t("bv.playThis")}
+            >
               <i className={`side-dot ${turnOfKey(positionKey)}`} />
               {m.san}
               <Nags nags={m.nags} />
               {label?.symbol && (
-                <span className="tone-gap" title={t('bv.engineWorse', { pawns: (flag!.loss / 100).toFixed(1), best: flag!.bestSan })}>
+                <span
+                  className="tone-gap"
+                  title={t("bv.engineWorse", {
+                    pawns: (flag!.loss / 100).toFixed(1),
+                    best: flag!.bestSan,
+                  })}
+                >
                   {label.symbol}
                 </span>
               )}
             </span>
-            <span className="badge" title={t('bv.halfMoves', { n: sizes[i] })}>
-              {sizes[i] === 1 ? t('bv.lineEnd') : t('bv.moves', { n: toMoves(sizes[i]) })}
+            <span className="badge" title={t("bv.halfMoves", { n: sizes[i] })}>
+              {sizes[i] === 1
+                ? t("bv.lineEnd")
+                : t("bv.moves", { n: toMoves(sizes[i]) })}
             </span>
-            {card && card.state !== State.New && card.due <= now && <span className="badge due">{t('tr.due')}</span>}
-            {card && card.state === State.New && <span className="badge accent">{t('tr.new')}</span>}
-            {flag && label?.tone !== 'ok' && <span className="badge gap">{t('bv.better', { san: flag.bestSan })}</span>}
+            {card && card.state !== State.New && card.due <= now && (
+              <span className="badge due">{t("tr.due")}</span>
+            )}
+            {card && card.state === State.New && (
+              <span className="badge accent">{t("tr.new")}</span>
+            )}
+            {flag && label?.tone !== "ok" && (
+              <span className="badge gap">
+                {t("bv.better", { san: flag.bestSan })}
+              </span>
+            )}
             <span className="spacer" />
             {i > 0 && (
               <button
                 className="btn sm icon ghost"
-                title={t('bv.makeMain')}
-                onClick={() => updateRep(rep.id, (r) => promoteMove(r, positionKey, m.uci), t('bv.undoReorder'))}
+                title={t("bv.makeMain")}
+                onClick={() =>
+                  updateRep(
+                    rep.id,
+                    (r) => promoteMove(r, positionKey, m.uci),
+                    t("bv.undoReorder"),
+                  )
+                }
               >
                 <Icon name="star" size={15} />
               </button>
             )}
-            <button className="btn sm icon ghost" title={t('bv.comment')} onClick={() => setEditing(editing === m.uci ? null : m.uci)}>
+            <button
+              className="btn sm icon ghost"
+              title={t("bv.comment")}
+              onClick={() => setEditing(editing === m.uci ? null : m.uci)}
+            >
               <Icon name="comment" size={15} />
             </button>
-            <button className="btn sm icon ghost danger" title={t('bv.deleteMoveTitle')} onClick={() => onDelete(m)}>
+            <button
+              className="btn sm icon ghost danger"
+              title={t("bv.deleteMoveTitle")}
+              onClick={() => onDelete(m)}
+            >
               <Icon name="trash" size={15} />
             </button>
             {(editing === m.uci || m.comment) && (
-              <div style={{ flexBasis: '100%' }}>
+              <div style={{ flexBasis: "100%" }}>
                 {editing === m.uci ? (
                   <CommentEditor
-                    initial={m.comment ?? ''}
+                    initial={m.comment ?? ""}
                     onSave={(text) => {
-                      updateRep(rep.id, (r) => setMoveComment(r, positionKey, m.uci, text), t('bv.undoComment'));
+                      updateRep(
+                        rep.id,
+                        (r) => setMoveComment(r, positionKey, m.uci, text),
+                        t("bv.undoComment"),
+                      );
                       setEditing(null);
                     }}
                     onCancel={() => setEditing(null)}
@@ -615,22 +880,39 @@ function RepMoves({
 }
 
 /** Multi-line comment box; saves when you leave it (or Ctrl+Enter), Esc cancels. */
-function CommentEditor({ initial, onSave, onCancel }: { initial: string; onSave: (text: string) => void; onCancel: () => void }) {
+function CommentEditor({
+  initial,
+  onSave,
+  onCancel,
+}: {
+  initial: string;
+  onSave: (text: string) => void;
+  onCancel: () => void;
+}) {
   const cancelled = useRef(false);
   return (
     <textarea
       autoFocus
       className="input"
-      style={{ width: '100%' }}
-      rows={Math.min(12, Math.max(3, Math.ceil(initial.length / 55) + initial.split('\n').length - 1))}
+      style={{ width: "100%" }}
+      rows={Math.min(
+        12,
+        Math.max(
+          3,
+          Math.ceil(initial.length / 55) + initial.split("\n").length - 1,
+        ),
+      )}
       defaultValue={initial}
-      placeholder={t('bv.commentPlaceholder')}
-      onBlur={(e) => (cancelled.current ? onCancel() : onSave(e.target.value.trim()))}
+      placeholder={t("bv.commentPlaceholder")}
+      onBlur={(e) =>
+        cancelled.current ? onCancel() : onSave(e.target.value.trim())
+      }
       onKeyDown={(e) => {
-        if (e.key === 'Escape') {
+        if (e.key === "Escape") {
           cancelled.current = true;
           (e.target as HTMLTextAreaElement).blur();
-        } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) (e.target as HTMLTextAreaElement).blur();
+        } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey))
+          (e.target as HTMLTextAreaElement).blur();
       }}
     />
   );
@@ -640,13 +922,17 @@ function CommentEditor({ initial, onSave, onCancel }: { initial: string; onSave:
 function CommentText({ text }: { text: string }) {
   useLang();
   const [open, setOpen] = useState(false);
-  const long = text.length > 420 || text.split('\n').length > 8;
+  const long = text.length > 420 || text.split("\n").length > 8;
   return (
     <div>
-      <div className={`comment-text small muted ${long && !open ? 'clamped' : ''}`}>{text}</div>
+      <div
+        className={`comment-text small muted ${long && !open ? "clamped" : ""}`}
+      >
+        {text}
+      </div>
       {long && (
         <button className="btn sm ghost" onClick={() => setOpen(!open)}>
-          {t(open ? 'bv.less' : 'bv.more')}
+          {t(open ? "bv.less" : "bv.more")}
         </button>
       )}
     </div>
@@ -654,7 +940,15 @@ function CommentText({ text }: { text: string }) {
 }
 
 /** The comment of the move that led to this position: what a book says about the position you are looking at. */
-function ArrivalComment({ rep, move, ply }: { rep: Repertoire; move: PlayedMove; ply: number }) {
+function ArrivalComment({
+  rep,
+  move,
+  ply,
+}: {
+  rep: Repertoire;
+  move: PlayedMove;
+  ply: number;
+}) {
   useLang();
   const updateRep = useApp((s) => s.updateRep);
   const saved = findMove(rep, move.from, move.uci);
@@ -676,42 +970,66 @@ function ArrivalComment({ rep, move, ply }: { rep: Repertoire; move: PlayedMove;
           className="btn sm ghost"
           aria-pressed={symbols}
           onClick={() => setSymbols((v) => !v)}
-          title={t('bv.symbolsTitle')}
+          title={t("bv.symbolsTitle")}
         >
           !?
         </button>
         {!editing && (
-          <button className="btn sm ghost" onClick={() => setEditing(true)} title={t(saved.comment ? 'bv.editComment' : 'bv.commentMove')}>
-            <Icon name="comment" size={14} /> {t(saved.comment ? 'bv.edit' : 'bv.addComment')}
+          <button
+            className="btn sm ghost"
+            onClick={() => setEditing(true)}
+            title={t(saved.comment ? "bv.editComment" : "bv.commentMove")}
+          >
+            <Icon name="comment" size={14} />{" "}
+            {t(saved.comment ? "bv.edit" : "bv.addComment")}
           </button>
         )}
       </div>
       {symbols && (
         <NagPicker
           nags={saved.nags ?? []}
-          onChange={(next) => updateRep(rep.id, (r) => setMoveNags(r, move.from, move.uci, next), t('bv.undoSymbol'), { coalesce: `nags:${move.from}|${move.uci}` })}
+          onChange={(next) =>
+            updateRep(
+              rep.id,
+              (r) => setMoveNags(r, move.from, move.uci, next),
+              t("bv.undoSymbol"),
+              { coalesce: `nags:${move.from}|${move.uci}` },
+            )
+          }
         />
       )}
       {editing ? (
         <CommentEditor
-          initial={saved.comment ?? ''}
+          initial={saved.comment ?? ""}
           onSave={(text) => {
-            updateRep(rep.id, (r) => setMoveComment(r, move.from, move.uci, text), t('bv.undoComment'));
+            updateRep(
+              rep.id,
+              (r) => setMoveComment(r, move.from, move.uci, text),
+              t("bv.undoComment"),
+            );
             setEditing(false);
           }}
           onCancel={() => setEditing(false)}
         />
       ) : (
-        saved.comment && <CommentText key={saved.comment} text={saved.comment} />
+        saved.comment && (
+          <CommentText key={saved.comment} text={saved.comment} />
+        )
       )}
     </div>
   );
 }
 
-function NoteEditor({ rep, positionKey }: { rep: Repertoire; positionKey: string }) {
+function NoteEditor({
+  rep,
+  positionKey,
+}: {
+  rep: Repertoire;
+  positionKey: string;
+}) {
   useLang();
   const updateRep = useApp((s) => s.updateRep);
-  const saved = rep.notes[positionKey] ?? '';
+  const saved = rep.notes[positionKey] ?? "";
   const [open, setOpen] = useState(!!saved);
   const [text, setText] = useState(saved);
   useEffect(() => {
@@ -723,21 +1041,29 @@ function NoteEditor({ rep, positionKey }: { rep: Repertoire; positionKey: string
     return (
       <div className="section">
         <button className="btn sm ghost" onClick={() => setOpen(true)}>
-          <Icon name="plus" size={14} /> {t('bv.noteFor')}
+          <Icon name="plus" size={14} /> {t("bv.noteFor")}
         </button>
       </div>
     );
   }
   return (
     <div className="section stack" style={{ gap: 6 }}>
-      <h3>{t('tr.note')}</h3>
+      <h3>{t("tr.note")}</h3>
       <textarea
         className="input"
         rows={2}
         value={text}
-        placeholder={t('bv.notePlaceholder')}
+        placeholder={t("bv.notePlaceholder")}
         onChange={(e) => setText(e.target.value)}
-        onBlur={() => text !== saved && updateRep(rep.id, (r) => setNote(r, positionKey, text), t('undo.note'), { undoable: false })}
+        onBlur={() =>
+          text !== saved &&
+          updateRep(
+            rep.id,
+            (r) => setNote(r, positionKey, text),
+            t("undo.note"),
+            { undoable: false },
+          )
+        }
       />
     </div>
   );

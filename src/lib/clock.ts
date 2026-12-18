@@ -1,8 +1,8 @@
 // A chess clock for practice games: minutes per side plus an increment per move, like on Lichess.
 // The clock of the side to move runs from the first move on; the increment is added after each move made on a
 // running clock. All times in milliseconds.
-import type { Side } from './chess';
-import { t } from './i18n';
+import type { Side } from "./chess";
+import { t } from "./i18n";
 
 export interface TimeControl {
   /** Minutes per side; 0 = no clock. */
@@ -20,7 +20,8 @@ export interface ClockState {
   since: number;
 }
 
-export const hasClock = (tc: TimeControl | undefined): tc is TimeControl => !!tc && tc.minutes > 0;
+export const hasClock = (tc: TimeControl | undefined): tc is TimeControl =>
+  !!tc && tc.minutes > 0;
 
 export function newClock(tc: TimeControl): ClockState {
   const ms = tc.minutes * 60_000;
@@ -32,8 +33,13 @@ export function timeLeft(c: ClockState, side: Side, now: number): number {
 }
 
 /** `mover` has made a move: their time is taken off (plus the increment back), and the other clock starts. */
-export function press(c: ClockState, mover: Side, now: number, incrementMs: number): ClockState {
-  const other: Side = mover === 'white' ? 'black' : 'white';
+export function press(
+  c: ClockState,
+  mover: Side,
+  now: number,
+  incrementMs: number,
+): ClockState {
+  const other: Side = mover === "white" ? "black" : "white";
   const wasRunning = c.running === mover;
   const left = wasRunning ? c[mover] - (now - c.since) + incrementMs : c[mover];
   return { ...c, [mover]: left, running: other, since: now };
@@ -42,7 +48,12 @@ export function press(c: ClockState, mover: Side, now: number, incrementMs: numb
 /** Stops the clock (the game is over), keeping the time left. */
 export function stop(c: ClockState, now: number): ClockState {
   if (!c.running) return c;
-  return { ...c, [c.running]: timeLeft(c, c.running, now), running: null, since: now };
+  return {
+    ...c,
+    [c.running]: timeLeft(c, c.running, now),
+    running: null,
+    since: now,
+  };
 }
 
 /** Restarts the clock for `side` (after a takeback, say), without changing the time left. */
@@ -63,12 +74,13 @@ export function showTime(ms: number): string {
   const s = Math.ceil(t / 1000);
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  const sec = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+  const sec = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 
 /** "5+3" / "No clock". */
-export const tcLabel = (tc: TimeControl | undefined) => (hasClock(tc) ? `${tc.minutes}+${tc.increment}` : t('ms.noClock'));
+export const tcLabel = (tc: TimeControl | undefined) =>
+  hasClock(tc) ? `${tc.minutes}+${tc.increment}` : t("ms.noClock");
 
 /** As in PGN headers and on Lichess: seconds + increment ("300+3"). */
 export const tcPgn = (tc: TimeControl) => `${tc.minutes * 60}+${tc.increment}`;
@@ -77,9 +89,20 @@ export const tcPgn = (tc: TimeControl) => `${tc.minutes * 60}+${tc.increment}`;
  *  your clock ran meanwhile; the opponent's did not (it would have replied at once). The time between coming back
  *  and the game being ready (loading the opponent) costs nobody anything. Clocks that had not started yet (before
  *  both sides moved) stay as they were. */
-export function resumedClock(c: ClockState, me: Side, savedAt: number, arrivedAt: number, now: number): ClockState {
+export function resumedClock(
+  c: ClockState,
+  me: Side,
+  savedAt: number,
+  arrivedAt: number,
+  now: number,
+): ClockState {
   if (!c.running) return c;
-  const opponent: Side = me === 'white' ? 'black' : 'white';
+  const opponent: Side = me === "white" ? "black" : "white";
   const away = Math.max(0, arrivedAt - savedAt);
-  return { ...c, [me]: timeLeft(c, me, savedAt) - away, [opponent]: timeLeft(c, opponent, savedAt), since: now };
+  return {
+    ...c,
+    [me]: timeLeft(c, me, savedAt) - away,
+    [opponent]: timeLeft(c, opponent, savedAt),
+    since: now,
+  };
 }

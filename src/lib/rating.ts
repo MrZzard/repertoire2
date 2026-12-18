@@ -7,29 +7,37 @@
 // bots. A bot's strength does not change: its rating is its level, with a small fixed uncertainty.
 // Note: this Maia samples its moves like a person rather than always playing its first choice, so the scale is its
 // own; it is close to Lichess ratings but not the same.
-import type { PlayedGame } from './games';
-import type { TimeControl } from './clock';
-import { localized } from './i18n';
 
-export type RatingCategory = 'bullet' | 'blitz' | 'rapid' | 'classical';
-export const RATING_CATEGORIES: RatingCategory[] = ['bullet', 'blitz', 'rapid', 'classical'];
+import type { TimeControl } from "./clock";
+import type { PlayedGame } from "./games";
+import { localized } from "./i18n";
+
+export type RatingCategory = "bullet" | "blitz" | "rapid" | "classical";
+export const RATING_CATEGORIES: RatingCategory[] = [
+  "bullet",
+  "blitz",
+  "rapid",
+  "classical",
+];
 /** The names of the tempos, in the app's language. */
-export const CATEGORY_NAMES = localized<RatingCategory>('cat');
+export const CATEGORY_NAMES = localized<RatingCategory>("cat");
 
 /** As on Lichess: the expected length of a game, minutes + 40 moves × the increment. Bullet under 3 minutes, blitz
  *  3–8, rapid 8–25, classical longer. */
 export function categoryOf(tc: TimeControl): RatingCategory {
   const est = tc.minutes * 60 + 40 * tc.increment;
-  if (est < 180) return 'bullet';
-  if (est < 480) return 'blitz';
-  if (est < 1500) return 'rapid';
-  return 'classical';
+  if (est < 180) return "bullet";
+  if (est < 480) return "blitz";
+  if (est < 1500) return "rapid";
+  return "classical";
 }
 
 /** "300+3" → its category. */
 export function categoryOfPgn(tc: string | undefined): RatingCategory | null {
   const m = tc ? /^(\d+)\+(\d+)$/.exec(tc) : null;
-  return m ? categoryOf({ minutes: Number(m[1]) / 60, increment: Number(m[2]) }) : null;
+  return m
+    ? categoryOf({ minutes: Number(m[1]) / 60, increment: Number(m[2]) })
+    : null;
 }
 
 export const START = { rating: 400, rd: 350, volatility: 0.09 };
@@ -58,10 +66,21 @@ export interface Glicko {
 }
 
 /** One game against an opponent of fixed rating; `score` 1, ½ or 0; `days` since your previous game in this tempo. */
-export function glickoUpdate(p: Glicko, opponent: number, score: number, opts: { white: boolean; days?: number; opponentRd?: number }): Glicko {
+export function glickoUpdate(
+  p: Glicko,
+  opponent: number,
+  score: number,
+  opts: { white: boolean; days?: number; opponentRd?: number },
+): Glicko {
   // Uncertainty grows with the time you did not play.
   let phi = p.rd / SCALE;
-  if (opts.days && opts.days > 0) phi = Math.min(MAX_RD / SCALE, Math.sqrt(phi * phi + opts.days * PERIODS_PER_DAY * p.volatility * p.volatility));
+  if (opts.days && opts.days > 0)
+    phi = Math.min(
+      MAX_RD / SCALE,
+      Math.sqrt(
+        phi * phi + opts.days * PERIODS_PER_DAY * p.volatility * p.volatility,
+      ),
+    );
   const edge = (opts.white ? 1 : -1) * (WHITE_ADVANTAGE / 2);
   const mu = (p.rating + edge - 1500) / SCALE;
   const muj = (opponent - edge - 1500) / SCALE;
@@ -75,11 +94,16 @@ export function glickoUpdate(p: Glicko, opponent: number, score: number, opts: {
   const a = Math.log(p.volatility * p.volatility);
   const f = (x: number) => {
     const ex = Math.exp(x);
-    return (ex * (delta * delta - phi * phi - v - ex)) / (2 * (phi * phi + v + ex) ** 2) - (x - a) / (TAU * TAU);
+    return (
+      (ex * (delta * delta - phi * phi - v - ex)) /
+        (2 * (phi * phi + v + ex) ** 2) -
+      (x - a) / (TAU * TAU)
+    );
   };
   let A = a;
   let B: number;
-  if (delta * delta > phi * phi + v) B = Math.log(delta * delta - phi * phi - v);
+  if (delta * delta > phi * phi + v)
+    B = Math.log(delta * delta - phi * phi - v);
   else {
     let k = 1;
     while (f(a - k * TAU) < 0 && k < 100) k++;
@@ -103,7 +127,10 @@ export function glickoUpdate(p: Glicko, opponent: number, score: number, opts: {
   const muNew = mu + phiNew * phiNew * g * (score - E);
 
   const raw = 1500 + SCALE * muNew - edge;
-  const rating = Math.max(MIN_RATING, Math.min(p.rating + MAX_DELTA, Math.max(p.rating - MAX_DELTA, raw)));
+  const rating = Math.max(
+    MIN_RATING,
+    Math.min(p.rating + MAX_DELTA, Math.max(p.rating - MAX_DELTA, raw)),
+  );
   const rd = Math.min(MAX_RD, Math.max(MIN_RD, SCALE * phiNew));
   return { rating, rd, volatility };
 }
@@ -130,28 +157,49 @@ export interface RatingStep {
   playedAt: number;
 }
 
-const fresh = (): CategoryRating => ({ ...START, games: 0, provisional: true, lastPlayed: null });
+const fresh = (): CategoryRating => ({
+  ...START,
+  games: 0,
+  provisional: true,
+  lastPlayed: null,
+});
 
 /** A rated game: a practice game with a clock, finished, flagged as rated when it was played. */
-export const isRatedGame = (g: PlayedGame) => g.source === 'practice' && !!g.rated && g.result !== '*' && !!categoryOfPgn(g.timeControl);
+export const isRatedGame = (g: PlayedGame) =>
+  g.source === "practice" &&
+  !!g.rated &&
+  g.result !== "*" &&
+  !!categoryOfPgn(g.timeControl);
 
 const DAY = 86_400_000;
 
 /** All ratings of a player, worked out from their rated games in the order they were played. */
 export function ratingsFrom(games: readonly PlayedGame[]): Ratings {
-  const byCategory = Object.fromEntries(RATING_CATEGORIES.map((c) => [c, fresh()])) as Record<RatingCategory, CategoryRating>;
-  const byGame: Ratings['byGame'] = new Map();
-  const rated = games.filter(isRatedGame).sort((a, b) => a.playedAt - b.playedAt || a.id.localeCompare(b.id));
+  const byCategory = Object.fromEntries(
+    RATING_CATEGORIES.map((c) => [c, fresh()]),
+  ) as Record<RatingCategory, CategoryRating>;
+  const byGame: Ratings["byGame"] = new Map();
+  const rated = games
+    .filter(isRatedGame)
+    .sort((a, b) => a.playedAt - b.playedAt || a.id.localeCompare(b.id));
   for (const g of rated) {
     const category = categoryOfPgn(g.timeControl)!;
     const cur = byCategory[category];
-    const bot = g.myColor === 'white' ? g.blackElo : g.whiteElo;
+    const bot = g.myColor === "white" ? g.blackElo : g.whiteElo;
     if (!bot) continue;
-    const mine = g.myColor === 'white' ? '1-0' : '0-1';
-    const score = g.result === mine ? 1 : g.result === '1/2-1/2' ? 0.5 : 0;
+    const mine = g.myColor === "white" ? "1-0" : "0-1";
+    const score = g.result === mine ? 1 : g.result === "1/2-1/2" ? 0.5 : 0;
     const days = cur.lastPlayed ? (g.playedAt - cur.lastPlayed) / DAY : 0;
-    const next = glickoUpdate(cur, bot, score, { white: g.myColor === 'white', days });
-    byCategory[category] = { ...next, games: cur.games + 1, provisional: next.rd >= PROVISIONAL_RD, lastPlayed: g.playedAt };
+    const next = glickoUpdate(cur, bot, score, {
+      white: g.myColor === "white",
+      days,
+    });
+    byCategory[category] = {
+      ...next,
+      games: cur.games + 1,
+      provisional: next.rd >= PROVISIONAL_RD,
+      lastPlayed: g.playedAt,
+    };
     byGame.set(g.id, {
       category,
       before: cur.rating,
@@ -166,12 +214,20 @@ export function ratingsFrom(games: readonly PlayedGame[]): Ratings {
 }
 
 /** "1340?" while provisional, as on Lichess. */
-export const showRating = (r: Pick<CategoryRating, 'rating' | 'provisional'>) => `${Math.round(r.rating)}${r.provisional ? '?' : ''}`;
+export const showRating = (r: Pick<CategoryRating, "rating" | "provisional">) =>
+  `${Math.round(r.rating)}${r.provisional ? "?" : ""}`;
 
 /** What a game against `opponent` would do to your rating: after a win, a draw and a loss (rounded, as shown). */
-export function stakes(r: CategoryRating, opponent: number, white: boolean, now = Date.now()) {
+export function stakes(
+  r: CategoryRating,
+  opponent: number,
+  white: boolean,
+  now = Date.now(),
+) {
   const days = r.lastPlayed ? (now - r.lastPlayed) / DAY : 0;
-  const diff = (score: number) => Math.round(glickoUpdate(r, opponent, score, { white, days }).rating) - Math.round(r.rating);
+  const diff = (score: number) =>
+    Math.round(glickoUpdate(r, opponent, score, { white, days }).rating) -
+    Math.round(r.rating);
   return { win: diff(1), draw: diff(0.5), loss: diff(0) };
 }
 
@@ -188,10 +244,17 @@ export interface RatingRun {
 }
 
 /** Every player has a first run, from the beginning. */
-export const FIRST_RUN: RatingRun = { id: 'first', name: 'Run 1', startedAt: 0 };
+export const FIRST_RUN: RatingRun = {
+  id: "first",
+  name: "Run 1",
+  startedAt: 0,
+};
 
 export function runsOf(started: readonly RatingRun[] | undefined): RatingRun[] {
-  return [FIRST_RUN, ...[...(started ?? [])].sort((a, b) => a.startedAt - b.startedAt)];
+  return [
+    FIRST_RUN,
+    ...[...(started ?? [])].sort((a, b) => a.startedAt - b.startedAt),
+  ];
 }
 
 export interface RunRatings {
@@ -204,22 +267,30 @@ export interface RunRatings {
   peak: { rating: number; category: RatingCategory } | null;
 }
 
-export function ratingsByRun(games: readonly PlayedGame[], runs: readonly RatingRun[]): RunRatings[] {
-  const rated = games.filter(isRatedGame).sort((a, b) => a.playedAt - b.playedAt || a.id.localeCompare(b.id));
+export function ratingsByRun(
+  games: readonly PlayedGame[],
+  runs: readonly RatingRun[],
+): RunRatings[] {
+  const rated = games
+    .filter(isRatedGame)
+    .sort((a, b) => a.playedAt - b.playedAt || a.id.localeCompare(b.id));
   return runs.map((run, i) => {
     const end = runs[i + 1]?.startedAt ?? Infinity;
-    const mine = rated.filter((g) => g.playedAt >= run.startedAt && g.playedAt < end);
+    const mine = rated.filter(
+      (g) => g.playedAt >= run.startedAt && g.playedAt < end,
+    );
     const ratings = ratingsFrom(mine);
     const record = { won: 0, drawn: 0, lost: 0 };
     for (const g of mine) {
-      const win = g.myColor === 'white' ? '1-0' : '0-1';
+      const win = g.myColor === "white" ? "1-0" : "0-1";
       if (g.result === win) record.won++;
-      else if (g.result === '1/2-1/2') record.drawn++;
+      else if (g.result === "1/2-1/2") record.drawn++;
       else record.lost++;
     }
-    let peak: RunRatings['peak'] = null;
+    let peak: RunRatings["peak"] = null;
     for (const step of ratings.byGame.values())
-      if (step.after > START.rating && (!peak || step.after > peak.rating)) peak = { rating: step.after, category: step.category };
+      if (step.after > START.rating && (!peak || step.after > peak.rating))
+        peak = { rating: step.after, category: step.category };
     return { run, ratings, games: mine, record, peak };
   });
 }

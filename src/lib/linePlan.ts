@@ -2,7 +2,13 @@
 // follows the branches with the most moves to review).
 // You play all of your moves in a line (from the start, or from the branch you train), the opponent's are played for
 // you. The moves to review are the targets; the rest of the line is played for the reflex.
-import { edgeId, isMine, movesAt, splitEdgeId, type Repertoire } from './repertoire';
+import {
+  edgeId,
+  isMine,
+  movesAt,
+  type Repertoire,
+  splitEdgeId,
+} from "./repertoire";
 
 export interface PlannedMove {
   from: string;
@@ -15,7 +21,11 @@ export interface PlannedMove {
 }
 
 /** Shortest sequence of moves from `start` to `target` within the repertoire (null when not reachable). */
-function pathBetween(rep: Repertoire, start: string, target: string): PlannedMove[] | null {
+function pathBetween(
+  rep: Repertoire,
+  start: string,
+  target: string,
+): PlannedMove[] | null {
   if (start === target) return [];
   const prev = new Map<string, PlannedMove>();
   const queue = [start];
@@ -25,10 +35,18 @@ function pathBetween(rep: Repertoire, start: string, target: string): PlannedMov
     for (const m of movesAt(rep, key)) {
       if (seen.has(m.to)) continue;
       seen.add(m.to);
-      prev.set(m.to, { from: key, to: m.to, uci: m.uci, san: m.san, mine: isMine(rep, key), id: edgeId(key, m.uci) });
+      prev.set(m.to, {
+        from: key,
+        to: m.to,
+        uci: m.uci,
+        san: m.san,
+        mine: isMine(rep, key),
+        id: edgeId(key, m.uci),
+      });
       if (m.to === target) {
         const path: PlannedMove[] = [];
-        for (let cur = target; cur !== start; cur = prev.get(cur)!.from) path.unshift(prev.get(cur)!);
+        for (let cur = target; cur !== start; cur = prev.get(cur)!.from)
+          path.unshift(prev.get(cur)!);
         return path;
       }
       queue.push(m.to);
@@ -45,7 +63,12 @@ function pathBetween(rep: Repertoire, start: string, target: string): PlannedMov
  */
 export function planLine(
   rep: Repertoire,
-  opts: { start: string; targets: Set<string>; order: string[]; inDepth: (from: string) => boolean },
+  opts: {
+    start: string;
+    targets: Set<string>;
+    order: string[];
+    inDepth: (from: string) => boolean;
+  },
 ): { moves: PlannedMove[]; covers: Set<string> } | null {
   const { start, targets, inDepth } = opts;
   for (;;) {
@@ -58,7 +81,10 @@ export function planLine(
       targets.delete(first); // gone from the repertoire, or not in this branch
       continue;
     }
-    const moves = [...prefix, { from, to: move.to, uci, san: move.san, mine: true, id: first }];
+    const moves = [
+      ...prefix,
+      { from, to: move.to, uci, san: move.san, mine: true, id: first },
+    ];
 
     // How many targets lie after a position (shared continuations counted once per route; good enough to choose).
     const memo = new Map<string, number>();
@@ -69,7 +95,8 @@ export function planLine(
       if (onPath.has(key)) return 0;
       onPath.add(key);
       let n = 0;
-      for (const m of movesAt(rep, key)) n += (targets.has(edgeId(key, m.uci)) ? 1 : 0) + ahead(m.to);
+      for (const m of movesAt(rep, key))
+        n += (targets.has(edgeId(key, m.uci)) ? 1 : 0) + ahead(m.to);
       onPath.delete(key);
       memo.set(key, n);
       return n;
@@ -83,8 +110,16 @@ export function planLine(
       if (!options.length) break;
       if (isMine(rep, pos)) {
         if (!inDepth(pos)) break;
-        const m = options.find((x) => targets.has(edgeId(pos, x.uci))) ?? options[0];
-        moves.push({ from: pos, to: m.to, uci: m.uci, san: m.san, mine: true, id: edgeId(pos, m.uci) });
+        const m =
+          options.find((x) => targets.has(edgeId(pos, x.uci))) ?? options[0];
+        moves.push({
+          from: pos,
+          to: m.to,
+          uci: m.uci,
+          san: m.san,
+          mine: true,
+          id: edgeId(pos, m.uci),
+        });
         pos = m.to;
       } else {
         let best = options[0];
@@ -98,12 +133,21 @@ export function planLine(
         }
         // End after your last move: an opponent's move with nothing (within reach) to answer is left out.
         if (!movesAt(rep, best.to).length || !inDepth(best.to)) break;
-        moves.push({ from: pos, to: best.to, uci: best.uci, san: best.san, mine: false, id: edgeId(pos, best.uci) });
+        moves.push({
+          from: pos,
+          to: best.to,
+          uci: best.uci,
+          san: best.san,
+          mine: false,
+          id: edgeId(pos, best.uci),
+        });
         pos = best.to;
       }
     }
 
-    const covers = new Set(moves.filter((m) => m.mine && targets.has(m.id)).map((m) => m.id));
+    const covers = new Set(
+      moves.filter((m) => m.mine && targets.has(m.id)).map((m) => m.id),
+    );
     for (const id of covers) targets.delete(id);
     return { moves, covers };
   }

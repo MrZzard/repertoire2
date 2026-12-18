@@ -1,20 +1,26 @@
 // Games you played (imported from Lichess or a PGN file, or practice games against Maia in this app), kept apart from
 // the repertoires: they are
 // stored per player, analysed by the engine (analysis.ts) and turned into training cards on request.
-import { parseComment, parsePgn, type Game, type PgnNodeData } from 'chessops/pgn';
-import { START_KEY, playSan, type PlayedMove, type Side } from './chess';
-import type { GameAnalysis } from './analysis';
-import { localized, t, type MessageKey } from './i18n';
+import {
+  type Game,
+  type PgnNodeData,
+  parseComment,
+  parsePgn,
+} from "chessops/pgn";
+import type { GameAnalysis } from "./analysis";
+import { type PlayedMove, playSan, type Side, START_KEY } from "./chess";
+import { localized, type MessageKey, t } from "./i18n";
 
-export type GameResult = '1-0' | '0-1' | '1/2-1/2' | '*';
-export type GameSpeed = 'ultraBullet' | 'bullet' | 'blitz' | 'rapid' | 'classical' | 'correspondence';
+export type GameResult = "1-0" | "0-1" | "1/2-1/2" | "*";
+export type GameSpeed =
+  "ultraBullet" | "bullet" | "blitz" | "rapid" | "classical" | "correspondence";
 
 export interface PlayedGame {
   /** `<profile id>|<source id>`: the same game can belong to two players of this app (who played each other). */
   id: string;
   profileId: string;
   /** 'pawnquest': played in Pawnquest (the RPG chess game), which puts each game in the Drive inbox. */
-  source: 'lichess' | 'pgn' | 'practice' | 'pawnquest';
+  source: "lichess" | "pgn" | "practice" | "pawnquest";
   /** Where the game can be seen online, when known. */
   url?: string;
   white: string;
@@ -48,7 +54,7 @@ export interface PlayedGame {
   dismissed?: number[];
   /** What you decided about the move where you left your repertoire in this game (half-move index): forgotten (the
    *  card was made due) or played on purpose. Asked once per game. */
-  prepChoice?: { ply: number; choice: 'forgot' | 'deliberate'; at: number };
+  prepChoice?: { ply: number; choice: "forgot" | "deliberate"; at: number };
   /** Practice games started from a position (Play from here): the moves before this half-move were given, not
    *  played, so the analysis looks for mistakes only after it. */
   startPly?: number;
@@ -72,9 +78,10 @@ export interface GamesData {
 export const EMPTY_GAMES: GamesData = { version: 1, games: [], deleted: {} };
 
 /** Lichess' speed names, in the app's language. */
-export const SPEED_NAMES = localized<GameSpeed>('gspeed');
+export const SPEED_NAMES = localized<GameSpeed>("gspeed");
 
-export const gameId = (profileId: string, sourceId: string) => `${profileId}|${sourceId}`;
+export const gameId = (profileId: string, sourceId: string) =>
+  `${profileId}|${sourceId}`;
 
 /** The moves of a game as steps from the starting position; stops at the first move that is not legal. */
 export function gameLine(moves: readonly string[]): PlayedMove[] {
@@ -90,49 +97,94 @@ export function gameLine(moves: readonly string[]): PlayedMove[] {
 }
 
 export function opponentOf(g: PlayedGame): { name: string; elo?: number } {
-  return g.myColor === 'white' ? { name: g.black, elo: g.blackElo } : { name: g.white, elo: g.whiteElo };
+  return g.myColor === "white"
+    ? { name: g.black, elo: g.blackElo }
+    : { name: g.white, elo: g.whiteElo };
 }
 
 export function myElo(g: PlayedGame): number | undefined {
-  return g.myColor === 'white' ? g.whiteElo : g.blackElo;
+  return g.myColor === "white" ? g.whiteElo : g.blackElo;
 }
 
 /** 'win' | 'loss' | 'draw' | null (unfinished) from the player's point of view. */
-export function outcome(g: PlayedGame): 'win' | 'loss' | 'draw' | null {
-  if (g.result === '1/2-1/2') return 'draw';
-  if (g.result === '*') return null;
-  return (g.result === '1-0') === (g.myColor === 'white') ? 'win' : 'loss';
+export function outcome(g: PlayedGame): "win" | "loss" | "draw" | null {
+  if (g.result === "1/2-1/2") return "draw";
+  if (g.result === "*") return null;
+  return (g.result === "1-0") === (g.myColor === "white") ? "win" : "loss";
 }
 
 export function formatDate(t: number): string {
-  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(t).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 /** "vs Kierkov1954 (1267) · 8 Sep 2026" */
-const TERMINATIONS = new Set(['Normal', 'Checkmate', 'Resignation', 'Stalemate', 'Left the game', 'Draw', 'Time forfeit', 'Cheat detected', 'Variant ending', 'Unknown', 'Abandoned', 'Unfinished', 'Insufficient material', 'Threefold repetition', 'Rules infraction']);
+const TERMINATIONS = new Set([
+  "Normal",
+  "Checkmate",
+  "Resignation",
+  "Stalemate",
+  "Left the game",
+  "Draw",
+  "Time forfeit",
+  "Cheat detected",
+  "Variant ending",
+  "Unknown",
+  "Abandoned",
+  "Unfinished",
+  "Insufficient material",
+  "Threefold repetition",
+  "Rules infraction",
+]);
 
 /** How a game ended, in the app's language when it is one of the usual (English) words of Lichess or a PGN file. */
 export function terminationName(termination: string): string {
-  return TERMINATIONS.has(termination) ? t(`term.${termination}` as MessageKey) : termination;
+  return TERMINATIONS.has(termination)
+    ? t(`term.${termination}` as MessageKey)
+    : termination;
 }
 
 export function gameLabel(g: PlayedGame): string {
   const opp = opponentOf(g);
-  return t('gm.vs', { name: `${opp.name}${opp.elo ? ` (${opp.elo})` : ''}`, date: formatDate(g.playedAt) });
+  return t("gm.vs", {
+    name: `${opp.name}${opp.elo ? ` (${opp.elo})` : ""}`,
+    date: formatDate(g.playedAt),
+  });
+}
+
+/** The site a game's link points to, judged by its host (a PGN's Site can hold any text). */
+export function gameSite(url: string): "lichess" | "chesscom" | undefined {
+  let host: string;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return undefined;
+    host = u.hostname;
+  } catch {
+    return undefined;
+  }
+  const on = (site: string) => host === site || host.endsWith(`.${site}`);
+  if (on("lichess.org")) return "lichess";
+  if (on("chess.com")) return "chesscom";
+  return undefined;
 }
 
 /** Lichess' speed categories from a PGN TimeControl ("600+5", "1/259200" for daily, "-" for none). */
-export function speedFromTimeControl(tc: string | undefined): GameSpeed | undefined {
-  if (!tc || tc === '?') return undefined;
-  if (tc === '-' || tc.includes('/')) return 'correspondence';
+export function speedFromTimeControl(
+  tc: string | undefined,
+): GameSpeed | undefined {
+  if (!tc || tc === "?") return undefined;
+  if (tc === "-" || tc.includes("/")) return "correspondence";
   const m = /^(\d+)(?:\+(\d+))?$/.exec(tc);
   if (!m) return undefined;
   const estimate = Number(m[1]) + 40 * Number(m[2] ?? 0);
-  if (estimate < 30) return 'ultraBullet';
-  if (estimate < 180) return 'bullet';
-  if (estimate < 480) return 'blitz';
-  if (estimate < 1500) return 'rapid';
-  return 'classical';
+  if (estimate < 30) return "ultraBullet";
+  if (estimate < 180) return "bullet";
+  if (estimate < 480) return "blitz";
+  if (estimate < 1500) return "rapid";
+  return "classical";
 }
 
 // ---------------------------------------------------------------------------
@@ -179,79 +231,114 @@ function hash(s: string): string {
   return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
 }
 
-function parseDate(date: string | undefined, time?: string): number | undefined {
-  const m = /^(\d{4})[.\-/](\d{2})[.\-/](\d{2})/.exec(date ?? '');
+function parseDate(
+  date: string | undefined,
+  time?: string,
+): number | undefined {
+  const m = /^(\d{4})[.\-/](\d{2})[.\-/](\d{2})/.exec(date ?? "");
   if (!m) return undefined;
-  const t = /^(\d{2}):(\d{2})(?::(\d{2}))?/.exec(time ?? '');
-  return Date.UTC(+m[1], +m[2] - 1, +m[3], t ? +t[1] : 12, t ? +t[2] : 0, t ? +(t[3] ?? 0) : 0);
+  const t = /^(\d{2}):(\d{2})(?::(\d{2}))?/.exec(time ?? "");
+  return Date.UTC(
+    +m[1],
+    +m[2] - 1,
+    +m[3],
+    t ? +t[1] : 12,
+    t ? +t[2] : 0,
+    t ? +(t[3] ?? 0) : 0,
+  );
 }
 
-function sourceIdOf(h: Map<string, string>, moves: string[]): { sourceId: string; url?: string } {
-  const site = h.get('Site') ?? '';
-  const link = h.get('Link') ?? '';
-  const lichess = /lichess\.org\/([A-Za-z0-9]{8})/.exec(site) ?? /lichess\.org\/([A-Za-z0-9]{8})/.exec(link);
-  if (lichess) return { sourceId: `lichess:${lichess[1]}`, url: `https://lichess.org/${lichess[1]}` };
-  const chesscom = /chess\.com\/(?:game\/)?(?:live|daily)\/(?:game\/)?(\d+)/.exec(link) ?? /chess\.com\/(?:game\/)?(?:live|daily)\/(?:game\/)?(\d+)/.exec(site);
-  if (chesscom) return { sourceId: `chesscom:${chesscom[1]}`, url: link || site };
-  const pawnquest = h.get('PawnquestId');
+function sourceIdOf(
+  h: Map<string, string>,
+  moves: string[],
+): { sourceId: string; url?: string } {
+  const site = h.get("Site") ?? "";
+  const link = h.get("Link") ?? "";
+  const lichess =
+    /lichess\.org\/([A-Za-z0-9]{8})/.exec(site) ??
+    /lichess\.org\/([A-Za-z0-9]{8})/.exec(link);
+  if (lichess)
+    return {
+      sourceId: `lichess:${lichess[1]}`,
+      url: `https://lichess.org/${lichess[1]}`,
+    };
+  const chesscom =
+    /chess\.com\/(?:game\/)?(?:live|daily)\/(?:game\/)?(\d+)/.exec(link) ??
+    /chess\.com\/(?:game\/)?(?:live|daily)\/(?:game\/)?(\d+)/.exec(site);
+  if (chesscom)
+    return { sourceId: `chesscom:${chesscom[1]}`, url: link || site };
+  const pawnquest = h.get("PawnquestId");
   if (pawnquest) return { sourceId: `pawnquest:${pawnquest}` };
-  const fingerprint = [h.get('White'), h.get('Black'), h.get('Date'), h.get('Round'), moves.join(' ')].join('|');
+  const fingerprint = [
+    h.get("White"),
+    h.get("Black"),
+    h.get("Date"),
+    h.get("Round"),
+    moves.join(" "),
+  ].join("|");
   return { sourceId: `pgn:${hash(fingerprint)}` };
 }
 
 /** "French-Defense-Winawer-Variation" from a Chess.com opening link. */
 function openingFromUrl(url: string | undefined): string | undefined {
-  const slug = /\/openings\/([^?#]+)/.exec(url ?? '')?.[1];
+  const slug = /\/openings\/([^?#]+)/.exec(url ?? "")?.[1];
   if (!slug) return undefined;
   return decodeURIComponent(slug)
-    .replace(/-\d.*$/, '') // drop the move list Chess.com appends
-    .replace(/-/g, ' ')
+    .replace(/-\d.*$/, "") // drop the move list Chess.com appends
+    .replace(/-/g, " ")
     .trim();
 }
 
-const RESULTS: GameResult[] = ['1-0', '0-1', '1/2-1/2', '*'];
+const RESULTS: GameResult[] = ["1-0", "0-1", "1/2-1/2", "*"];
 
 function fromPgnGame(g: Game<PgnNodeData>): PgnGame | string {
   const h = g.headers;
-  const variant = (h.get('Variant') ?? 'standard').toLowerCase();
-  if (variant !== 'standard' && variant !== 'from position') return t('skip.variant');
-  if (h.get('FEN') || h.get('SetUp') === '1') return t('skip.position');
+  const variant = (h.get("Variant") ?? "standard").toLowerCase();
+  if (variant !== "standard" && variant !== "from position")
+    return t("skip.variant");
+  if (h.get("FEN") || h.get("SetUp") === "1") return t("skip.position");
 
   const moves: string[] = [];
   const clocks: (number | null)[] = [];
   let key = START_KEY;
   for (const node of g.moves.mainline()) {
     const m = playSan(key, node.san);
-    if (!m) return moves.length ? t('skip.illegal') : t('skip.noMoves');
+    if (!m) return moves.length ? t("skip.illegal") : t("skip.noMoves");
     moves.push(m.san);
     key = m.to;
     let clock: number | null = null;
     for (const c of node.comments ?? []) clock = parseComment(c).clock ?? clock;
     clocks.push(clock);
   }
-  if (moves.length < 2) return t('skip.short');
+  if (moves.length < 2) return t("skip.short");
 
-  const num = (s: string | undefined) => (s && /^\d+$/.test(s) ? Number(s) : undefined);
-  const result = (RESULTS as string[]).includes(h.get('Result') ?? '') ? (h.get('Result') as GameResult) : '*';
-  const ended = parseDate(h.get('EndDate'), h.get('EndTime'));
-  const started = parseDate(h.get('UTCDate') ?? h.get('Date'), h.get('UTCTime') ?? h.get('StartTime'));
-  const event = h.get('Event') ?? '';
+  const num = (s: string | undefined) =>
+    s && /^\d+$/.test(s) ? Number(s) : undefined;
+  const result = (RESULTS as string[]).includes(h.get("Result") ?? "")
+    ? (h.get("Result") as GameResult)
+    : "*";
+  const ended = parseDate(h.get("EndDate"), h.get("EndTime"));
+  const started = parseDate(
+    h.get("UTCDate") ?? h.get("Date"),
+    h.get("UTCTime") ?? h.get("StartTime"),
+  );
+  const event = h.get("Event") ?? "";
   const { sourceId, url } = sourceIdOf(h, moves);
   return {
     sourceId,
     url,
-    white: h.get('White') || 'White',
-    black: h.get('Black') || 'Black',
-    whiteElo: num(h.get('WhiteElo')),
-    blackElo: num(h.get('BlackElo')),
+    white: h.get("White") || "White",
+    black: h.get("Black") || "Black",
+    whiteElo: num(h.get("WhiteElo")),
+    blackElo: num(h.get("BlackElo")),
     result,
     playedAt: ended ?? started ?? Date.now(),
-    speed: speedFromTimeControl(h.get('TimeControl')),
-    timeControl: h.get('TimeControl'),
+    speed: speedFromTimeControl(h.get("TimeControl")),
+    timeControl: h.get("TimeControl"),
     rated: /\brated\b/i.test(event) ? !/\bcasual\b/i.test(event) : undefined,
-    opening: h.get('Opening') || openingFromUrl(h.get('ECOUrl')),
-    eco: h.get('ECO'),
-    termination: h.get('Termination'),
+    opening: h.get("Opening") || openingFromUrl(h.get("ECOUrl")),
+    eco: h.get("ECO"),
+    termination: h.get("Termination"),
     moves,
     ...(clocks.some((c) => c !== null) ? { clocks } : {}),
   };
@@ -263,7 +350,7 @@ export function parsePgnGames(text: string): PgnGamesResult {
   const names = new Map<string, { name: string; n: number }>();
   for (const g of parsePgn(text)) {
     const parsed = fromPgnGame(g);
-    if (typeof parsed === 'string') {
+    if (typeof parsed === "string") {
       skipped.set(parsed, (skipped.get(parsed) ?? 0) + 1);
       continue;
     }
@@ -283,36 +370,65 @@ export function parsePgnGames(text: string): PgnGamesResult {
 }
 
 /** Which colour `names` (any of the player's usernames) played, or null if neither player is them. */
-export function colorOf(g: { white: string; black: string }, names: readonly string[]): Side | null {
+export function colorOf(
+  g: { white: string; black: string },
+  names: readonly string[],
+): Side | null {
   const set = new Set(names.map((n) => n.trim().toLowerCase()).filter(Boolean));
-  if (set.has(g.white.toLowerCase())) return 'white';
-  if (set.has(g.black.toLowerCase())) return 'black';
+  if (set.has(g.white.toLowerCase())) return "white";
+  if (set.has(g.black.toLowerCase())) return "black";
   return null;
 }
 
-export function toPlayedGame(g: PgnGame, profileId: string, myColor: Side, source: PlayedGame['source'] = 'pgn'): PlayedGame {
+export function toPlayedGame(
+  g: PgnGame,
+  profileId: string,
+  myColor: Side,
+  source: PlayedGame["source"] = "pgn",
+): PlayedGame {
   const now = Date.now();
   const { sourceId, ...rest } = g;
-  return { ...rest, id: gameId(profileId, sourceId), profileId, source, myColor, addedAt: now, updatedAt: now };
+  return {
+    ...rest,
+    id: gameId(profileId, sourceId),
+    profileId,
+    source,
+    myColor,
+    addedAt: now,
+    updatedAt: now,
+  };
 }
 
 /** A game Pawnquest put in the Drive inbox (one per file): its [YourColor] says which side was yours, whatever name
  *  you used there. Null when the file is not such a game. */
-export function pawnquestGame(text: string, profileId: string): PlayedGame | null {
+export function pawnquestGame(
+  text: string,
+  profileId: string,
+): PlayedGame | null {
   const color = /\[YourColor "(White|Black)"\]/.exec(text)?.[1];
   const g = parsePgnGames(text).games[0];
   if (!color || !g) return null;
-  return toPlayedGame(g, profileId, color === 'White' ? 'white' : 'black', 'pawnquest');
+  return toPlayedGame(
+    g,
+    profileId,
+    color === "White" ? "white" : "black",
+    "pawnquest",
+  );
 }
 
 /** Starting time and increment in seconds, from a TimeControl like "180+2" (null for daily games or unknown). */
-export function clockSettings(tc: string | undefined): { base: number; inc: number } | null {
-  const m = /^(\d+)(?:\+(\d+))?$/.exec(tc ?? '');
+export function clockSettings(
+  tc: string | undefined,
+): { base: number; inc: number } | null {
+  const m = /^(\d+)(?:\+(\d+))?$/.exec(tc ?? "");
   return m ? { base: Number(m[1]), inc: Number(m[2] ?? 0) } : null;
 }
 
 /** Seconds the mover spent on move `ply`, and what was left after it; null when the clocks are not known. */
-export function moveTime(g: Pick<PlayedGame, 'clocks' | 'timeControl'>, ply: number): { spent: number; left: number } | null {
+export function moveTime(
+  g: Pick<PlayedGame, "clocks" | "timeControl">,
+  ply: number,
+): { spent: number; left: number } | null {
   const tc = clockSettings(g.timeControl);
   const after = g.clocks?.[ply];
   if (!tc || after == null) return null;
@@ -326,5 +442,7 @@ export function formatClock(seconds: number): string {
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
+  return h
+    ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`
+    : `${m}:${String(sec).padStart(2, "0")}`;
 }

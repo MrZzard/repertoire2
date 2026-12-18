@@ -1,8 +1,8 @@
-import { needsAnalysis, useAnalysisQueue } from '../lib/analyzer';
-import { useGames } from '../lib/gamesStore';
-import { t } from '../lib/i18n';
-import { useApp } from '../lib/store';
-import { Icon } from './Icon';
+import { needsAnalysis, useAnalysisQueue } from "../lib/analyzer";
+import { useGames } from "../lib/gamesStore";
+import { t } from "../lib/i18n";
+import { useApp } from "../lib/store";
+import { Icon } from "./Icon";
 
 /** In the top bar while games are being analysed (elsewhere than in Games): how many are left. Apart from GamesView,
  *  so the top bar does not bring the Games view's code into the first load. */
@@ -11,12 +11,17 @@ export function AnalysisPill() {
   const view = useApp((s) => s.view);
   const setView = useApp((s) => s.setView);
   const waiting = useGames((s) => s.data.games.filter(needsAnalysis).length);
-  if (view === 'games' || !waiting || !(queue.running || queue.held)) return null;
+  if (view === "games" || !waiting || !(queue.running || queue.held))
+    return null;
   return (
     <button
       className="btn sm ghost analysis-pill"
-      onClick={() => setView('games')}
-      title={queue.held ? t('gv.pillHeld', { n: waiting }) : t('gv.pillRun', { n: waiting })}
+      onClick={() => setView("games")}
+      title={
+        queue.held
+          ? t("gv.pillHeld", { n: waiting })
+          : t("gv.pillRun", { n: waiting })
+      }
     >
       <Icon name="games" size={14} />
       <span className="num">{waiting}</span>

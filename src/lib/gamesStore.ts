@@ -1,21 +1,35 @@
 // Your imported games: kept in the browser (IndexedDB) next to the app data, and synced to their own file in
 // Google Drive (see sync.ts), so the repertoire file stays small and quick to sync.
-import { useMemo } from 'react';
-import { t } from './i18n';
-import { create } from 'zustand';
-import { createStore, get as idbGet, set as idbSet } from 'idb-keyval';
-import { configureQueue, kickQueue, needsAnalysis, needsMaia, queueStateChanged, ratingFor, skipCurrent, useAnalysisQueue } from './analyzer';
-import type { GameAnalysis } from './analysis';
-import { EMPTY_GAMES, type GamesData, type PlayedGame } from './games';
-import { ratingsByRun, runsOf, type Ratings, type RunRatings } from './rating';
-import { profileRating, useApp } from './store';
-import { initWakeLock } from './wakeLock';
+
+import { createStore, get as idbGet, set as idbSet } from "idb-keyval";
+import { useMemo } from "react";
+import { create } from "zustand";
+import type { GameAnalysis } from "./analysis";
+import {
+  configureQueue,
+  kickQueue,
+  needsAnalysis,
+  needsMaia,
+  queueStateChanged,
+  ratingFor,
+  skipCurrent,
+  useAnalysisQueue,
+} from "./analyzer";
+import { EMPTY_GAMES, type GamesData, type PlayedGame } from "./games";
+import { t } from "./i18n";
+import { type Ratings, type RunRatings, ratingsByRun, runsOf } from "./rating";
+import { profileRating, useApp } from "./store";
+import { initWakeLock } from "./wakeLock";
 
 interface GamesState {
   loaded: boolean;
   data: GamesData;
   /** Adds games that are not there yet; games already there get what they lacked (clock times). */
-  addGames(games: PlayedGame[]): { added: number; already: number; updated: number };
+  addGames(games: PlayedGame[]): {
+    added: number;
+    already: number;
+    updated: number;
+  };
   updateGame(id: string, fn: (g: PlayedGame) => PlayedGame): void;
   deleteGames(ids: string[]): void;
   /** Puts deleted games back (undo). */
@@ -24,7 +38,10 @@ interface GamesState {
   applyRemote(data: GamesData): void;
 }
 
-const idb = typeof indexedDB !== 'undefined' ? createStore('repertoire2-data', 'app') : undefined;
+const idb =
+  typeof indexedDB !== "undefined"
+    ? createStore("repertoire2-data", "app")
+    : undefined;
 
 export const useGames = create<GamesState>()((set, get) => ({
   loaded: false,
@@ -48,25 +65,41 @@ export const useGames = create<GamesState>()((set, get) => ({
       const deleted = { ...data.deleted };
       for (const g of fresh) delete deleted[g.id]; // imported again on purpose
       const now = Date.now();
-      const games = data.games.map((g) => (patches.has(g.id) ? { ...g, ...patches.get(g.id), updatedAt: now } : g));
+      const games = data.games.map((g) =>
+        patches.has(g.id) ? { ...g, ...patches.get(g.id), updatedAt: now } : g,
+      );
       set({ data: { ...data, games: [...fresh, ...games], deleted } });
       if (fresh.length) kickQueue();
     }
-    return { added: fresh.length, already: incoming.length - fresh.length, updated: patches.size };
+    return {
+      added: fresh.length,
+      already: incoming.length - fresh.length,
+      updated: patches.size,
+    };
   },
 
   updateGame: (id, fn) =>
-    set((s) => ({ data: { ...s.data, games: s.data.games.map((g) => (g.id === id ? { ...fn(g), updatedAt: Date.now() } : g)) } })),
+    set((s) => ({
+      data: {
+        ...s.data,
+        games: s.data.games.map((g) =>
+          g.id === id ? { ...fn(g), updatedAt: Date.now() } : g,
+        ),
+      },
+    })),
 
   deleteGames: (ids) => {
     const gone = new Set(ids);
-    if (gone.has(useAnalysisQueue.getState().current ?? '')) skipCurrent();
+    if (gone.has(useAnalysisQueue.getState().current ?? "")) skipCurrent();
     const now = Date.now();
     set((s) => ({
       data: {
         ...s.data,
         games: s.data.games.filter((g) => !gone.has(g.id)),
-        deleted: { ...s.data.deleted, ...Object.fromEntries(ids.map((id) => [id, now])) },
+        deleted: {
+          ...s.data.deleted,
+          ...Object.fromEntries(ids.map((id) => [id, now])),
+        },
       },
     }));
   },
@@ -76,8 +109,16 @@ export const useGames = create<GamesState>()((set, get) => ({
     const deleted = { ...data.deleted };
     for (const g of games) delete deleted[g.id];
     const have = new Set(data.games.map((g) => g.id));
-    const back = games.filter((g) => !have.has(g.id)).map((g) => ({ ...g, updatedAt: Date.now() }));
-    set({ data: { ...data, games: [...back, ...data.games].sort((a, b) => b.playedAt - a.playedAt), deleted } });
+    const back = games
+      .filter((g) => !have.has(g.id))
+      .map((g) => ({ ...g, updatedAt: Date.now() }));
+    set({
+      data: {
+        ...data,
+        games: [...back, ...data.games].sort((a, b) => b.playedAt - a.playedAt),
+        deleted,
+      },
+    });
     kickQueue();
   },
 
@@ -88,22 +129,38 @@ export const useGames = create<GamesState>()((set, get) => ({
 }));
 
 /** What a game fetched again adds to the copy we have: clock times, Lichess' evaluations, names it lacked. */
-function completion(old: PlayedGame, next: PlayedGame): Partial<PlayedGame> | null {
+function completion(
+  old: PlayedGame,
+  next: PlayedGame,
+): Partial<PlayedGame> | null {
   const patch: Partial<PlayedGame> = {};
-  if (!old.clocks?.some((c) => c !== null) && next.clocks?.some((c) => c !== null) && next.clocks.length === old.moves.length) patch.clocks = next.clocks;
+  if (
+    !old.clocks?.some((c) => c !== null) &&
+    next.clocks?.some((c) => c !== null) &&
+    next.clocks.length === old.moves.length
+  )
+    patch.clocks = next.clocks;
   if (!old.lichessEvals && next.lichessEvals) {
     patch.lichessEvals = next.lichessEvals;
     if (next.lichessBest) patch.lichessBest = next.lichessBest;
   }
   if (!old.opening && next.opening) patch.opening = next.opening;
-  if (!old.termination && next.termination) patch.termination = next.termination;
+  if (!old.termination && next.termination)
+    patch.termination = next.termination;
   return Object.keys(patch).length ? patch : null;
 }
 
 /** Lichess games without clock times (fetched before the app kept them, or from a PGN file without them); daily
  *  games have none. */
-export function lichessGamesWithoutClocks(games: readonly PlayedGame[]): PlayedGame[] {
-  return games.filter((g) => g.id.includes('|lichess:') && g.speed !== 'correspondence' && !g.clocks?.some((c) => c !== null));
+export function lichessGamesWithoutClocks(
+  games: readonly PlayedGame[],
+): PlayedGame[] {
+  return games.filter(
+    (g) =>
+      g.id.includes("|lichess:") &&
+      g.speed !== "correspondence" &&
+      !g.clocks?.some((c) => c !== null),
+  );
 }
 
 export interface PlayerRatings extends Ratings {
@@ -116,21 +173,29 @@ export interface PlayerRatings extends Ratings {
  *  run, and the rating change of every rated game in any run. */
 export function useRatings(profileId: string | null): PlayerRatings {
   const games = useGames((s) => s.data.games);
-  const started = useApp((s) => s.data.profiles.find((p) => p.id === profileId)?.ratingRuns);
+  const started = useApp(
+    (s) => s.data.profiles.find((p) => p.id === profileId)?.ratingRuns,
+  );
   return useMemo(() => {
     const runs = ratingsByRun(
       games.filter((g) => g.profileId === profileId),
       runsOf(started),
     );
     const current = runs[runs.length - 1];
-    const byGame: Ratings['byGame'] = new Map();
-    for (const r of runs) for (const [id, step] of r.ratings.byGame) byGame.set(id, step);
+    const byGame: Ratings["byGame"] = new Map();
+    for (const r of runs)
+      for (const [id, step] of r.ratings.byGame) byGame.set(id, step);
     return { byCategory: current.ratings.byCategory, byGame, runs, current };
   }, [games, profileId, started]);
 }
 
-export function gamesOf(data: GamesData, profileId: string | null): PlayedGame[] {
-  return data.games.filter((g) => g.profileId === profileId).sort((a, b) => b.playedAt - a.playedAt);
+export function gamesOf(
+  data: GamesData,
+  profileId: string | null,
+): PlayedGame[] {
+  return data.games
+    .filter((g) => g.profileId === profileId)
+    .sort((a, b) => b.playedAt - a.playedAt);
 }
 
 // ---------------------------------------------------------------------------
@@ -139,7 +204,8 @@ export function gamesOf(data: GamesData, profileId: string | null): PlayedGame[]
 
 export function mergeGames(local: GamesData, remote: GamesData): GamesData {
   const deleted = { ...local.deleted };
-  for (const [id, t] of Object.entries(remote.deleted ?? {})) deleted[id] = Math.max(deleted[id] ?? 0, t);
+  for (const [id, t] of Object.entries(remote.deleted ?? {}))
+    deleted[id] = Math.max(deleted[id] ?? 0, t);
   const byId = new Map<string, PlayedGame>();
   for (const g of local.games) byId.set(g.id, g);
   for (const r of remote.games) {
@@ -153,31 +219,49 @@ export function mergeGames(local: GamesData, remote: GamesData): GamesData {
   return { ...remote, ...local, version: 1, games, deleted };
 }
 
-function newerAnalysis(a: GameAnalysis | undefined, b: GameAnalysis | undefined): GameAnalysis | undefined {
+function newerAnalysis(
+  a: GameAnalysis | undefined,
+  b: GameAnalysis | undefined,
+): GameAnalysis | undefined {
   if (!a || !b) return a ?? b;
   if (a.version !== b.version) return a.version > b.version ? a : b;
-  if ((a.maiaRating !== undefined) !== (b.maiaRating !== undefined)) return a.maiaRating !== undefined ? a : b;
+  if ((a.maiaRating !== undefined) !== (b.maiaRating !== undefined))
+    return a.maiaRating !== undefined ? a : b;
   return b.analysedAt > a.analysedAt ? b : a;
 }
 
 function mergeGame(l: PlayedGame, r: PlayedGame): PlayedGame {
   const base = r.updatedAt > l.updatedAt ? r : l;
-  const dismissed = [...new Set([...(l.dismissed ?? []), ...(r.dismissed ?? [])])].sort((a, b) => a - b);
+  const dismissed = [
+    ...new Set([...(l.dismissed ?? []), ...(r.dismissed ?? [])]),
+  ].sort((a, b) => a - b);
   const analysis = newerAnalysis(l.analysis, r.analysis);
   // Unknown fields from either side are kept; clock times from whichever side has them.
-  const merged: PlayedGame = { ...(base === l ? r : l), ...base, addedAt: Math.min(l.addedAt, r.addedAt), updatedAt: Math.max(l.updatedAt, r.updatedAt) };
-  if (!merged.clocks && (l.clocks || r.clocks)) merged.clocks = l.clocks ?? r.clocks;
+  const merged: PlayedGame = {
+    ...(base === l ? r : l),
+    ...base,
+    addedAt: Math.min(l.addedAt, r.addedAt),
+    updatedAt: Math.max(l.updatedAt, r.updatedAt),
+  };
+  if (!merged.clocks && (l.clocks || r.clocks))
+    merged.clocks = l.clocks ?? r.clocks;
   if (analysis) merged.analysis = analysis;
   if (dismissed.length) merged.dismissed = dismissed;
   // The later decision about leaving the repertoire wins, whichever side changed the game last.
-  const choice = [l.prepChoice, r.prepChoice].filter(Boolean).sort((a, b) => b!.at - a!.at)[0];
+  const choice = [l.prepChoice, r.prepChoice]
+    .filter(Boolean)
+    .sort((a, b) => b!.at - a!.at)[0];
   if (choice) merged.prepChoice = choice;
   return merged;
 }
 
 export function sameGames(a: GamesData, b: GamesData): boolean {
   if (a === b) return true;
-  if (a.games.length !== b.games.length || JSON.stringify(a.deleted) !== JSON.stringify(b.deleted)) return false;
+  if (
+    a.games.length !== b.games.length ||
+    JSON.stringify(a.deleted) !== JSON.stringify(b.deleted)
+  )
+    return false;
   const byId = new Map(b.games.map((g) => [g.id, g]));
   return a.games.every((g) => {
     const o = byId.get(g.id);
@@ -187,7 +271,8 @@ export function sameGames(a: GamesData, b: GamesData): boolean {
 
 export function parseGamesFile(text: string): GamesData {
   const json = JSON.parse(text);
-  if (json?.version !== 1 || !Array.isArray(json.games)) throw new Error(t('ms.notGamesFile'));
+  if (json?.version !== 1 || !Array.isArray(json.games))
+    throw new Error(t("ms.notGamesFile"));
   return { version: 1, games: json.games, deleted: json.deleted ?? {} };
 }
 
@@ -207,8 +292,14 @@ export function flushGames(): Promise<boolean> {
 
 export async function loadGames() {
   let data: GamesData | undefined;
-  if (idb) data = (await idbGet('games', idb).catch(() => undefined)) as GamesData | undefined;
-  useGames.setState({ data: data ? { ...EMPTY_GAMES, ...data } : EMPTY_GAMES, loaded: true });
+  if (idb)
+    data = (await idbGet("games", idb).catch(() => undefined)) as
+      | GamesData
+      | undefined;
+  useGames.setState({
+    data: data ? { ...EMPTY_GAMES, ...data } : EMPTY_GAMES,
+    loaded: true,
+  });
 
   let last = useGames.getState().data;
   let dirty = false;
@@ -224,11 +315,11 @@ export async function loadGames() {
     dirty = false;
     // Report this write's own outcome: a change arriving meanwhile sets `dirty` again and has its own timer.
     let saved = true;
-    writing = idbSet('games', last, idb)
+    writing = idbSet("games", last, idb)
       .catch((e) => {
         saved = false;
         dirty = true; // try again with the next change or flush
-        console.error('Saving games failed', e);
+        console.error("Saving games failed", e);
       })
       .finally(() => {
         writing = null;
@@ -244,30 +335,44 @@ export async function loadGames() {
     clearTimeout(timer);
     timer = setTimeout(() => void write(), 800);
   });
-  addEventListener('pagehide', () => void write());
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && void write());
+  addEventListener("pagehide", () => void write());
+  document.addEventListener(
+    "visibilitychange",
+    () => document.visibilityState === "hidden" && void write(),
+  );
 
   // Games of a player who was deleted go too.
   useApp.subscribe((s, prev) => {
     if (s.data.profiles === prev.data.profiles) return;
     const ids = new Set(s.data.profiles.map((p) => p.id));
-    const orphans = useGames.getState().data.games.filter((g) => !ids.has(g.profileId)).map((g) => g.id);
-    if (orphans.length && s.data.profiles.length) useGames.getState().deleteGames(orphans);
+    const orphans = useGames
+      .getState()
+      .data.games.filter((g) => !ids.has(g.profileId))
+      .map((g) => g.id);
+    if (orphans.length && s.data.profiles.length)
+      useGames.getState().deleteGames(orphans);
   });
 
   configureQueue({
     next: (maiaAvailable) => {
       const games = useGames.getState().data.games;
       const active = useApp.getState().data.activeProfileId;
-      const order = [...games].sort((a, b) => Number(b.profileId === active) - Number(a.profileId === active) || b.playedAt - a.playedAt);
+      const order = [...games].sort(
+        (a, b) =>
+          Number(b.profileId === active) - Number(a.profileId === active) ||
+          b.playedAt - a.playedAt,
+      );
       const full = order.find(needsAnalysis);
       if (full) return { game: full, maiaOnly: false };
       const maia = maiaAvailable ? order.find(needsMaia) : undefined;
       return maia ? { game: maia, maiaOnly: true } : null;
     },
-    save: (id, analysis) => useGames.getState().updateGame(id, (g) => ({ ...g, analysis })),
+    save: (id, analysis) =>
+      useGames.getState().updateGame(id, (g) => ({ ...g, analysis })),
     rating: (game) => {
-      const profile = useApp.getState().data.profiles.find((p) => p.id === game.profileId);
+      const profile = useApp
+        .getState()
+        .data.profiles.find((p) => p.id === game.profileId);
       return ratingFor(game, profile ? profileRating(profile) : 1500);
     },
   });

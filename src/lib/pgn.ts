@@ -1,19 +1,46 @@
 // PGN import (with variations, e.g. a Chessbook, Chessable or Lichess-study export) and export.
 // Comments keep their arrows and circles ([%cal …] / [%csl …]) in both directions.
-import { ChildNode, defaultGame, defaultHeaders, makeComment, makePgn, parseComment, parsePgn, startingPosition, type Game, type Node, type PgnNodeData } from 'chessops/pgn';
-import type { Chess } from 'chessops/chess';
-import { keyOfPos, playSan, turnOfKey, type PlayedMove } from './chess';
-import { mergeNags, cleanNags } from './nags';
-import { edgeId, movesAt, reachable, ROOT, type EngineFlag, type RepMove, type Repertoire, type SrsCard } from './repertoire';
-import { State, syncCards } from './srs';
-import { cleanCommentText, commentShapesToTokens, mergeTokens, tokensToCommentShapes } from './shapes';
-import { t } from './i18n';
+
+import type { Chess } from "chessops/chess";
+import {
+  ChildNode,
+  defaultGame,
+  defaultHeaders,
+  type Game,
+  makeComment,
+  makePgn,
+  type Node,
+  type PgnNodeData,
+  parseComment,
+  parsePgn,
+  startingPosition,
+} from "chessops/pgn";
+import { keyOfPos, type PlayedMove, playSan, turnOfKey } from "./chess";
+import { t } from "./i18n";
+import { cleanNags, mergeNags } from "./nags";
+import {
+  type EngineFlag,
+  edgeId,
+  movesAt,
+  type Repertoire,
+  type RepMove,
+  ROOT,
+  reachable,
+  type SrsCard,
+} from "./repertoire";
+import {
+  cleanCommentText,
+  commentShapesToTokens,
+  mergeTokens,
+  tokensToCommentShapes,
+} from "./shapes";
+import { State, syncCards } from "./srs";
 
 export interface ImportOptions {
   /** What to do with an imported move of your own when the repertoire already has a different move
    *  of yours in that position. `both` keeps both (each counts as correct in training),
    *  `keep-mine` skips the imported move and everything after it. */
-  conflicts?: 'both' | 'keep-mine';
+  conflicts?: "both" | "keep-mine";
 }
 
 export interface ImportResult {
@@ -42,16 +69,24 @@ export interface ImportResult {
 }
 
 /** Moves that are not real moves: Chessable writes setup lines as "1. d4 -- 2. Nc3 --". */
-const PASS = new Set(['--', 'Z0', '0000', '@@@@']);
+const PASS = new Set(["--", "Z0", "0000", "@@@@"]);
 
 export const parseGames = (text: string): Game<PgnNodeData>[] => parsePgn(text);
 
-export function importPgn(rep: Repertoire, text: string, opts: ImportOptions = {}): ImportResult {
+export function importPgn(
+  rep: Repertoire,
+  text: string,
+  opts: ImportOptions = {},
+): ImportResult {
   return importGames(rep, parseGames(text), opts);
 }
 
-export function importGames(rep: Repertoire, games: Game<PgnNodeData>[], opts: ImportOptions = {}): ImportResult {
-  const keepMine = opts.conflicts === 'keep-mine';
+export function importGames(
+  rep: Repertoire,
+  games: Game<PgnNodeData>[],
+  opts: ImportOptions = {},
+): ImportResult {
+  const keepMine = opts.conflicts === "keep-mine";
   const now = Date.now();
   // Everything below works on one private copy (copy-on-write per position) instead of rebuilding the
   // whole repertoire for every chapter: a big book has hundreds of chapters and thousands of moves.
@@ -66,7 +101,8 @@ export function importGames(rep: Repertoire, games: Game<PgnNodeData>[], opts: I
   const warn = (kind: string, example?: string) => {
     const w = warnings.get(kind) ?? { n: 0, examples: [] };
     w.n++;
-    if (example && w.examples.length < 3 && !w.examples.includes(example)) w.examples.push(example);
+    if (example && w.examples.length < 3 && !w.examples.includes(example))
+      w.examples.push(example);
     warnings.set(kind, w);
   };
 
@@ -113,7 +149,7 @@ export function importGames(rep: Repertoire, games: Game<PgnNodeData>[], opts: I
     for (const child of node.children) {
       const san = child.data.san;
       if (PASS.has(san)) {
-        warn('pass');
+        warn("pass");
         continue;
       }
       const stepKey = `${from}\t${san}`;
@@ -123,7 +159,7 @@ export function importGames(rep: Repertoire, games: Game<PgnNodeData>[], opts: I
         steps.set(stepKey, step);
       }
       if (!step) {
-        warn('unreadable', san);
+        warn("unreadable", san);
         continue;
       }
 
@@ -131,21 +167,25 @@ export function importGames(rep: Repertoire, games: Game<PgnNodeData>[], opts: I
       const known = list?.find((m) => m.uci === step.uci);
       const edge = `${from}|${step.uci}`;
       const firstVisit = !seen.has(edge);
-      const clash = !known && turnOfKey(from) === rep.side && (rep.positions[from]?.length ?? 0) > 0;
+      const clash =
+        !known &&
+        turnOfKey(from) === rep.side &&
+        (rep.positions[from]?.length ?? 0) > 0;
       if (clash && keepMine) {
         if (!skipped.has(edge)) skippedConflicts++;
         skipped.add(edge);
         continue;
       }
 
-      let text = '';
+      let text = "";
       let tokens: string[] = [];
       for (const c of child.data.comments ?? []) {
         const parsed = parseComment(tidyShapes(c));
-        if (parsed.shapes.length) tokens = tokens.concat(commentShapesToTokens(parsed.shapes));
+        if (parsed.shapes.length)
+          tokens = tokens.concat(commentShapesToTokens(parsed.shapes));
         const t = cleanCommentText(parsed.text);
         // "transposition" is the marker our own export puts where a line continues elsewhere.
-        if (t && t !== 'transposition') text = text ? `${text}\n\n${t}` : t;
+        if (t && t !== "transposition") text = text ? `${text}\n\n${t}` : t;
       }
 
       const nags = cleanNags(child.data.nags);
@@ -165,11 +205,17 @@ export function importGames(rep: Repertoire, games: Game<PgnNodeData>[], opts: I
       } else {
         if (firstVisit) alreadyHad++;
         const newNags = nags.length ? mergeNags(known.nags, nags) : undefined;
-        const gainedNags = newNags ? newNags.length - (known.nags?.length ?? 0) : 0;
+        const gainedNags = newNags
+          ? newNags.length - (known.nags?.length ?? 0)
+          : 0;
         if ((text && !known.comment) || gainedNags > 0) {
           const moves = own(from);
           const i = moves.findIndex((m) => m.uci === step.uci);
-          moves[i] = { ...moves[i], ...(text && !known.comment ? { comment: text } : {}), ...(gainedNags > 0 ? { nags: newNags } : {}) };
+          moves[i] = {
+            ...moves[i],
+            ...(text && !known.comment ? { comment: text } : {}),
+            ...(gainedNags > 0 ? { nags: newNags } : {}),
+          };
           if (text && !known.comment) comments++;
           symbols += Math.max(0, gainedNags);
         }
@@ -190,22 +236,22 @@ export function importGames(rep: Repertoire, games: Game<PgnNodeData>[], opts: I
   };
 
   for (const game of games) {
-    const variant = game.headers.get('Variant');
+    const variant = game.headers.get("Variant");
     if (variant && !/^(standard|chess|from position)$/i.test(variant)) {
       skippedGames++;
-      warn('variant', variant);
+      warn("variant", variant);
       continue;
     }
     const start = startingPosition(game.headers);
     if (start.isErr) {
       skippedGames++;
-      warn('badstart');
+      warn("badstart");
       continue;
     }
     const startKey = keyOfPos(start.value as Chess);
     if (startKey !== ROOT && !reachable(positions).has(startKey)) {
       skippedGames++;
-      warn('elsewhere');
+      warn("elsewhere");
       continue;
     }
     for (const c of game.comments ?? []) addStartComment(startKey, c);
@@ -213,20 +259,49 @@ export function importGames(rep: Repertoire, games: Game<PgnNodeData>[], opts: I
   }
 
   const errors: string[] = [];
-  const times = (n: number) => (n > 1 ? ` (${n}×)` : '');
+  const times = (n: number) => (n > 1 ? ` (${n}×)` : "");
   for (const [kind, w] of warnings) {
-    if (kind === 'pass')
-      errors.push(t('pgn.pass', { n: w.n }));
-    else if (kind === 'unreadable')
-      errors.push(t('pgn.unreadable', { moves: `${w.examples.join(', ')}${w.n > w.examples.length ? ', …' : ''}`, times: times(w.n) }));
-    else if (kind === 'variant') errors.push(t('pgn.variant', { n: w.n, names: w.examples.join(', ') }));
-    else errors.push(t(kind === 'badstart' ? 'pgn.badstart' : 'pgn.elsewhere', { n: w.n }));
+    if (kind === "pass") errors.push(t("pgn.pass", { n: w.n }));
+    else if (kind === "unreadable")
+      errors.push(
+        t("pgn.unreadable", {
+          moves: `${w.examples.join(", ")}${w.n > w.examples.length ? ", …" : ""}`,
+          times: times(w.n),
+        }),
+      );
+    else if (kind === "variant")
+      errors.push(t("pgn.variant", { n: w.n, names: w.examples.join(", ") }));
+    else
+      errors.push(
+        t(kind === "badstart" ? "pgn.badstart" : "pgn.elsewhere", { n: w.n }),
+      );
   }
-  if (!games.length) errors.push(t('pgn.none'));
+  if (!games.length) errors.push(t("pgn.none"));
 
   const changed = added > 0 || comments > 0 || drawings > 0 || symbols > 0;
-  const next: Repertoire = changed ? { ...rep, positions, ...(notes ? { notes } : {}), ...(shapes ? { shapes } : {}), updatedAt: now } : rep;
-  return { rep: next, games: games.length, added, alreadyHad, found: seen.size + skipped.size, comments, drawings, symbols, alternatives, skippedConflicts, skippedGames, errors };
+  const next: Repertoire = changed
+    ? {
+        ...rep,
+        positions,
+        ...(notes ? { notes } : {}),
+        ...(shapes ? { shapes } : {}),
+        updatedAt: now,
+      }
+    : rep;
+  return {
+    rep: next,
+    games: games.length,
+    added,
+    alreadyHad,
+    found: seen.size + skipped.size,
+    comments,
+    drawings,
+    symbols,
+    alternatives,
+    skippedConflicts,
+    skippedGames,
+    errors,
+  };
 }
 
 export interface ReplaceResult extends ImportResult {
@@ -241,7 +316,8 @@ export interface ReplaceResult extends ImportResult {
 /** Every move of the repertoire (reachable from the start), as edge ids. */
 function edgesOf(rep: Repertoire): Set<string> {
   const out = new Set<string>();
-  for (const key of reachable(rep.positions)) for (const m of movesAt(rep, key)) out.add(edgeId(key, m.uci));
+  for (const key of reachable(rep.positions))
+    for (const m of movesAt(rep, key)) out.add(edgeId(key, m.uci));
   return out;
 }
 
@@ -251,11 +327,21 @@ function edgesOf(rep: Repertoire): Set<string> {
  * notes on positions and the engine's verdicts on moves. Name, colour, settings and id are kept, so one Undo (and a
  * sync to other devices) treats it as an edit.
  */
-export function replaceWithGames(rep: Repertoire, games: Game<PgnNodeData>[], opts: { keepProgress?: boolean } = {}): ReplaceResult {
+export function replaceWithGames(
+  rep: Repertoire,
+  games: Game<PgnNodeData>[],
+  opts: { keepProgress?: boolean } = {},
+): ReplaceResult {
   const keepProgress = opts.keepProgress ?? true;
   const { shapes: _shapes, ...rest } = rep;
-  const empty: Repertoire = { ...rest, positions: {}, notes: {}, cards: {}, engine: {} };
-  const res = importGames(empty, games, { conflicts: 'both' });
+  const empty: Repertoire = {
+    ...rest,
+    positions: {},
+    notes: {},
+    cards: {},
+    engine: {},
+  };
+  const res = importGames(empty, games, { conflicts: "both" });
   const fresh = syncCards(res.rep);
   const before = edgesOf(rep);
   const after = edgesOf(fresh);
@@ -275,9 +361,13 @@ export function replaceWithGames(rep: Repertoire, games: Game<PgnNodeData>[], op
     const note = fresh.notes[key] ?? rep.notes[key];
     if (note) notes[key] = note;
   }
-  const engine: Record<string, EngineFlag> = Object.fromEntries(Object.entries(rep.engine).filter(([id]) => after.has(id)));
+  const engine: Record<string, EngineFlag> = Object.fromEntries(
+    Object.entries(rep.engine).filter(([id]) => after.has(id)),
+  );
   const removedIds = [...before].filter((id) => !after.has(id));
-  const removedLearned = removedIds.filter((id) => rep.cards[id] && rep.cards[id].state !== State.New).length;
+  const removedLearned = removedIds.filter(
+    (id) => rep.cards[id] && rep.cards[id].state !== State.New,
+  ).length;
   const added = [...after].filter((id) => !before.has(id)).length;
 
   return {
@@ -293,12 +383,16 @@ export function replaceWithGames(rep: Repertoire, games: Game<PgnNodeData>[], op
 
 /** Some programs write "[%cal Ge2e4, Rd7d5]" with spaces; chessops only reads the commas-only form. */
 function tidyShapes(comment: string): string {
-  if (!comment.includes('[%c')) return comment;
-  return comment.replace(/\[%(cal|csl)\s+([^\]]*)\]/g, (_, cmd: string, body: string) => `[%${cmd} ${body.replace(/\s*,\s*/g, ',').trim()}]`);
+  if (!comment.includes("[%c")) return comment;
+  return comment.replace(
+    /\[%(cal|csl)\s+([^\]]*)\]/g,
+    (_, cmd: string, body: string) =>
+      `[%${cmd} ${body.replace(/\s*,\s*/g, ",").trim()}]`,
+  );
 }
 
 /** PGN comments end at the first closing brace. */
-const safe = (text: string) => text.replace(/}/g, ')');
+const safe = (text: string) => text.replace(/}/g, ")");
 
 /** One PGN game with all lines as variations. Transpositions are cut off with a comment,
  *  because the continuation is already written out elsewhere in the file. */
@@ -306,10 +400,10 @@ export function exportPgn(rep: Repertoire): string {
   // All seven mandatory tags (Event, Site, Date, Round, White, Black, Result), so every program accepts the file.
   const game = defaultGame<PgnNodeData>(() => {
     const headers = defaultHeaders();
-    headers.set('Event', rep.name);
-    headers.set('Site', 'Repertoire');
-    headers.set('White', rep.side === 'white' ? 'Repertoire' : '?');
-    headers.set('Black', rep.side === 'black' ? 'Repertoire' : '?');
+    headers.set("Event", rep.name);
+    headers.set("Site", "Repertoire");
+    headers.set("White", rep.side === "white" ? "Repertoire" : "?");
+    headers.set("Black", rep.side === "black" ? "Repertoire" : "?");
     return headers;
   });
   const expanded = new Set<string>([ROOT]);
@@ -317,10 +411,14 @@ export function exportPgn(rep: Repertoire): string {
     for (const m of movesAt(rep, key)) {
       const comments: string[] = [];
       const transposition = expanded.has(m.to);
-      const shapes = transposition ? [] : tokensToCommentShapes(rep.shapes?.[m.to]);
-      if (m.comment || shapes.length) comments.push(safe(makeComment({ text: m.comment ?? '', shapes })));
-      if (!transposition && rep.notes[m.to]) comments.push(safe(rep.notes[m.to]));
-      if (transposition) comments.push('transposition');
+      const shapes = transposition
+        ? []
+        : tokensToCommentShapes(rep.shapes?.[m.to]);
+      if (m.comment || shapes.length)
+        comments.push(safe(makeComment({ text: m.comment ?? "", shapes })));
+      if (!transposition && rep.notes[m.to])
+        comments.push(safe(rep.notes[m.to]));
+      if (transposition) comments.push("transposition");
       const child = new ChildNode<PgnNodeData>({
         san: m.san,
         nags: m.nags?.length ? m.nags : undefined,

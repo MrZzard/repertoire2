@@ -11,7 +11,11 @@ export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
 }
 
 /** One of the items, each as likely as its weight; uniform when no weight is above zero. */
-export function weightedPick<T>(items: readonly T[], weight: (item: T) => number, random = Math.random): T | undefined {
+export function weightedPick<T>(
+  items: readonly T[],
+  weight: (item: T) => number,
+  random = Math.random,
+): T | undefined {
   if (!items.length) return undefined;
   const weights = items.map((x) => Math.max(0, weight(x)) || 0);
   const total = weights.reduce((a, b) => a + b, 0);

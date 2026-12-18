@@ -9,8 +9,17 @@
 // While learning, every pass counts, also several on one day. Once mastered, practising before it is due is fine
 // but only a due review moves it further.
 
-import { allDrills, allSections, allTests, PUZZLE_PASS, stages, type Drill, type PuzzleTest, type Section } from './curriculum';
-import { t } from '../i18n';
+import { t } from "../i18n";
+import {
+  allDrills,
+  allSections,
+  allTests,
+  type Drill,
+  PUZZLE_PASS,
+  type PuzzleTest,
+  type Section,
+  stages,
+} from "./curriculum";
 
 export interface DrillRecord {
   box: number;
@@ -63,25 +72,39 @@ export interface Attempt {
 
 /** 3 = clean (no mistake, no hint, quick enough), 2 = solved without a mistake, 1 = solved after a mistake or a wrong
  *  call, 0 = not solved. Two stars or more is a pass. */
-export function starsFor(a: Attempt, drill: Pick<Drill, 'targetSec'>): number {
+export function starsFor(a: Attempt, drill: Pick<Drill, "targetSec">): number {
   if (a.gaveUp || !a.solved) return 0;
   if (a.mistakes > 0 || a.wrongVerdict) return 1;
-  const slowClock = drill.targetSec !== undefined && a.ms > drill.targetSec * 1000;
+  const slowClock =
+    drill.targetSec !== undefined && a.ms > drill.targetSec * 1000;
   return a.hints > 0 || slowClock || !efficient(a) ? 2 : 3;
 }
 
 /** Close enough to the shortest mate: at most a quarter more moves, and never fewer than two spare. */
-export function efficient(a: Pick<Attempt, 'moves' | 'optimal'>): boolean {
+export function efficient(a: Pick<Attempt, "moves" | "optimal">): boolean {
   if (!a.optimal) return true;
   return a.moves <= a.optimal + Math.max(2, Math.round(a.optimal * 0.25));
 }
 
 export const PASS_STARS = 2;
 
-export function recordAttempt(prev: DrillRecord | undefined, stars: number, ms: number, now = Date.now()): DrillRecord {
+export function recordAttempt(
+  prev: DrillRecord | undefined,
+  stars: number,
+  ms: number,
+  now = Date.now(),
+): DrillRecord {
   const r: DrillRecord = prev
     ? { ...prev, recent: [...prev.recent] }
-    : { box: 0, due: now, attempts: 0, passes: 0, recent: [], best: 0, lastAt: now };
+    : {
+        box: 0,
+        due: now,
+        attempts: 0,
+        passes: 0,
+        recent: [],
+        best: 0,
+        lastAt: now,
+      };
   r.attempts++;
   r.lastAt = now;
   r.recent = [...r.recent, stars].slice(-8);
@@ -101,12 +124,15 @@ export function recordAttempt(prev: DrillRecord | undefined, stars: number, ms: 
   return r;
 }
 
-export type DrillStatus = 'new' | 'learning' | 'mastered' | 'due';
+export type DrillStatus = "new" | "learning" | "mastered" | "due";
 
-export function drillStatus(r: DrillRecord | undefined, now = Date.now()): DrillStatus {
-  if (!r || r.attempts === 0) return 'new';
-  if (r.box >= MASTERED_BOX) return r.due <= now ? 'due' : 'mastered';
-  return r.due <= now || r.box === 0 ? 'due' : 'learning';
+export function drillStatus(
+  r: DrillRecord | undefined,
+  now = Date.now(),
+): DrillStatus {
+  if (!r || r.attempts === 0) return "new";
+  if (r.box >= MASTERED_BOX) return r.due <= now ? "due" : "mastered";
+  return r.due <= now || r.box === 0 ? "due" : "learning";
 }
 
 /** Share of the way to mastery, 0–1 (each box up to three counts a third). */
@@ -116,11 +142,20 @@ export function drillMastery(r: DrillRecord | undefined): number {
 
 export function sectionMastery(section: Section, p: EndgameProgress): number {
   if (!section.drills.length) return 0;
-  return section.drills.reduce((s, d) => s + drillMastery(p.drills[d.id]), 0) / section.drills.length;
+  return (
+    section.drills.reduce((s, d) => s + drillMastery(p.drills[d.id]), 0) /
+    section.drills.length
+  );
 }
 
-export function recordPuzzle(prev: PuzzleRecord | undefined, solved: boolean, now = Date.now()): PuzzleRecord {
-  const r: PuzzleRecord = prev ? { ...prev } : { results: [], total: 0, solved: 0, lastAt: now };
+export function recordPuzzle(
+  prev: PuzzleRecord | undefined,
+  solved: boolean,
+  now = Date.now(),
+): PuzzleRecord {
+  const r: PuzzleRecord = prev
+    ? { ...prev }
+    : { results: [], total: 0, solved: 0, lastAt: now };
   r.results = [...r.results, solved].slice(-40);
   r.total++;
   if (solved) r.solved++;
@@ -138,11 +173,20 @@ export interface TestScore {
   passed: boolean;
 }
 
-export function testScore(test: PuzzleTest, r: PuzzleRecord | undefined): TestScore {
+export function testScore(
+  test: PuzzleTest,
+  r: PuzzleRecord | undefined,
+): TestScore {
   const last = (r?.results ?? []).slice(-test.size);
   const solved = last.filter(Boolean).length;
   const need = Math.ceil(test.size * PUZZLE_PASS);
-  return { solved, played: last.length, size: test.size, need, passed: last.length >= test.size && solved >= need };
+  return {
+    solved,
+    played: last.length,
+    size: test.size,
+    need,
+    passed: last.length >= test.size && solved >= need,
+  };
 }
 
 export interface Summary {
@@ -166,21 +210,32 @@ export function summary(p: EndgameProgress, now = Date.now()): Summary {
   for (const d of allDrills()) {
     const r = p.drills[d.id];
     const st = drillStatus(r, now);
-    if (st === 'new') fresh++;
-    else if (st === 'due') due++;
+    if (st === "new") fresh++;
+    else if (st === "due") due++;
     if (r && r.box >= MASTERED_BOX) mastered++;
     else if (r && r.attempts > 0) learning++;
     mastery += drillMastery(r);
   }
-  const testsPassed = allTests().filter((t) => testScore(t, p.puzzles[t.theme]).passed).length;
-  return { total: allDrills().length, mastered, learning, fresh, due, mastery: mastery / allDrills().length, testsPassed, tests: allTests().length };
+  const testsPassed = allTests().filter(
+    (t) => testScore(t, p.puzzles[t.theme]).passed,
+  ).length;
+  return {
+    total: allDrills().length,
+    mastered,
+    learning,
+    fresh,
+    due,
+    mastery: mastery / allDrills().length,
+    testsPassed,
+    tests: allTests().length,
+  };
 }
 
 /** Drills to review now, the longest overdue first. */
 export function dueDrills(p: EndgameProgress, now = Date.now()): Drill[] {
-  return allDrills().filter((d) => drillStatus(p.drills[d.id], now) === 'due').sort(
-    (a, b) => (p.drills[a.id]?.due ?? 0) - (p.drills[b.id]?.due ?? 0),
-  );
+  return allDrills()
+    .filter((d) => drillStatus(p.drills[d.id], now) === "due")
+    .sort((a, b) => (p.drills[a.id]?.due ?? 0) - (p.drills[b.id]?.due ?? 0));
 }
 
 /** The next section on the path: the first one (in order, easiest level first) that is not mastered. */
@@ -199,10 +254,23 @@ export function nextSection(p: EndgameProgress): Section | null {
 export const SESSION_MAX = 10;
 
 /** A session for a section: what is not mastered yet first, in the section's order; due ones before new ones. */
-export function sectionQueue(section: Section, p: EndgameProgress, now = Date.now()): Drill[] {
-  const open = section.drills.filter((d) => (p.drills[d.id]?.box ?? 0) < MASTERED_BOX);
-  const rank = (d: Drill) => (drillStatus(p.drills[d.id], now) === 'due' ? 0 : p.drills[d.id] ? 1 : 2);
-  const list = open.length ? [...open].sort((a, b) => rank(a) - rank(b) || section.drills.indexOf(a) - section.drills.indexOf(b)) : section.drills;
+export function sectionQueue(
+  section: Section,
+  p: EndgameProgress,
+  now = Date.now(),
+): Drill[] {
+  const open = section.drills.filter(
+    (d) => (p.drills[d.id]?.box ?? 0) < MASTERED_BOX,
+  );
+  const rank = (d: Drill) =>
+    drillStatus(p.drills[d.id], now) === "due" ? 0 : p.drills[d.id] ? 1 : 2;
+  const list = open.length
+    ? [...open].sort(
+        (a, b) =>
+          rank(a) - rank(b) ||
+          section.drills.indexOf(a) - section.drills.indexOf(b),
+      )
+    : section.drills;
   return list.slice(0, SESSION_MAX);
 }
 
@@ -221,28 +289,35 @@ export function weakSpots(p: EndgameProgress, limit = 6): WeakSpot[] {
       const r = p.drills[drill.id];
       if (!r) continue;
       const misses = r.recent.slice(-4).filter((s) => s < PASS_STARS).length;
-      if (misses > 0 && r.box < MASTERED_BOX) out.push({ drill, section, misses });
+      if (misses > 0 && r.box < MASTERED_BOX)
+        out.push({ drill, section, misses });
     }
   }
   return out.sort((a, b) => b.misses - a.misses).slice(0, limit);
 }
 
 /** Puzzle tests that are started but not passed, the weakest first. */
-export function weakTests(p: EndgameProgress): { test: PuzzleTest; score: TestScore }[] {
-  return allTests().map((test) => ({ test, score: testScore(test, p.puzzles[test.theme]) }))
+export function weakTests(
+  p: EndgameProgress,
+): { test: PuzzleTest; score: TestScore }[] {
+  return allTests()
+    .map((test) => ({ test, score: testScore(test, p.puzzles[test.theme]) }))
     .filter(({ score }) => score.played > 0 && !score.passed)
-    .sort((a, b) => a.score.solved / a.score.played - b.score.solved / b.score.played);
+    .sort(
+      (a, b) =>
+        a.score.solved / a.score.played - b.score.solved / b.score.played,
+    );
 }
 
 export function formatDue(due: number, now = Date.now()): string {
   const d = Math.round((due - now) / DAY);
-  if (due <= now) return t('egp.dueNow');
-  if (d <= 0) return t('egp.laterToday');
-  if (d === 1) return t('egp.tomorrow');
-  return t('egp.inDays', { n: d });
+  if (due <= now) return t("egp.dueNow");
+  if (d <= 0) return t("egp.laterToday");
+  if (d === 1) return t("egp.tomorrow");
+  return t("egp.inDays", { n: d });
 }
 
 export function formatMs(ms: number): string {
   const s = Math.round(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }

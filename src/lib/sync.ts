@@ -1,20 +1,31 @@
 // Keeps the local data in step with two JSON files in the user's Google Drive (the repertoire data and,
 // separately, the imported games), writes a dated backup of the repertoire data once a day (the last 30 are
 // kept) and of the games once a week (the last 8). See drive.ts for the folder layout.
-import { create } from 'zustand';
+import { create } from "zustand";
+import {
+  applyRemoteCourses,
+  coursesFile,
+  loadCourses,
+  mergeCourses,
+  onLocalCourseChange,
+  parseCoursesFile,
+  sameCourses,
+} from "./courses/courses";
 import {
   account,
   clearToken,
   createFile,
+  DriveAuthError,
+  type DriveFile,
   deleteFile,
   download,
-  DriveAuthError,
   ensureLayout,
   fileMeta,
   findCoursesFile,
   findGamesFile,
   findSyncFile,
   googleClientId,
+  type Layout,
   listBackups,
   listGameBackups,
   listInbox,
@@ -24,17 +35,36 @@ import {
   revokeToken,
   updateFile,
   validToken,
-  type DriveFile,
-  type Layout,
-} from './drive';
-import { pawnquestGame, type PlayedGame } from './games';
-import { mergeGames, parseGamesFile, sameGames, serializeGames, useGames } from './gamesStore';
-import { applyRemoteCourses, coursesFile, loadCourses, mergeCourses, onLocalCourseChange, parseCoursesFile, sameCourses } from './courses/courses';
-import { mergeData, sameSyncedContent, type SyncBase } from './merge';
-import { t } from './i18n';
-import { exportBackup, flushLocal, loadSyncBase, parseBackup, saveSyncBase, useApp, useSaveState, type AppData } from './store';
+} from "./drive";
+import { type PlayedGame, pawnquestGame } from "./games";
+import {
+  mergeGames,
+  parseGamesFile,
+  sameGames,
+  serializeGames,
+  useGames,
+} from "./gamesStore";
+import { t } from "./i18n";
+import { mergeData, type SyncBase, sameSyncedContent } from "./merge";
+import {
+  type AppData,
+  exportBackup,
+  flushLocal,
+  loadSyncBase,
+  parseBackup,
+  saveSyncBase,
+  useApp,
+  useSaveState,
+} from "./store";
 
-export type SyncStatus = 'unconfigured' | 'off' | 'syncing' | 'synced' | 'pending' | 'needs-auth' | 'error';
+export type SyncStatus =
+  | "unconfigured"
+  | "off"
+  | "syncing"
+  | "synced"
+  | "pending"
+  | "needs-auth"
+  | "error";
 
 interface SyncState {
   status: SyncStatus;
@@ -43,9 +73,14 @@ interface SyncState {
   error: string | null;
 }
 
-export const useSync = create<SyncState>()(() => ({ status: 'off', account: null, lastSyncAt: null, error: null }));
+export const useSync = create<SyncState>()(() => ({
+  status: "off",
+  account: null,
+  lastSyncAt: null,
+  error: null,
+}));
 
-const META_KEY = 'repertoire2-drive-sync';
+const META_KEY = "repertoire2-drive-sync";
 const BACKUPS_KEPT = 30;
 const GAME_BACKUPS_KEPT = 8;
 const GAME_BACKUP_DAYS = 7;
@@ -78,7 +113,11 @@ interface Meta {
 
 function readMeta(): Meta {
   try {
-    return JSON.parse(localStorage.getItem(META_KEY) ?? 'null') ?? { connected: false };
+    return (
+      JSON.parse(localStorage.getItem(META_KEY) ?? "null") ?? {
+        connected: false,
+      }
+    );
   } catch {
     return { connected: false };
   }
@@ -109,7 +148,11 @@ function getBase(): Promise<SyncBase | null> {
 
 async function rememberBase(data: AppData | SyncBase) {
   if (data === base) return;
-  const next: SyncBase = { profiles: data.profiles, repertoires: data.repertoires, deleted: data.deleted ?? {} };
+  const next: SyncBase = {
+    profiles: data.profiles,
+    repertoires: data.repertoires,
+    deleted: data.deleted ?? {},
+  };
   base = next;
   // If this fails, the next merge simply has no base and keeps everything from both sides.
   await saveSyncBase(next).catch(() => {});
@@ -132,16 +175,32 @@ const TRAINING_DELAY = 30_000;
 const GAMES_DELAY = 20_000;
 
 /** What changed between two versions of the data: nothing that syncs, only training progress, or an edit. */
-export function classify(a: AppData, b: AppData): 'none' | 'training' | 'edit' {
-  if (a.profiles === b.profiles && a.repertoires === b.repertoires && a.deleted === b.deleted && a.mistakes === b.mistakes && a.checks === b.checks)
-    return 'none';
+export function classify(a: AppData, b: AppData): "none" | "training" | "edit" {
+  if (
+    a.profiles === b.profiles &&
+    a.repertoires === b.repertoires &&
+    a.deleted === b.deleted &&
+    a.mistakes === b.mistakes &&
+    a.checks === b.checks
+  )
+    return "none";
   // New check results go up soon too: you may pick up the list on another device.
-  if (a.profiles !== b.profiles || a.deleted !== b.deleted || a.checks !== b.checks || a.repertoires.length !== b.repertoires.length) return 'edit';
+  if (
+    a.profiles !== b.profiles ||
+    a.deleted !== b.deleted ||
+    a.checks !== b.checks ||
+    a.repertoires.length !== b.repertoires.length
+  )
+    return "edit";
   let training = false;
   if (a.mistakes !== b.mistakes) {
     const x = a.mistakes ?? [];
     const y = b.mistakes ?? [];
-    if (x.length !== y.length || x.some((m, i) => m.id !== y[i].id || m.updatedAt !== y[i].updatedAt)) return 'edit';
+    if (
+      x.length !== y.length ||
+      x.some((m, i) => m.id !== y[i].id || m.updatedAt !== y[i].updatedAt)
+    )
+      return "edit";
     training = true; // only the review schedule of mistake cards changed
   }
   for (let i = 0; i < a.repertoires.length; i++) {
@@ -162,11 +221,11 @@ export function classify(a: AppData, b: AppData): 'none' | 'training' | 'edit' {
       x.newMoves !== y.newMoves ||
       x.wholeLines !== y.wholeLines
     ) {
-      return 'edit';
+      return "edit";
     }
     training = true; // only cards (review schedule) changed
   }
-  return training ? 'training' : 'none';
+  return training ? "training" : "none";
 }
 
 function setStatus(patch: Partial<SyncState>) {
@@ -175,16 +234,22 @@ function setStatus(patch: Partial<SyncState>) {
 
 function idleStatus(): SyncStatus {
   const meta = readMeta();
-  if (!googleClientId()) return 'unconfigured';
-  if (!meta.connected) return 'off';
-  if (!validToken()) return 'needs-auth';
-  return meta.dirty || meta.gamesDirty || meta.coursesDirty ? 'pending' : 'synced';
+  if (!googleClientId()) return "unconfigured";
+  if (!meta.connected) return "off";
+  if (!validToken()) return "needs-auth";
+  return meta.dirty || meta.gamesDirty || meta.coursesDirty
+    ? "pending"
+    : "synced";
 }
 
 /** Call once after local data is loaded. */
 export function initSync() {
   const meta = readMeta();
-  setStatus({ status: idleStatus(), account: meta.account ?? null, lastSyncAt: meta.lastSyncAt ?? null });
+  setStatus({
+    status: idleStatus(),
+    account: meta.account ?? null,
+    lastSyncAt: meta.lastSyncAt ?? null,
+  });
   // Only devices that are already connected talk to Google on startup; everyone else loads the
   // Google script when they hover over or focus a "Connect" button (see preloadGoogle).
   if (meta.connected) preloadGoogle();
@@ -196,12 +261,13 @@ export function initSync() {
     last = s.data;
     if (applyingRemote) return;
     const kind = classify(before, s.data);
-    if (kind === 'none') return; // e.g. another repertoire was selected
+    if (kind === "none") return; // e.g. another repertoire was selected
     changeSeq++;
     if (!readMeta().connected) return;
     writeMeta({ dirty: true });
-    if (useSync.getState().status !== 'syncing') setStatus({ status: validToken() ? 'pending' : 'needs-auth' });
-    schedule(kind === 'edit' ? EDIT_DELAY : TRAINING_DELAY);
+    if (useSync.getState().status !== "syncing")
+      setStatus({ status: validToken() ? "pending" : "needs-auth" });
+    schedule(kind === "edit" ? EDIT_DELAY : TRAINING_DELAY);
   });
 
   let lastGames = useGames.getState().data;
@@ -212,7 +278,8 @@ export function initSync() {
     gamesSeq++;
     if (!readMeta().connected) return;
     writeMeta({ gamesDirty: true });
-    if (useSync.getState().status !== 'syncing') setStatus({ status: validToken() ? 'pending' : 'needs-auth' });
+    if (useSync.getState().status !== "syncing")
+      setStatus({ status: validToken() ? "pending" : "needs-auth" });
     schedule(GAMES_DELAY);
   });
 
@@ -220,17 +287,26 @@ export function initSync() {
     coursesSeq++;
     writeMeta({ coursesDirty: true });
     if (!readMeta().connected) return;
-    if (useSync.getState().status !== 'syncing') setStatus({ status: validToken() ? 'pending' : 'needs-auth' });
+    if (useSync.getState().status !== "syncing")
+      setStatus({ status: validToken() ? "pending" : "needs-auth" });
     schedule(GAMES_DELAY);
   });
 
-  document.addEventListener('visibilitychange', () => {
+  document.addEventListener("visibilitychange", () => {
     // Coming back: pick up changes made on another device.
-    if (document.visibilityState === 'visible') schedule(300);
+    if (document.visibilityState === "visible") schedule(300);
     // Leaving (switching app or tab): push anything still waiting while the page is alive.
-    else if (readMeta().connected && (readMeta().dirty || readMeta().gamesDirty || readMeta().coursesDirty) && validToken()) void flushLocal().then(syncNow);
+    else if (
+      readMeta().connected &&
+      (readMeta().dirty || readMeta().gamesDirty || readMeta().coursesDirty) &&
+      validToken()
+    )
+      void flushLocal().then(syncNow);
   });
-  setInterval(() => document.visibilityState === 'visible' && schedule(0), 5 * 60_000);
+  setInterval(
+    () => document.visibilityState === "visible" && schedule(0),
+    5 * 60_000,
+  );
   if (meta.connected && validToken()) schedule(0);
 }
 
@@ -249,7 +325,10 @@ function schedule(ms: number) {
 /** Connect this device (opens Google's popup; call from a click). */
 export async function connectDrive(): Promise<void> {
   const first = !readMeta().connected;
-  await requestToken({ firstTime: first, hint: readMeta().account ?? undefined });
+  await requestToken({
+    firstTime: first,
+    hint: readMeta().account ?? undefined,
+  });
   writeMeta({ connected: true });
   await syncNow();
   const who = await account().catch(() => null);
@@ -271,10 +350,11 @@ export async function reconnectMessage(): Promise<string> {
     return (e as Error).message;
   }
   const st = useSync.getState();
-  if (st.status === 'synced') return t('sync.upToDate');
-  if (st.status === 'error') return t('sync.failed', { error: st.error ?? t('sync.unknown') });
-  if (st.status === 'needs-auth') return t('sync.noAccess');
-  return t('sync.connected');
+  if (st.status === "synced") return t("sync.upToDate");
+  if (st.status === "error")
+    return t("sync.failed", { error: st.error ?? t("sync.unknown") });
+  if (st.status === "needs-auth") return t("sync.noAccess");
+  return t("sync.connected");
 }
 
 export async function disconnectDrive() {
@@ -282,7 +362,12 @@ export async function disconnectDrive() {
   localStorage.removeItem(META_KEY);
   base = null;
   await saveSyncBase(null).catch(() => {});
-  setStatus({ status: idleStatus(), account: null, lastSyncAt: null, error: null });
+  setStatus({
+    status: idleStatus(),
+    account: null,
+    lastSyncAt: null,
+    error: null,
+  });
 }
 
 /** Syncs and resolves once a run that started *after* this call has finished, so callers know their latest change went out. */
@@ -315,9 +400,9 @@ export interface SaveResult {
 /** Saves everything now: local storage first, then Google Drive if it is connected. Never throws. */
 export async function saveNow(): Promise<SaveResult> {
   await flushLocal();
-  const local = useSaveState.getState().status !== 'error';
+  const local = useSaveState.getState().status !== "error";
   const connected = readMeta().connected && !!googleClientId();
-  if (!connected) return { local, drive: 'off' };
+  if (!connected) return { local, drive: "off" };
   await syncNow().catch(() => {});
   const st = useSync.getState();
   return { local, drive: st.status, error: st.error ?? undefined };
@@ -325,17 +410,23 @@ export async function saveNow(): Promise<SaveResult> {
 
 async function run() {
   const meta = readMeta();
-  if (!meta.connected || !googleClientId()) return setStatus({ status: idleStatus() });
-  if (!validToken()) return setStatus({ status: 'needs-auth' });
+  if (!meta.connected || !googleClientId())
+    return setStatus({ status: idleStatus() });
+  if (!validToken()) return setStatus({ status: "needs-auth" });
 
-  setStatus({ status: 'syncing', error: null });
+  setStatus({ status: "syncing", error: null });
   const seqAtStart = changeSeq;
   const gamesSeqAtStart = gamesSeq;
   const coursesSeqAtStart = coursesSeq;
   try {
     const known = await getBase();
-    let folders = meta.layout === LAYOUT && meta.folders ? meta.folders : await ensureLayout();
-    let file: DriveFile | null = meta.fileId ? await fileMeta(meta.fileId) : null;
+    let folders =
+      meta.layout === LAYOUT && meta.folders
+        ? meta.folders
+        : await ensureLayout();
+    let file: DriveFile | null = meta.fileId
+      ? await fileMeta(meta.fileId)
+      : null;
     file ??= await findSyncFile();
 
     let version: string | undefined;
@@ -345,11 +436,19 @@ async function run() {
       folders = await ensureLayout();
       writeMeta({ folders });
       const snapshot = useApp.getState().data;
-      const created = await createFile('repertoire-sync.json', 'sync', folders.sync, serialize(snapshot));
+      const created = await createFile(
+        "repertoire-sync.json",
+        "sync",
+        folders.sync,
+        serialize(snapshot),
+      );
       file = created;
       version = created.version;
       onDrive = snapshot;
-    } else if (file.version !== meta.version || !useApp.getState().data.profiles.length) {
+    } else if (
+      file.version !== meta.version ||
+      !useApp.getState().data.profiles.length
+    ) {
       // Someone (another device) changed the file since we last synced: merge. Also when this device has
       // no data at all (site data partly cleared, or closed before it was stored): fetch it again.
       const remote = parseBackup(await download(file.id));
@@ -361,7 +460,8 @@ async function run() {
         applyingRemote = false;
       }
       version = file.version;
-      if (!sameSyncedContent(merged, remote)) version = (await updateFile(file.id, serialize(merged))).version;
+      if (!sameSyncedContent(merged, remote))
+        version = (await updateFile(file.id, serialize(merged))).version;
       onDrive = merged;
     } else if (meta.dirty) {
       const snapshot = useApp.getState().data;
@@ -374,7 +474,12 @@ async function run() {
 
     await rememberBase(onDrive);
     const stillDirty = changeSeq !== seqAtStart;
-    writeMeta({ folderId: folders.root, fileId: file.id, version, dirty: stillDirty });
+    writeMeta({
+      folderId: folders.root,
+      fileId: file.id,
+      version,
+      dirty: stillDirty,
+    });
 
     const inbox = await takeInbox();
     const games = await syncGames(folders, gamesSeqAtStart);
@@ -389,14 +494,18 @@ async function run() {
     await dailyBackup();
     await weeklyGamesBackup();
     const pending = stillDirty || games.stillDirty || own.stillDirty;
-    setStatus({ status: pending ? 'pending' : 'synced', lastSyncAt: now, error: null });
+    setStatus({
+      status: pending ? "pending" : "synced",
+      lastSyncAt: now,
+      error: null,
+    });
     if (pending) again = true;
   } catch (e) {
     if (e instanceof DriveAuthError) {
       clearToken();
-      setStatus({ status: 'needs-auth' });
+      setStatus({ status: "needs-auth" });
     } else {
-      setStatus({ status: 'error', error: (e as Error).message });
+      setStatus({ status: "error", error: (e as Error).message });
     }
   }
 }
@@ -407,16 +516,27 @@ function serialize(data: AppData): string {
 
 /** The games file: merged like the repertoire file, but on its own, so a big collection of games does not
  *  slow down syncing your repertoire and training. */
-async function syncGames(folders: Layout, seqAtStart: number): Promise<{ stillDirty: boolean }> {
+async function syncGames(
+  folders: Layout,
+  seqAtStart: number,
+): Promise<{ stillDirty: boolean }> {
   const meta = readMeta();
   if (!useGames.getState().loaded) return { stillDirty: !!meta.gamesDirty };
-  let file: DriveFile | null = meta.gamesFileId ? await fileMeta(meta.gamesFileId) : null;
+  let file: DriveFile | null = meta.gamesFileId
+    ? await fileMeta(meta.gamesFileId)
+    : null;
   file ??= await findGamesFile();
   let version: string | undefined;
   const local = useGames.getState().data;
   if (!file) {
-    if (!local.games.length && !Object.keys(local.deleted).length) return { stillDirty: false }; // nothing to keep yet
-    file = await createFile('games-sync.json', 'games-sync', folders.sync, serializeGames(local));
+    if (!local.games.length && !Object.keys(local.deleted).length)
+      return { stillDirty: false }; // nothing to keep yet
+    file = await createFile(
+      "games-sync.json",
+      "games-sync",
+      folders.sync,
+      serializeGames(local),
+    );
     version = file.version;
   } else if (file.version !== meta.gamesVersion) {
     const remote = parseGamesFile(await download(file.id));
@@ -428,42 +548,63 @@ async function syncGames(folders: Layout, seqAtStart: number): Promise<{ stillDi
       applyingRemote = false;
     }
     version = file.version;
-    if (!sameGames(merged, remote)) version = (await updateFile(file.id, serializeGames(merged))).version;
+    if (!sameGames(merged, remote))
+      version = (await updateFile(file.id, serializeGames(merged))).version;
   } else if (meta.gamesDirty) {
     version = (await updateFile(file.id, serializeGames(local))).version;
   } else {
     version = file.version;
   }
   const stillDirty = gamesSeq !== seqAtStart;
-  writeMeta({ gamesFileId: file.id, gamesVersion: version, gamesDirty: stillDirty });
+  writeMeta({
+    gamesFileId: file.id,
+    gamesVersion: version,
+    gamesDirty: stillDirty,
+  });
   return { stillDirty };
 }
 
 /** Your own courses: one file, merged course by course (the newer copy wins, a deletion wins over older copies). */
-async function syncCourses(folders: Layout, seqAtStart: number): Promise<{ stillDirty: boolean }> {
+async function syncCourses(
+  folders: Layout,
+  seqAtStart: number,
+): Promise<{ stillDirty: boolean }> {
   await loadCourses();
   const meta = readMeta();
-  let file: DriveFile | null = meta.coursesFileId ? await fileMeta(meta.coursesFileId) : null;
+  let file: DriveFile | null = meta.coursesFileId
+    ? await fileMeta(meta.coursesFileId)
+    : null;
   file ??= await findCoursesFile();
   let version: string | undefined;
   const local = coursesFile();
   if (!file) {
-    if (!local.courses.length && !Object.keys(local.deleted).length) return { stillDirty: false };
-    file = await createFile('courses-sync.json', 'courses-sync', folders.sync, JSON.stringify(local));
+    if (!local.courses.length && !Object.keys(local.deleted).length)
+      return { stillDirty: false };
+    file = await createFile(
+      "courses-sync.json",
+      "courses-sync",
+      folders.sync,
+      JSON.stringify(local),
+    );
     version = file.version;
   } else if (file.version !== meta.coursesVersion) {
     const remote = parseCoursesFile(await download(file.id));
     const merged = mergeCourses(coursesFile(), remote);
     await applyRemoteCourses(merged);
     version = file.version;
-    if (!sameCourses(merged, remote)) version = (await updateFile(file.id, JSON.stringify(merged))).version;
+    if (!sameCourses(merged, remote))
+      version = (await updateFile(file.id, JSON.stringify(merged))).version;
   } else if (meta.coursesDirty) {
     version = (await updateFile(file.id, JSON.stringify(local))).version;
   } else {
     version = file.version;
   }
   const stillDirty = coursesSeq !== seqAtStart;
-  writeMeta({ coursesFileId: file.id, coursesVersion: version, coursesDirty: stillDirty });
+  writeMeta({
+    coursesFileId: file.id,
+    coursesVersion: version,
+    coursesDirty: stillDirty,
+  });
   return { stillDirty };
 }
 
@@ -491,17 +632,32 @@ async function takeInbox(): Promise<string[]> {
 async function moveIntoLayout(folders: Layout) {
   // A move changes a file's version. If nobody changed the file since this device synced it, take the new
   // version as known, so the move does not look like a change made on another device.
-  const move = async (file: DriveFile | null, folder: string, known: 'version' | 'gamesVersion') => {
+  const move = async (
+    file: DriveFile | null,
+    folder: string,
+    known: "version" | "gamesVersion",
+  ) => {
     if (!file) return;
     const before = readMeta()[known];
     const moved = await moveFile(file, folder);
-    if (moved?.version && before === file.version) writeMeta({ [known]: moved.version });
+    if (moved?.version && before === file.version)
+      writeMeta({ [known]: moved.version });
   };
   const meta = readMeta();
-  await move(meta.fileId ? await fileMeta(meta.fileId) : await findSyncFile(), folders.sync, 'version');
-  await move(meta.gamesFileId ? await fileMeta(meta.gamesFileId) : await findGamesFile(), folders.sync, 'gamesVersion');
-  for (const b of await listBackups()) await moveFile(b, folders.repertoireBackups).catch(() => {});
-  for (const b of await listGameBackups()) await moveFile(b, folders.gameBackups).catch(() => {});
+  await move(
+    meta.fileId ? await fileMeta(meta.fileId) : await findSyncFile(),
+    folders.sync,
+    "version",
+  );
+  await move(
+    meta.gamesFileId ? await fileMeta(meta.gamesFileId) : await findGamesFile(),
+    folders.sync,
+    "gamesVersion",
+  );
+  for (const b of await listBackups())
+    await moveFile(b, folders.repertoireBackups).catch(() => {});
+  for (const b of await listGameBackups())
+    await moveFile(b, folders.gameBackups).catch(() => {});
 }
 
 /** The folders, checked again (and recreated if someone removed them): done before writing a backup. */
@@ -514,13 +670,24 @@ async function checkedLayout(): Promise<Layout> {
 async function weeklyGamesBackup() {
   const meta = readMeta();
   const today = new Date().toISOString().slice(0, 10);
-  if (meta.gamesBackupDay && Date.parse(today) - Date.parse(meta.gamesBackupDay) < GAME_BACKUP_DAYS * 86_400_000) return;
+  if (
+    meta.gamesBackupDay &&
+    Date.parse(today) - Date.parse(meta.gamesBackupDay) <
+      GAME_BACKUP_DAYS * 86_400_000
+  )
+    return;
   const data = useGames.getState().data;
   if (!data.games.length) return;
   const folders = await checkedLayout();
-  await createFile(`games-backup-${today}.json`, 'games-backup', folders.gameBackups, serializeGames(data));
+  await createFile(
+    `games-backup-${today}.json`,
+    "games-backup",
+    folders.gameBackups,
+    serializeGames(data),
+  );
   const all = await listGameBackups();
-  for (const old of all.slice(GAME_BACKUPS_KEPT)) await deleteFile(old.id).catch(() => {});
+  for (const old of all.slice(GAME_BACKUPS_KEPT))
+    await deleteFile(old.id).catch(() => {});
   writeMeta({ gamesBackupDay: today });
 }
 
@@ -533,10 +700,11 @@ async function dailyBackup() {
   const today = backups.find((b) => b.name === name);
   const content = serialize(useApp.getState().data);
   if (today) await updateFile(today.id, content);
-  else await createFile(name, 'backup', folderId, content);
+  else await createFile(name, "backup", folderId, content);
   // Keep the newest ones.
-  const all = today ? backups : [{ id: '', name } as DriveFile, ...backups];
-  for (const old of all.slice(BACKUPS_KEPT)) if (old.id) await deleteFile(old.id).catch(() => {});
+  const all = today ? backups : [{ id: "", name } as DriveFile, ...backups];
+  for (const old of all.slice(BACKUPS_KEPT))
+    if (old.id) await deleteFile(old.id).catch(() => {});
   writeMeta({ backupDay: day });
 }
 

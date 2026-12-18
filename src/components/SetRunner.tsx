@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Icon } from './Icon';
-import { t } from '../lib/i18n';
-import { PuzzleRun, type RunOptions, type RunResult } from './PuzzleRun';
-import type { TPuzzle } from '../lib/tactics/lichess';
-import { useApp } from '../lib/store';
+import { useEffect, useState } from "react";
+import { t } from "../lib/i18n";
+import { useApp } from "../lib/store";
+import type { TPuzzle } from "../lib/tactics/lichess";
+import { Icon } from "./Icon";
+import { PuzzleRun, type RunOptions, type RunResult } from "./PuzzleRun";
 
 export interface RunSpec extends RunOptions {
   title: string;
@@ -13,7 +13,7 @@ export interface RunSpec extends RunOptions {
   /** Saved after every puzzle, so stopping halfway keeps what was done. */
   onResult?: (r: RunResult, p: TPuzzle) => void;
   /** Saved when the whole set was played. Returns lines for the summary. */
-  onComplete?: (results: RunResult[]) => string[] | void;
+  onComplete?: (results: RunResult[]) => string[] | undefined;
   /** A scored set you can leave halfway: on this device it goes on where you stopped, with the results so far. */
   resumeKey?: string;
 }
@@ -25,8 +25,11 @@ interface Saved {
 /** Kept in the player's tactics progress (synced), so a set stopped on one device goes on on another. */
 function readSaved(k: string): Saved | null {
   const { data } = useApp.getState();
-  const v = data.profiles.find((p) => p.id === data.activeProfileId)?.tactics?.partial?.[k];
-  return v && Array.isArray(v.ids) && Array.isArray(v.results) ? (v as Saved) : null;
+  const v = data.profiles.find((p) => p.id === data.activeProfileId)?.tactics
+    ?.partial?.[k];
+  return v && Array.isArray(v.ids) && Array.isArray(v.results)
+    ? (v as Saved)
+    : null;
 }
 function writeSaved(k: string, v: Saved | null) {
   useApp.getState().updateTactics((p) => {
@@ -37,10 +40,19 @@ function writeSaved(k: string, v: Saved | null) {
   });
 }
 
-export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void }) {
+export function SetRunner({
+  spec,
+  onExit,
+}: {
+  spec: RunSpec;
+  onExit: () => void;
+}) {
   const [puzzles, setPuzzles] = useState<TPuzzle[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<{ results: RunResult[]; lines: string[] } | null>(null);
+  const [summary, setSummary] = useState<{
+    results: RunResult[];
+    lines: string[];
+  } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [resumed, setResumed] = useState<RunResult[]>([]);
 
@@ -51,10 +63,14 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
       .build()
       .then((ps) => {
         if (!alive) return;
-        if (!ps.length) return setError(t('sr.noPuzzles'));
+        if (!ps.length) return setError(t("sr.noPuzzles"));
         // The same set, stopped halfway: same order, the results so far.
         const saved = spec.resumeKey ? readSaved(spec.resumeKey) : null;
-        const same = saved && saved.ids.length === ps.length && saved.results.length < ps.length && ps.every((p) => saved.ids.includes(p.id));
+        const same =
+          saved &&
+          saved.ids.length === ps.length &&
+          saved.results.length < ps.length &&
+          ps.every((p) => saved.ids.includes(p.id));
         if (saved && same) {
           const byId = new Map(ps.map((p) => [p.id, p]));
           setResumed(saved.results);
@@ -77,27 +93,36 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
     const ms = summary.results.reduce((s, r) => s + r.ms, 0);
     const motifs = summary.results.filter((r) => r.motifOk !== undefined);
     return (
-      <div style={{ maxWidth: 620, margin: '24px auto' }} className="card card-pad stack">
-        <h2>{t('sr.done', { title: spec.title })}</h2>
+      <div
+        style={{ maxWidth: 620, margin: "24px auto" }}
+        className="card card-pad stack"
+      >
+        <h2>{t("sr.done", { title: spec.title })}</h2>
         <div className="stat-row">
           <div className="stat">
             <b className="tone-mine">{solved}</b>
-            <span>{t('sr.firstTry')}</span>
+            <span>{t("sr.firstTry")}</span>
           </div>
           <div className="stat">
-            <b className={summary.results.length - solved ? 'tone-gap' : undefined}>{summary.results.length - solved}</b>
-            <span>{t('sr.missed')}</span>
+            <b
+              className={
+                summary.results.length - solved ? "tone-gap" : undefined
+              }
+            >
+              {summary.results.length - solved}
+            </b>
+            <span>{t("sr.missed")}</span>
           </div>
           <div className="stat">
             <b>{fmt(ms)}</b>
-            <span>{t('sr.time')}</span>
+            <span>{t("sr.time")}</span>
           </div>
           {motifs.length > 0 && (
             <div className="stat">
               <b>
                 {motifs.filter((r) => r.motifOk).length}/{motifs.length}
               </b>
-              <span>{t('sr.motifs')}</span>
+              <span>{t("sr.motifs")}</span>
             </div>
           )}
         </div>
@@ -108,7 +133,7 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
         ))}
         <div className="row">
           <button className="btn primary" onClick={onExit} autoFocus>
-            {t('sr.back')}
+            {t("sr.back")}
           </button>
         </div>
       </div>
@@ -117,15 +142,21 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
 
   if (error) {
     return (
-      <div style={{ maxWidth: 560, margin: '24px auto' }} className="card card-pad stack">
+      <div
+        style={{ maxWidth: 560, margin: "24px auto" }}
+        className="card card-pad stack"
+      >
         <h2>{spec.title}</h2>
         <div className="feedback bad">{error}</div>
         <div className="row">
-          <button className="btn primary" onClick={() => setAttempt((a) => a + 1)}>
-            <Icon name="refresh" size={14} /> {t('pv.tryAgain')}
+          <button
+            className="btn primary"
+            onClick={() => setAttempt((a) => a + 1)}
+          >
+            <Icon name="refresh" size={14} /> {t("pv.tryAgain")}
           </button>
           <button className="btn ghost" onClick={onExit}>
-            {t('sr.back')}
+            {t("sr.back")}
           </button>
         </div>
       </div>
@@ -134,15 +165,18 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
 
   if (!puzzles) {
     return (
-      <div style={{ maxWidth: 560, margin: '24px auto' }} className="card card-pad stack">
+      <div
+        style={{ maxWidth: 560, margin: "24px auto" }}
+        className="card card-pad stack"
+      >
         <h2>{spec.title}</h2>
-        <div className="muted">{t('sr.fetching')}</div>
+        <div className="muted">{t("sr.fetching")}</div>
         <div className="progress tc-indeterminate">
           <div />
         </div>
         <div className="row">
           <button className="btn ghost" onClick={onExit}>
-            {t('tr.cancel')}
+            {t("tr.cancel")}
           </button>
         </div>
       </div>
@@ -158,8 +192,14 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
         spec.onResult?.(r, p);
         if (spec.resumeKey) {
           const prev = readSaved(spec.resumeKey);
-          const base = prev && prev.ids.join() === puzzles.map((x) => x.id).join() ? prev.results : resumed;
-          writeSaved(spec.resumeKey, { ids: puzzles.map((x) => x.id), results: [...base.filter((x) => x.id !== r.id), r] });
+          const base =
+            prev && prev.ids.join() === puzzles.map((x) => x.id).join()
+              ? prev.results
+              : resumed;
+          writeSaved(spec.resumeKey, {
+            ids: puzzles.map((x) => x.id),
+            results: [...base.filter((x) => x.id !== r.id), r],
+          });
         }
       }}
       onDone={(results) => {
@@ -173,5 +213,5 @@ export function SetRunner({ spec, onExit }: { spec: RunSpec; onExit: () => void 
 
 function fmt(ms: number): string {
   const s = Math.round(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }

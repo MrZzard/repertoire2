@@ -1,31 +1,41 @@
 // Lichess connection: Opening Explorer (needs a token since 2026), cloud evaluations
 // (anonymous), and "Login with Lichess" via OAuth PKCE (no app registration needed).
-import { localized, t } from './i18n';
-import { createStore, get, getMany, set } from 'idb-keyval';
-import { schedule, type Priority } from './requestQueue';
 
-export const EXPLORER = 'https://explorer.lichess.org';
-export const LICHESS = 'https://lichess.org';
+import { createStore, get, getMany, set } from "idb-keyval";
+import { localized, t } from "./i18n";
+import { type Priority, schedule } from "./requestQueue";
 
-export const RATING_BUCKETS = [0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500] as const;
-export const SPEEDS = ['ultraBullet', 'bullet', 'blitz', 'rapid', 'classical', 'correspondence'] as const;
+export const EXPLORER = "https://explorer.lichess.org";
+export const LICHESS = "https://lichess.org";
+
+export const RATING_BUCKETS = [
+  0, 1000, 1200, 1400, 1600, 1800, 2000, 2200, 2500,
+] as const;
+export const SPEEDS = [
+  "ultraBullet",
+  "bullet",
+  "blitz",
+  "rapid",
+  "classical",
+  "correspondence",
+] as const;
 export type Speed = (typeof SPEEDS)[number];
 
 /** The names of the time controls, in the app's language. */
-export const SPEED_LABELS = localized<Speed>('speed');
+export const SPEED_LABELS = localized<Speed>("speed");
 
 export function ratingLabel(bucket: number): string {
   const i = RATING_BUCKETS.indexOf(bucket as (typeof RATING_BUCKETS)[number]);
   const next = RATING_BUCKETS[i + 1];
-  if (bucket === 0) return '<1000';
+  if (bucket === 0) return "<1000";
   return next ? `${bucket}–${next - 1}` : `${bucket}+`;
 }
 
 // ---------------------------------------------------------------------------
 // Token handling
 
-const TOKEN_KEY = 'repertoire2-lichess-token';
-const USER_KEY = 'repertoire2-lichess-user';
+const TOKEN_KEY = "repertoire2-lichess-token";
+const USER_KEY = "repertoire2-lichess-user";
 
 export function getToken(): string | null {
   try {
@@ -56,34 +66,48 @@ export function setToken(token: string | null, user?: string | null) {
 
 /** Checks a token against /api/account and returns the username. */
 export async function verifyToken(token: string): Promise<string> {
-  const res = await fetch(`${LICHESS}/api/account`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new Error(res.status === 401 ? t('lc.tokenInvalid') : t('lc.responded', { status: res.status }));
+  const res = await fetch(`${LICHESS}/api/account`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok)
+    throw new Error(
+      res.status === 401
+        ? t("lc.tokenInvalid")
+        : t("lc.responded", { status: res.status }),
+    );
   const json = await res.json();
   return json.username as string;
 }
 
 // OAuth2 PKCE. Lichess accepts any client_id for public clients.
-const CLIENT_ID = 'repertoire-trainer';
-const PKCE_KEY = 'repertoire2-lichess-pkce';
+const CLIENT_ID = "repertoire-trainer";
+const PKCE_KEY = "repertoire2-lichess-pkce";
 
 function redirectUri() {
   return location.origin + location.pathname;
 }
 
 function base64url(bytes: Uint8Array) {
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
 }
 
 export async function startLogin() {
   const verifier = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const state = base64url(crypto.getRandomValues(new Uint8Array(12)));
-  const challenge = base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+  const challenge = base64url(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
+    ),
+  );
   sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state }));
   const params = new URLSearchParams({
-    response_type: 'code',
+    response_type: "code",
     client_id: CLIENT_ID,
     redirect_uri: redirectUri(),
-    code_challenge_method: 'S256',
+    code_challenge_method: "S256",
     code_challenge: challenge,
     state,
   });
@@ -93,27 +117,27 @@ export async function startLogin() {
 /** Call once at startup: finishes the OAuth redirect if there is a ?code= in the URL. */
 export async function completeLoginIfRedirected(): Promise<string | null> {
   const url = new URL(location.href);
-  const code = url.searchParams.get('code');
-  const state = url.searchParams.get('state');
-  const error = url.searchParams.get('error');
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  const error = url.searchParams.get("error");
   if (!code && !error) return null;
-  history.replaceState(null, '', redirectUri() + url.hash);
-  if (error) throw new Error(t('lc.cancelled', { error }));
-  const saved = JSON.parse(sessionStorage.getItem(PKCE_KEY) ?? 'null');
+  history.replaceState(null, "", redirectUri() + url.hash);
+  if (error) throw new Error(t("lc.cancelled", { error }));
+  const saved = JSON.parse(sessionStorage.getItem(PKCE_KEY) ?? "null");
   sessionStorage.removeItem(PKCE_KEY);
-  if (!saved || saved.state !== state) throw new Error(t('lc.mismatch'));
+  if (!saved || saved.state !== state) throw new Error(t("lc.mismatch"));
   const res = await fetch(`${LICHESS}/api/token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      grant_type: 'authorization_code',
+      grant_type: "authorization_code",
       code: code!,
       code_verifier: saved.verifier,
       redirect_uri: redirectUri(),
       client_id: CLIENT_ID,
     }),
   });
-  if (!res.ok) throw new Error(t('lc.noToken', { status: res.status }));
+  if (!res.ok) throw new Error(t("lc.noToken", { status: res.status }));
   const { access_token } = await res.json();
   const user = await verifyToken(access_token);
   setToken(access_token, user);
@@ -124,7 +148,10 @@ export async function logout() {
   const token = getToken();
   setToken(null);
   if (token) {
-    await fetch(`${LICHESS}/api/token`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+    await fetch(`${LICHESS}/api/token`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => {});
   }
 }
 
@@ -133,23 +160,32 @@ export async function logout() {
 
 export class AuthRequiredError extends Error {
   constructor() {
-    super(t('lc.auth'));
+    super(t("lc.auth"));
   }
 }
 
-const cacheStore = typeof indexedDB !== 'undefined' ? createStore('repertoire2-cache', 'lichess') : undefined;
+const cacheStore =
+  typeof indexedDB !== "undefined"
+    ? createStore("repertoire2-cache", "lichess")
+    : undefined;
 const memCache = new Map<string, unknown>();
 const EXPLORER_TTL = 1000 * 60 * 60 * 24 * 30; // explorer data changes slowly
 
 const inflight = new Map<string, Promise<unknown>>();
 
-function cached<T>(key: string, ttl: number, fetcher: () => Promise<T>): Promise<T> {
+function cached<T>(
+  key: string,
+  ttl: number,
+  fetcher: () => Promise<T>,
+): Promise<T> {
   if (memCache.has(key)) return Promise.resolve(memCache.get(key) as T);
   const pending = inflight.get(key);
   if (pending) return pending as Promise<T>;
   const p = (async () => {
     if (cacheStore) {
-      const hit = (await get(key, cacheStore).catch(() => undefined)) as { at: number; value: T } | undefined;
+      const hit = (await get(key, cacheStore).catch(() => undefined)) as
+        | { at: number; value: T }
+        | undefined;
       if (hit && Date.now() - hit.at < ttl) {
         memCache.set(key, hit.value);
         return hit.value;
@@ -157,7 +193,8 @@ function cached<T>(key: string, ttl: number, fetcher: () => Promise<T>): Promise
     }
     const value = await fetcher();
     memCache.set(key, value);
-    if (cacheStore) set(key, { at: Date.now(), value }, cacheStore).catch(() => {});
+    if (cacheStore)
+      set(key, { at: Date.now(), value }, cacheStore).catch(() => {});
     return value;
   })().finally(() => inflight.delete(key));
   inflight.set(key, p);
@@ -175,7 +212,10 @@ export async function warmCache(keys: string[]): Promise<number> {
   if (!cacheStore) return 0;
   const missing = keys.filter((k) => !memCache.has(k));
   if (!missing.length) return 0;
-  const values = (await getMany(missing, cacheStore).catch(() => [])) as ({ at: number; value: unknown } | undefined)[];
+  const values = (await getMany(missing, cacheStore).catch(() => [])) as (
+    | { at: number; value: unknown }
+    | undefined
+  )[];
   let n = 0;
   values.forEach((hit, i) => {
     // Older answers are fetched again when asked for (as `cached` does).
@@ -190,7 +230,7 @@ export async function warmCache(keys: string[]): Promise<number> {
 // ---------------------------------------------------------------------------
 // Opening Explorer
 
-export type ExplorerDb = 'lichess' | 'masters';
+export type ExplorerDb = "lichess" | "masters";
 
 export interface ExplorerMove {
   uci: string;
@@ -218,29 +258,42 @@ export interface ExplorerQuery {
 }
 
 export function explorerCacheKey(q: ExplorerQuery): string {
-  const filters = q.db === 'lichess' ? `${[...q.ratings].sort((a, b) => a - b)}|${[...q.speeds].sort()}` : '';
-  return `explorer|${q.db}|${filters}|${q.fen.split(' ').slice(0, 4).join(' ')}`;
+  const filters =
+    q.db === "lichess"
+      ? `${[...q.ratings].sort((a, b) => a - b)}|${[...q.speeds].sort()}`
+      : "";
+  return `explorer|${q.db}|${filters}|${q.fen.split(" ").slice(0, 4).join(" ")}`;
 }
 
 /** The Opening Explorer's counts for `q`. 'now' for a screen the player is on; 'background' goes after every 'now'.
  *  Throws `ExplorerUnavailableError` when Lichess fails 5 times in a row. */
-export function fetchExplorer(q: ExplorerQuery, priority: Priority = 'now'): Promise<ExplorerResult> {
+export function fetchExplorer(
+  q: ExplorerQuery,
+  priority: Priority = "now",
+): Promise<ExplorerResult> {
   return cached(explorerCacheKey(q), EXPLORER_TTL, async () => {
     if (!getToken()) throw new AuthRequiredError();
-    const params = new URLSearchParams({ fen: q.fen, moves: '20', topGames: '0', recentGames: '0' });
-    if (q.db === 'lichess') {
-      params.set('variant', 'standard');
-      if (q.ratings.length) params.set('ratings', q.ratings.join(','));
-      if (q.speeds.length) params.set('speeds', q.speeds.join(','));
+    const params = new URLSearchParams({
+      fen: q.fen,
+      moves: "20",
+      topGames: "0",
+      recentGames: "0",
+    });
+    if (q.db === "lichess") {
+      params.set("variant", "standard");
+      if (q.ratings.length) params.set("ratings", q.ratings.join(","));
+      if (q.speeds.length) params.set("speeds", q.speeds.join(","));
     }
     // Read the token as the request leaves the queue: it may have waited minutes, through a logout or a new login.
     const res = await schedule(async () => {
       const token = getToken();
       if (!token) throw new AuthRequiredError();
-      return fetch(`${EXPLORER}/${q.db}?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+      return fetch(`${EXPLORER}/${q.db}?${params}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
     }, priority);
     if (res.status === 401 || res.status === 403) throw new AuthRequiredError();
-    if (!res.ok) throw new Error(t('lc.explorer', { status: res.status }));
+    if (!res.ok) throw new Error(t("lc.explorer", { status: res.status }));
     const json = await res.json();
     return {
       white: json.white,
@@ -260,7 +313,11 @@ export function fetchExplorer(q: ExplorerQuery, priority: Priority = 'now'): Pro
   });
 }
 
-export const totalGames = (r: { white: number; draws: number; black: number }) => r.white + r.draws + r.black;
+export const totalGames = (r: {
+  white: number;
+  draws: number;
+  black: number;
+}) => r.white + r.draws + r.black;
 
 // ---------------------------------------------------------------------------
 // Cloud evaluation (precomputed deep Stockfish evals of popular positions)
@@ -277,15 +334,25 @@ export interface CloudEval {
   pvs: CloudPv[];
 }
 
-export function fetchCloudEval(fen: string, multiPv = 3): Promise<CloudEval | null> {
-  const key = `cloud|${multiPv}|${fen.split(' ').slice(0, 4).join(' ')}`;
+export function fetchCloudEval(
+  fen: string,
+  multiPv = 3,
+): Promise<CloudEval | null> {
+  const key = `cloud|${multiPv}|${fen.split(" ").slice(0, 4).join(" ")}`;
   return cached(key, 1000 * 60 * 60 * 24 * 7, async () => {
     const params = new URLSearchParams({ fen, multiPv: String(multiPv) });
-    const res = await schedule(() => fetch(`${LICHESS}/api/cloud-eval?${params}`), 'now');
+    const res = await schedule(
+      () => fetch(`${LICHESS}/api/cloud-eval?${params}`),
+      "now",
+    );
     if (res.status === 404) return null;
-    if (!res.ok) throw new Error(t('lc.cloud', { status: res.status }));
+    if (!res.ok) throw new Error(t("lc.cloud", { status: res.status }));
     const json = await res.json();
-    return { depth: json.depth, knodes: json.knodes, pvs: json.pvs } as CloudEval;
+    return {
+      depth: json.depth,
+      knodes: json.knodes,
+      pvs: json.pvs,
+    } as CloudEval;
   });
 }
 
@@ -299,22 +366,44 @@ export interface LichessRating {
   provisional: boolean;
 }
 
-type Perfs = Record<string, { games?: number; rating?: number; prov?: boolean } | undefined>;
+type Perfs = Record<
+  string,
+  { games?: number; rating?: number; prov?: boolean } | undefined
+>;
 
 /** Rapid when the player has rapid games; otherwise the time control (blitz, classical, bullet) they play most. */
 export function pickRating(perfs: Perfs): LichessRating | null {
   const ok = (s: string) => {
     const p = perfs[s];
-    return p?.games && p.rating ? { rating: Math.round(p.rating), speed: s, games: p.games, provisional: !!p.prov } : null;
+    return p?.games && p.rating
+      ? {
+          rating: Math.round(p.rating),
+          speed: s,
+          games: p.games,
+          provisional: !!p.prov,
+        }
+      : null;
   };
-  return ok('rapid') ?? (['blitz', 'classical', 'bullet'].map(ok).filter((x) => !!x).sort((a, b) => b!.games - a!.games)[0] || null);
+  return (
+    ok("rapid") ??
+    (["blitz", "classical", "bullet"]
+      .map(ok)
+      .filter((x) => !!x)
+      .sort((a, b) => b!.games - a!.games)[0] ||
+      null)
+  );
 }
 
 /** The Lichess rating of `username` (null when the account does not exist or has no rated games). */
-export async function fetchLichessRating(username: string): Promise<LichessRating | null> {
-  const res = await fetch(`${LICHESS}/api/user/${encodeURIComponent(username)}`, { headers: { Accept: 'application/json' } });
+export async function fetchLichessRating(
+  username: string,
+): Promise<LichessRating | null> {
+  const res = await fetch(
+    `${LICHESS}/api/user/${encodeURIComponent(username)}`,
+    { headers: { Accept: "application/json" } },
+  );
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error(t('lc.answered', { status: res.status }));
+  if (!res.ok) throw new Error(t("lc.answered", { status: res.status }));
   const json = (await res.json()) as { perfs?: Perfs; disabled?: boolean };
   return json.disabled ? null : pickRating(json.perfs ?? {});
 }

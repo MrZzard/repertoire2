@@ -4,15 +4,17 @@
   "version": "1.8.1",
   "type": "module",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node scripts/run-silent.mjs typecheck -- tsc",
+    "lint": "node scripts/run-silent.mjs lint -- biome check --write",
+    "test": "node scripts/run-silent.mjs tests -- vitest run",
     "postinstall": "node scripts/copy-assets.mjs",
     "fetch-maia": "node scripts/fetch-maia.mjs",
     "e2e": "playwright test",
-    "check": "npm test && npm run build",
+    "check": "npm run -s typecheck && npm run -s lint && npm run -s test",
     "once": "sh ./sandbox/sandbox.sh dev-loop --once",
     "afk": "sh ./sandbox/sandbox.sh dev-loop",
     "sandbox": "sh ./sandbox/sandbox.sh"
@@ -29,6 +31,7 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@playwright/test": "1.56.1",
     "@resvg/resvg-js": "^2.6.2",
     "@types/react": "^19.3.0",

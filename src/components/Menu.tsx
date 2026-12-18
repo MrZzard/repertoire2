@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Icon, type IconName } from './Icon';
+import { useEffect, useRef, useState } from "react";
+import { Icon, type IconName } from "./Icon";
 
 export interface MenuItem {
   label: string;
@@ -18,17 +18,25 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
     const away = (e: Event) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-    addEventListener('pointerdown', away);
-    addEventListener('keydown', esc);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    addEventListener("pointerdown", away);
+    addEventListener("keydown", esc);
     return () => {
-      removeEventListener('pointerdown', away);
-      removeEventListener('keydown', esc);
+      removeEventListener("pointerdown", away);
+      removeEventListener("keydown", esc);
     };
   }, [open]);
   return (
     <div className="menu-wrap" ref={ref} onClick={(e) => e.stopPropagation()}>
-      <button ref={trigger} className="btn sm icon ghost" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button
+        ref={trigger}
+        className="btn sm icon ghost"
+        aria-label={label}
+        title={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
         <Icon name="more" size={18} />
       </button>
       {open && (
@@ -37,7 +45,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
             <button
               key={it.label}
               role="menuitem"
-              className={`menu-item ${it.danger ? 'danger' : ''}`}
+              className={`menu-item ${it.danger ? "danger" : ""}`}
               onClick={() => {
                 // Focus goes back to the ⋯ button before the item unmounts, so a dialog the item opens has it to
                 // return focus to.

@@ -1,16 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
-import { keyToFen, lineFromSans, START_KEY } from './chess';
-import { learnBatch } from './learnOrder';
-import { explorerCacheKey, type ExplorerResult } from './lichess';
-import { loadShareOf } from './lineShares';
-import type { ShareOf } from './practiceLines';
-import { addLine, newRepertoire, setPaused } from './repertoire';
-import { gradeCard, Rating, syncCards } from './srs';
+import { describe, expect, it, vi } from "vitest";
+import { keyToFen, lineFromSans, START_KEY } from "./chess";
+import { learnBatch } from "./learnOrder";
+import { type ExplorerResult, explorerCacheKey } from "./lichess";
+import { loadShareOf } from "./lineShares";
+import type { ShareOf } from "./practiceLines";
+import { addLine, newRepertoire, setPaused } from "./repertoire";
+import { gradeCard, Rating, syncCards } from "./srs";
 
 // The device's Lichess cache, as `peekCache` sees it; counts that arrive go straight into it.
 const device = vi.hoisted(() => ({ memory: new Map<string, unknown>() }));
-vi.mock('./lichess', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./lichess')>()),
+vi.mock("./lichess", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./lichess")>()),
   warmCache: async () => 0,
   peekCache: (key: string) => device.memory.get(key),
 }));
@@ -18,19 +18,27 @@ const stats = (moves: [string, number][]): ExplorerResult => ({
   white: moves.reduce((a, [, n]) => a + n, 0),
   draws: 0,
   black: 0,
-  moves: moves.map(([san, n]) => ({ san, uci: '', white: n, draws: 0, black: 0 })),
+  moves: moves.map(([san, n]) => ({
+    san,
+    uci: "",
+    white: n,
+    draws: 0,
+    black: 0,
+  })),
 });
 
-const rep = (side: 'white' | 'black', ...lines: string[][]) => {
-  let r = newRepertoire('p', 'R', side);
+const rep = (side: "white" | "black", ...lines: string[][]) => {
+  let r = newRepertoire("p", "R", side);
   for (const l of lines) r = addLine(r, lineFromSans(l)!);
   return syncCards(r);
 };
-const keyAfter = (moves: string[]) => (moves.length ? lineFromSans(moves)!.at(-1)!.to : START_KEY);
+const keyAfter = (moves: string[]) =>
+  moves.length ? lineFromSans(moves)!.at(-1)!.to : START_KEY;
 /** Each item as the moves before it and its own move, e.g. "e4 c5 | Nf3". */
 const named = (positions: string[][]) => {
-  const byKey = new Map(positions.map((m) => [keyAfter(m), m.join(' ')]));
-  return (items: { from: string; san: string }[]) => items.map((i) => `${byKey.get(i.from) ?? '?'} | ${i.san}`);
+  const byKey = new Map(positions.map((m) => [keyAfter(m), m.join(" ")]));
+  return (items: { from: string; san: string }[]) =>
+    items.map((i) => `${byKey.get(i.from) ?? "?"} | ${i.san}`);
 };
 /** Opponent shares by the moves that lead to their position. */
 const shares = (table: [string[], Record<string, number>][]): ShareOf => {
@@ -41,102 +49,192 @@ const shares = (table: [string[], Record<string, number>][]): ShareOf => {
   };
 };
 
-describe('reach-order: new moves by how often their position is reached', { tags: ['acceptance'] }, () => {
+describe("reach-order: new moves by how often their position is reached", {
+  tags: ["acceptance"],
+}, () => {
   // Tree order: e4, Nf3 (vs e5), Nf3 (vs c5), d4 (vs c6).
-  const r = rep('white', ['e4', 'e5', 'Nf3'], ['e4', 'c5', 'Nf3'], ['e4', 'c6', 'd4']);
-  const name = named([[], ['e4', 'e5'], ['e4', 'c5'], ['e4', 'c6']]);
+  const r = rep(
+    "white",
+    ["e4", "e5", "Nf3"],
+    ["e4", "c5", "Nf3"],
+    ["e4", "c6", "d4"],
+  );
+  const name = named([[], ["e4", "e5"], ["e4", "c5"], ["e4", "c6"]]);
 
-  it('reach-order.1: teaches the move at the most often reached position first, 3 per batch', () => {
-    const share = shares([[['e4'], { c5: 0.5, e5: 0.3, c6: 0.2 }]]);
-    expect(name(learnBatch(r, share, { wholeLines: false }))).toEqual([' | e4', 'e4 c5 | Nf3', 'e4 e5 | Nf3']);
+  it("reach-order.1: teaches the move at the most often reached position first, 3 per batch", () => {
+    const share = shares([[["e4"], { c5: 0.5, e5: 0.3, c6: 0.2 }]]);
+    expect(name(learnBatch(r, share, { wholeLines: false }))).toEqual([
+      " | e4",
+      "e4 c5 | Nf3",
+      "e4 e5 | Nf3",
+    ]);
   });
 
-  it('reach-order.2: keeps tree order where positions are reached equally often', () => {
-    const share = shares([[['e4'], { c5: 0.2, e5: 0.4, c6: 0.4 }]]);
-    expect(name(learnBatch(r, share, { wholeLines: false, size: 4 }))).toEqual([' | e4', 'e4 e5 | Nf3', 'e4 c6 | d4', 'e4 c5 | Nf3']);
+  it("reach-order.2: keeps tree order where positions are reached equally often", () => {
+    const share = shares([[["e4"], { c5: 0.2, e5: 0.4, c6: 0.4 }]]);
+    expect(name(learnBatch(r, share, { wholeLines: false, size: 4 }))).toEqual([
+      " | e4",
+      "e4 e5 | Nf3",
+      "e4 c6 | d4",
+      "e4 c5 | Nf3",
+    ]);
   });
 
-  it('reach-order.2: keeps tree order when nothing is known about the replies', () => {
-    expect(name(learnBatch(r, () => undefined, { wholeLines: false }))).toEqual([' | e4', 'e4 e5 | Nf3', 'e4 c5 | Nf3']);
+  it("reach-order.2: keeps tree order when nothing is known about the replies", () => {
+    expect(name(learnBatch(r, () => undefined, { wholeLines: false }))).toEqual(
+      [" | e4", "e4 e5 | Nf3", "e4 c5 | Nf3"],
+    );
   });
 
-  it('reach-order: a transposed position is reached as often as its most often met move order', () => {
+  it("reach-order: a transposed position is reached as often as its most often met move order", () => {
     // 1.e4 e5 2.Nf3 Nc6 is met 0.3 × 0.8 = 0.24 of the time, 1.Nf3 Nc6 2.e4 e5 0.5 × 0.6 = 0.3: Bc4 goes before c4 (0.25).
-    const t = rep('white', ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'], ['Nf3', 'Nc6', 'e4', 'e5'], ['d4', 'd5', 'c4']);
+    const t = rep(
+      "white",
+      ["e4", "e5", "Nf3", "Nc6", "Bc4"],
+      ["Nf3", "Nc6", "e4", "e5"],
+      ["d4", "d5", "c4"],
+    );
     const share = shares([
-      [['e4'], { e5: 0.3 }],
-      [['e4', 'e5', 'Nf3'], { Nc6: 0.8 }],
-      [['Nf3'], { Nc6: 0.5 }],
-      [['Nf3', 'Nc6', 'e4'], { e5: 0.6 }],
-      [['d4'], { d5: 0.25 }],
+      [["e4"], { e5: 0.3 }],
+      [["e4", "e5", "Nf3"], { Nc6: 0.8 }],
+      [["Nf3"], { Nc6: 0.5 }],
+      [["Nf3", "Nc6", "e4"], { e5: 0.6 }],
+      [["d4"], { d5: 0.25 }],
     ]);
-    const tName = named([[], ['e4', 'e5'], ['e4', 'e5', 'Nf3', 'Nc6'], ['Nf3', 'Nc6'], ['d4', 'd5']]);
-    expect(tName(learnBatch(t, share, { wholeLines: false, size: 7 }))).toEqual([
-      ' | e4',
-      ' | Nf3',
-      ' | d4',
-      'Nf3 Nc6 | e4',
-      'e4 e5 | Nf3',
-      'e4 e5 Nf3 Nc6 | Bc4',
-      'd4 d5 | c4',
+    const tName = named([
+      [],
+      ["e4", "e5"],
+      ["e4", "e5", "Nf3", "Nc6"],
+      ["Nf3", "Nc6"],
+      ["d4", "d5"],
     ]);
+    expect(tName(learnBatch(t, share, { wholeLines: false, size: 7 }))).toEqual(
+      [
+        " | e4",
+        " | Nf3",
+        " | d4",
+        "Nf3 Nc6 | e4",
+        "e4 e5 | Nf3",
+        "e4 e5 Nf3 Nc6 | Bc4",
+        "d4 d5 | c4",
+      ],
+    );
   });
 
-  it('reach-order.3: never teaches a move before the moves of its position\'s most often met move order', () => {
+  it("reach-order.3: never teaches a move before the moves of its position's most often met move order", () => {
     // Every reply is the only one prepared and nothing is counted, so every position is reached equally often. The
     // position after 1.Nf3 Nf6 comes first in the tree by 1.Nh3 Nh6 2.Ng5 Ng4 3.Nf3 Nf6, but its shortest (most often
     // met) move order is 1.Nf3 Nf6, which comes later in the tree: 1.Nf3 is taught before 2.e4.
-    const t = rep('white', ['Nh3', 'Nh6', 'Ng5', 'Ng4', 'Nf3', 'Nf6', 'e4'], ['Nf3', 'Nf6', 'e4']);
-    const tName = named([[], ['Nh3', 'Nh6'], ['Nh3', 'Nh6', 'Ng5', 'Ng4'], ['Nf3', 'Nf6']]);
-    expect(tName(learnBatch(t, () => undefined, { wholeLines: false, size: 5 }))).toEqual([
-      ' | Nh3',
-      'Nh3 Nh6 | Ng5',
-      'Nh3 Nh6 Ng5 Ng4 | Nf3',
-      ' | Nf3',
-      'Nf3 Nf6 | e4',
+    const t = rep(
+      "white",
+      ["Nh3", "Nh6", "Ng5", "Ng4", "Nf3", "Nf6", "e4"],
+      ["Nf3", "Nf6", "e4"],
+    );
+    const tName = named([
+      [],
+      ["Nh3", "Nh6"],
+      ["Nh3", "Nh6", "Ng5", "Ng4"],
+      ["Nf3", "Nf6"],
+    ]);
+    expect(
+      tName(learnBatch(t, () => undefined, { wholeLines: false, size: 5 })),
+    ).toEqual([
+      " | Nh3",
+      "Nh3 Nh6 | Ng5",
+      "Nh3 Nh6 Ng5 Ng4 | Nf3",
+      " | Nf3",
+      "Nf3 Nf6 | e4",
     ]);
   });
 
-  const share = shares([[['e4'], { c5: 0.5, e5: 0.3, c6: 0.2 }]]);
+  const share = shares([[["e4"], { c5: 0.5, e5: 0.3, c6: 0.2 }]]);
 
-  it('reach-order: teaches only the new moves within the training depth', () => {
-    expect(name(learnBatch({ ...r, trainDepth: 1 }, share, { wholeLines: false }))).toEqual([' | e4']);
+  it("reach-order: teaches only the new moves within the training depth", () => {
+    expect(
+      name(learnBatch({ ...r, trainDepth: 1 }, share, { wholeLines: false })),
+    ).toEqual([" | e4"]);
   });
 
-  it('reach-order: teaches nothing from a paused repertoire', () => {
-    expect(learnBatch(setPaused(r, true), share, { wholeLines: false })).toEqual([]);
+  it("reach-order: teaches nothing from a paused repertoire", () => {
+    expect(
+      learnBatch(setPaused(r, true), share, { wholeLines: false }),
+    ).toEqual([]);
   });
 
-  it('reach-order: the next batch goes on with the moves not yet learned', () => {
+  it("reach-order: the next batch goes on with the moves not yet learned", () => {
     const first = learnBatch(r, share, { wholeLines: false });
-    const graded = { ...r, cards: { ...r.cards, ...Object.fromEntries(first.map((i) => [i.id, gradeCard(r.cards[i.id], Rating.Good, 1000)])) } };
-    expect(name(learnBatch(graded, share, { wholeLines: false }))).toEqual(['e4 c6 | d4']);
+    const graded = {
+      ...r,
+      cards: {
+        ...r.cards,
+        ...Object.fromEntries(
+          first.map((i) => [i.id, gradeCard(r.cards[i.id], Rating.Good, 1000)]),
+        ),
+      },
+    };
+    expect(name(learnBatch(graded, share, { wholeLines: false }))).toEqual([
+      "e4 c6 | d4",
+    ]);
   });
 });
 
-describe('whole-lines-on-tree: with whole lines on', { tags: ['acceptance'] }, () => {
-  it('whole-lines-on-tree: keeps tree order', () => {
-    const r = rep('white', ['e4', 'e5', 'Nf3'], ['e4', 'c5', 'Nf3'], ['e4', 'c6', 'd4']);
-    const name = named([[], ['e4', 'e5'], ['e4', 'c5']]);
-    const share = shares([[['e4'], { c5: 0.5, e5: 0.3, c6: 0.2 }]]);
-    expect(name(learnBatch(r, share, { wholeLines: true }))).toEqual([' | e4', 'e4 e5 | Nf3', 'e4 c5 | Nf3']);
+describe("whole-lines-on-tree: with whole lines on", {
+  tags: ["acceptance"],
+}, () => {
+  it("whole-lines-on-tree: keeps tree order", () => {
+    const r = rep(
+      "white",
+      ["e4", "e5", "Nf3"],
+      ["e4", "c5", "Nf3"],
+      ["e4", "c6", "d4"],
+    );
+    const name = named([[], ["e4", "e5"], ["e4", "c5"]]);
+    const share = shares([[["e4"], { c5: 0.5, e5: 0.3, c6: 0.2 }]]);
+    expect(name(learnBatch(r, share, { wholeLines: true }))).toEqual([
+      " | e4",
+      "e4 e5 | Nf3",
+      "e4 c5 | Nf3",
+    ]);
   });
 });
 
-describe('counts-frozen: counts that arrive during a session', { tags: ['acceptance'] }, () => {
-  it('counts-frozen: change nothing in the order of a session that holds one loaded ShareOf', async () => {
-    const r = rep('white', ['e4', 'e5', 'Nf3'], ['e4', 'c5', 'Nf3']);
-    const name = named([[], ['e4', 'e5'], ['e4', 'c5']]);
-    const cacheKey = explorerCacheKey({ db: 'lichess', fen: keyToFen(keyAfter(['e4'])), ratings: [], speeds: [] });
-    device.memory.set(cacheKey, stats([['e5', 70], ['c5', 30]]));
+describe("counts-frozen: counts that arrive during a session", {
+  tags: ["acceptance"],
+}, () => {
+  it("counts-frozen: change nothing in the order of a session that holds one loaded ShareOf", async () => {
+    const r = rep("white", ["e4", "e5", "Nf3"], ["e4", "c5", "Nf3"]);
+    const name = named([[], ["e4", "e5"], ["e4", "c5"]]);
+    const cacheKey = explorerCacheKey({
+      db: "lichess",
+      fen: keyToFen(keyAfter(["e4"])),
+      ratings: [],
+      speeds: [],
+    });
+    device.memory.set(
+      cacheKey,
+      stats([
+        ["e5", 70],
+        ["c5", 30],
+      ]),
+    );
     const shareOf = await loadShareOf(r, { ratings: [], speeds: [] }, []);
     const before = name(learnBatch(r, shareOf, { wholeLines: false }));
-    expect(before).toEqual([' | e4', 'e4 e5 | Nf3', 'e4 c5 | Nf3']);
+    expect(before).toEqual([" | e4", "e4 e5 | Nf3", "e4 c5 | Nf3"]);
 
-    device.memory.set(cacheKey, stats([['e5', 10], ['c5', 90]]));
+    device.memory.set(
+      cacheKey,
+      stats([
+        ["e5", 10],
+        ["c5", 90],
+      ]),
+    );
     expect(name(learnBatch(r, shareOf, { wholeLines: false }))).toEqual(before);
     // The next session loads the new counts.
     const next = await loadShareOf(r, { ratings: [], speeds: [] }, []);
-    expect(name(learnBatch(r, next, { wholeLines: false }))).toEqual([' | e4', 'e4 c5 | Nf3', 'e4 e5 | Nf3']);
+    expect(name(learnBatch(r, next, { wholeLines: false }))).toEqual([
+      " | e4",
+      "e4 c5 | Nf3",
+      "e4 e5 | Nf3",
+    ]);
   });
 });

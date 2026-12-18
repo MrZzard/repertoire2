@@ -1,7 +1,17 @@
 // Tactics and calculation progress, kept on the player (Profile.tactics) so it syncs. Puzzles themselves are stored
 // in the browser; here only their ids.
 
-import { LADDER_PASS, LADDER_WINDOW, MATE_LADDER, MAX_GHOST_DEPTH, modules, PHASES, type Module, type Motif, type PhaseId } from './curriculum';
+import {
+  LADDER_PASS,
+  LADDER_WINDOW,
+  MATE_LADDER,
+  MAX_GHOST_DEPTH,
+  type Module,
+  type Motif,
+  modules,
+  PHASES,
+  type PhaseId,
+} from "./curriculum";
 
 export interface PhaseState {
   ids: string[];
@@ -80,7 +90,19 @@ export interface CourseRun {
 export interface TacticsProgress {
   /** Sets stopped halfway (Learn, Mix, Combine, course tests): the order and the results so far, by set. Synced with
    *  the profile, so another device goes on where you stopped. */
-  partial?: Record<string, { ids: string[]; results: { id: string; rating: number; solved: boolean; ms: number; motifOk?: boolean }[] }>;
+  partial?: Record<
+    string,
+    {
+      ids: string[];
+      results: {
+        id: string;
+        rating: number;
+        solved: boolean;
+        ms: number;
+        motifOk?: boolean;
+      }[];
+    }
+  >;
   /** Missed positions of your courses: their own spaced reviews (bonus, outside the path and the rating). */
   courseReviews?: Record<string, ReviewItem>;
   /** Your course's chapters played in order, by motif: kept per position, so you go on where you stopped. */
@@ -117,13 +139,21 @@ export function newProgress(rating: number): TacticsProgress {
 // ---------- Rating ----------
 
 /** Elo against the puzzle's rating: big steps at first, smaller once the rating has settled. */
-export function rate(rating: number, rated: number, puzzleRating: number, solved: boolean): number {
+export function rate(
+  rating: number,
+  rated: number,
+  puzzleRating: number,
+  solved: boolean,
+): number {
   const k = rated < 20 ? 40 : rated < 60 ? 24 : 16;
   const expected = 1 / (1 + 10 ** ((puzzleRating - rating) / 400));
   return Math.round(rating + k * ((solved ? 1 : 0) - expected));
 }
 
-export function applyRatings(p: TacticsProgress, games: { rating: number; solved: boolean }[]): TacticsProgress {
+export function applyRatings(
+  p: TacticsProgress,
+  games: { rating: number; solved: boolean }[],
+): TacticsProgress {
   let rating = p.rating;
   let rated = p.rated;
   for (const g of games) {
@@ -136,7 +166,13 @@ export function applyRatings(p: TacticsProgress, games: { rating: number; solved
 
 // ---------- Phases ----------
 
-export function phaseResult(prev: PhaseState | undefined, ids: string[], share: number, need: number, motifShare?: number): PhaseState {
+export function phaseResult(
+  prev: PhaseState | undefined,
+  ids: string[],
+  share: number,
+  need: number,
+  motifShare?: number,
+): PhaseState {
   return {
     ids,
     runs: (prev?.runs ?? 0) + 1,
@@ -152,10 +188,18 @@ export const learnNeed = PHASES.learn.pass / PHASES.learn.size;
 /** All puzzles of a module (learn sets, mix, combine), the woodpecker collection. */
 /** The woodpecker collection of the current round: Learn, Mix and Combine, filled up with new puzzles. Only puzzles from
  *  Lichess: your own courses are bonus material outside the path. */
-export function moduleCollection(_mod: Module, st: ModuleState | undefined): string[] {
+export function moduleCollection(
+  _mod: Module,
+  st: ModuleState | undefined,
+): string[] {
   if (!st) return [];
-  const ids = [...Object.values(st.learn).flatMap((ph) => ph.ids), ...(st.mix?.ids ?? []), ...(st.combine?.ids ?? []), ...(st.woodExtra ?? [])];
-  return [...new Set(ids.filter((id) => !id.startsWith('c:')))];
+  const ids = [
+    ...Object.values(st.learn).flatMap((ph) => ph.ids),
+    ...(st.mix?.ids ?? []),
+    ...(st.combine?.ids ?? []),
+    ...(st.woodExtra ?? []),
+  ];
+  return [...new Set(ids.filter((id) => !id.startsWith("c:")))];
 }
 
 /** How many new puzzles the woodpecker collection still needs (only before its first cycle starts). */
@@ -166,29 +210,44 @@ export function woodNeed(mod: Module, st: ModuleState | undefined): number {
 
 /** Every puzzle a player has had in the path (current and past rounds, own sets): never picked again as new. */
 export function usedIds(p: TacticsProgress): Set<string> {
-  const ids = new Set<string>();
+  const lists: (readonly string[] | undefined)[] = [];
   for (const st of Object.values(p.modules)) {
-    for (const ph of Object.values(st.learn)) ph.ids.forEach((i) => ids.add(i));
-    st.mix?.ids.forEach((i) => ids.add(i));
-    st.combine?.ids.forEach((i) => ids.add(i));
-    st.woodExtra?.forEach((i) => ids.add(i));
-    st.past?.forEach((r) => r.ids.forEach((i) => ids.add(i)));
+    for (const ph of Object.values(st.learn)) lists.push(ph.ids);
+    lists.push(st.mix?.ids, st.combine?.ids, st.woodExtra);
+    for (const r of st.past ?? []) lists.push(r.ids);
   }
-  for (const c of p.custom) c.ids.forEach((i) => ids.add(i));
-  return ids;
+  for (const c of p.custom) lists.push(c.ids);
+  return new Set(lists.flatMap((ids) => ids ?? []));
 }
 
 export const roundOf = (st: ModuleState | undefined) => st?.round ?? 1;
 
 /** Closes the module's round and starts the next: new sets at the current rating. */
-export function startRound(mod: Module, st: ModuleState | undefined, rating: number, now = Date.now()): ModuleState {
+export function startRound(
+  mod: Module,
+  st: ModuleState | undefined,
+  rating: number,
+  now = Date.now(),
+): ModuleState {
   const round = roundOf(st);
   const past: PastRound[] = st
-    ? [...(st.past ?? []), { round, start: st.startRating ?? rating, end: rating, ids: moduleCollection(mod, st), at: now }]
+    ? [
+        ...(st.past ?? []),
+        {
+          round,
+          start: st.startRating ?? rating,
+          end: rating,
+          ids: moduleCollection(mod, st),
+          at: now,
+        },
+      ]
     : [];
   return { learn: {}, round: round + 1, startRating: rating, past };
 }
-export function woodMastered(w: WoodState | undefined, cycles: number = PHASES.woodpecker.cycles): boolean {
+export function woodMastered(
+  w: WoodState | undefined,
+  cycles: number = PHASES.woodpecker.cycles,
+): boolean {
   if (!w || w.done.length < cycles) return false;
   const last = w.done[w.done.length - 1];
   return last.correct / last.total >= PHASES.woodpecker.pass;
@@ -199,7 +258,11 @@ export function newWood(): WoodState {
 }
 
 /** Adds results to a woodpecker cycle; closes the cycle when the collection is through. */
-export function advanceWood(w: WoodState, total: number, results: { solved: boolean; ms: number }[]): WoodState {
+export function advanceWood(
+  w: WoodState,
+  total: number,
+  results: { solved: boolean; ms: number }[],
+): WoodState {
   const next: WoodState = {
     ...w,
     done: [...w.done],
@@ -209,7 +272,13 @@ export function advanceWood(w: WoodState, total: number, results: { solved: bool
   };
   if (next.pos >= total) {
     next.done.push({ correct: next.correct, total, ms: next.ms });
-    return { cycle: next.cycle + 1, pos: 0, correct: 0, ms: 0, done: next.done };
+    return {
+      cycle: next.cycle + 1,
+      pos: 0,
+      correct: 0,
+      ms: 0,
+      done: next.done,
+    };
   }
   return next;
 }
@@ -225,8 +294,11 @@ export function cycleOrder(ids: string[], cycle: number): string[] {
   const out = [...ids];
   let seed = 2166136261 ^ (cycle * 7919);
   const rand = () => {
-    seed = Math.imul(seed ^ (seed >>> 15), 2246822507) ^ Math.imul(seed ^ (seed >>> 13), 3266489909);
-    return ((seed ^= seed >>> 16) >>> 0) / 4294967296;
+    seed =
+      Math.imul(seed ^ (seed >>> 15), 2246822507) ^
+      Math.imul(seed ^ (seed >>> 13), 3266489909);
+    seed ^= seed >>> 16;
+    return (seed >>> 0) / 4294967296;
   };
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
@@ -236,35 +308,50 @@ export function cycleOrder(ids: string[], cycle: number): string[] {
 }
 
 export type Step =
-  | { phase: 'learn'; motif: Motif }
-  | { phase: 'mix' }
-  | { phase: 'combine' }
-  | { phase: 'woodpecker' }
-  | { phase: 'done' };
+  | { phase: "learn"; motif: Motif }
+  | { phase: "mix" }
+  | { phase: "combine" }
+  | { phase: "woodpecker" }
+  | { phase: "done" };
 
 /** What comes next in a module. */
 export function moduleStep(mod: Module, st: ModuleState | undefined): Step {
-  for (const motif of mod.motifs) if (!st?.learn[motif.theme]?.passed) return { phase: 'learn', motif };
-  if (!st?.mix?.passed) return { phase: 'mix' };
-  if (!st?.combine?.passed) return { phase: 'combine' };
-  if (!woodMastered(st?.wood)) return { phase: 'woodpecker' };
-  return { phase: 'done' };
+  for (const motif of mod.motifs)
+    if (!st?.learn[motif.theme]?.passed) return { phase: "learn", motif };
+  if (!st?.mix?.passed) return { phase: "mix" };
+  if (!st?.combine?.passed) return { phase: "combine" };
+  if (!woodMastered(st?.wood)) return { phase: "woodpecker" };
+  return { phase: "done" };
 }
 
 /** 0–1: how far through the module. Learn half, mix, combine and the three cycles count equally after it. */
-export function moduleProgress(mod: Module, st: ModuleState | undefined): number {
+export function moduleProgress(
+  mod: Module,
+  st: ModuleState | undefined,
+): number {
   if (!st) return 0;
-  const learned = mod.motifs.filter((x) => st.learn[x.theme]?.passed).length / mod.motifs.length;
+  const learned =
+    mod.motifs.filter((x) => st.learn[x.theme]?.passed).length /
+    mod.motifs.length;
   const cycles = Math.min(st.wood?.done.length ?? 0, PHASES.woodpecker.cycles);
-  const parts = [learned, st.mix?.passed ? 1 : 0, st.combine?.passed ? 1 : 0, woodMastered(st.wood) ? 1 : cycles / (PHASES.woodpecker.cycles + 1)];
+  const parts = [
+    learned,
+    st.mix?.passed ? 1 : 0,
+    st.combine?.passed ? 1 : 0,
+    woodMastered(st.wood) ? 1 : cycles / (PHASES.woodpecker.cycles + 1),
+  ];
   return (parts[0] * 2 + parts[1] + parts[2] + parts[3] * 2) / 6;
 }
 
 export function nextModule(p: TacticsProgress): Module | null {
-  return modules().find((mod) => moduleStep(mod, p.modules[mod.id]).phase !== 'done') ?? null;
+  return (
+    modules().find(
+      (mod) => moduleStep(mod, p.modules[mod.id]).phase !== "done",
+    ) ?? null
+  );
 }
 
-export const PHASE_ORDER: PhaseId[] = ['learn', 'mix', 'combine', 'woodpecker'];
+export const PHASE_ORDER: PhaseId[] = ["learn", "mix", "combine", "woodpecker"];
 
 // ---------- Reviews (spaced retrieval of missed puzzles) ----------
 
@@ -273,14 +360,23 @@ export const REVIEW_DAYS = [1, 1, 3, 7, 14, 30];
 /** Passed at this box (after a two-week gap) and it leaves the queue. */
 export const RETIRE_BOX = 5;
 
-export function addMisses(reviews: Record<string, ReviewItem>, ids: string[], now = Date.now()): Record<string, ReviewItem> {
+export function addMisses(
+  reviews: Record<string, ReviewItem>,
+  ids: string[],
+  now = Date.now(),
+): Record<string, ReviewItem> {
   const out = { ...reviews };
   // Not again today: the first review comes after a night's sleep.
   for (const id of ids) out[id] = { box: 0, due: now + 20 * 60 * 60 * 1000 };
   return out;
 }
 
-export function reviewResult(reviews: Record<string, ReviewItem>, id: string, solved: boolean, now = Date.now()): Record<string, ReviewItem> {
+export function reviewResult(
+  reviews: Record<string, ReviewItem>,
+  id: string,
+  solved: boolean,
+  now = Date.now(),
+): Record<string, ReviewItem> {
   const out = { ...reviews };
   const r = out[id] ?? { box: 0, due: now };
   if (!solved) out[id] = { box: 0, due: now + 20 * 60 * 60 * 1000 };
@@ -298,19 +394,37 @@ export function dueReviews(p: TacticsProgress, now = Date.now()): string[] {
 
 // ---------- Ladders ----------
 
-export function ladderPush(results: boolean[] | undefined, solved: boolean): boolean[] {
+export function ladderPush(
+  results: boolean[] | undefined,
+  solved: boolean,
+): boolean[] {
   return [...(results ?? []), solved].slice(-30);
 }
 
-export function ladderScore(results: boolean[] | undefined): { solved: number; played: number; passed: boolean } {
+export function ladderScore(results: boolean[] | undefined): {
+  solved: number;
+  played: number;
+  passed: boolean;
+} {
   const last = (results ?? []).slice(-LADDER_WINDOW);
   const solved = last.filter(Boolean).length;
-  return { solved, played: last.length, passed: last.length >= LADDER_WINDOW && solved >= LADDER_PASS };
+  return {
+    solved,
+    played: last.length,
+    passed: last.length >= LADDER_WINDOW && solved >= LADDER_PASS,
+  };
 }
 
 /** After a result at `level`: the unlocked level moves up when the current one is passed. */
-export function climb(current: number, level: number, results: boolean[], max: number): number {
-  return level === current && ladderScore(results).passed ? Math.min(max, current + 1) : current;
+export function climb(
+  current: number,
+  level: number,
+  results: boolean[],
+  max: number,
+): number {
+  return level === current && ladderScore(results).passed
+    ? Math.min(max, current + 1)
+    : current;
 }
 
 export const MAX_MATE_RUNG = MATE_LADDER.length - 1;
@@ -328,12 +442,18 @@ export function pickGhostDepth(level: number, rand = Math.random): number {
 
 /** Interleaves lists so no two neighbours come from the same list, as far as possible. */
 export function interleave<T>(groups: T[][], rand = Math.random): T[] {
-  const pools = groups.map((g) => [...g].sort(() => rand() - 0.5)).filter((g) => g.length);
+  const pools = groups
+    .map((g) => [...g].sort(() => rand() - 0.5))
+    .filter((g) => g.length);
   const out: T[] = [];
   let last = -1;
   while (pools.some((p) => p.length)) {
-    const options = pools.map((_, i) => i).filter((i) => pools[i].length && i !== last);
-    const pick = options.length ? options.reduce((a, b) => (pools[b].length > pools[a].length ? b : a)) : pools.findIndex((p) => p.length);
+    const options = pools
+      .map((_, i) => i)
+      .filter((i) => pools[i].length && i !== last);
+    const pick = options.length
+      ? options.reduce((a, b) => (pools[b].length > pools[a].length ? b : a))
+      : pools.findIndex((p) => p.length);
     out.push(pools[pick].pop()!);
     last = pick;
   }

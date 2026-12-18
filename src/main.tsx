@@ -1,39 +1,42 @@
-import { StrictMode, type ReactNode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { App } from './App';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { takeOverDeviceResults } from './lib/checkResults';
-import { completeLoginIfRedirected } from './lib/lichess';
-import { loadGames } from './lib/gamesStore';
-import { loadData, useApp } from './lib/store';
-import { initSync } from './lib/sync';
-import { initLichessRatings } from './lib/lichessRating';
-import { initUpdateCheck } from './lib/version';
-import { initInstall } from './lib/install';
-import { initPersistence } from './lib/persist';
-import { applyBoardTheme } from './lib/boardTheme';
-import { initAppearance } from './lib/appearance';
-import { loadTexts } from './lib/i18n';
-import './tokens.css';
-import './styles.css';
-import './studio.css';
-import './workspace.css';
-import './endgames.css';
-import './board-focus.css';
-import './phone.css';
+import { type ReactNode, StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { App } from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { initAppearance } from "./lib/appearance";
+import { applyBoardTheme } from "./lib/boardTheme";
+import { takeOverDeviceResults } from "./lib/checkResults";
+import { loadGames } from "./lib/gamesStore";
+import { loadTexts } from "./lib/i18n";
+import { initInstall } from "./lib/install";
+import { completeLoginIfRedirected } from "./lib/lichess";
+import { initLichessRatings } from "./lib/lichessRating";
+import { initPersistence } from "./lib/persist";
+import { loadData, useApp } from "./lib/store";
+import { initSync } from "./lib/sync";
+import { initUpdateCheck } from "./lib/version";
+import "./tokens.css";
+import "./styles.css";
+import "./studio.css";
+import "./workspace.css";
+import "./endgames.css";
+import "./board-focus.css";
+import "./phone.css";
 
 // Before anything else, so the browser's "can be installed" event is not missed.
 initInstall();
 initAppearance();
 applyBoardTheme();
 
-const render = (screen: ReactNode) => createRoot(document.getElementById('root')!).render(<StrictMode>{screen}</StrictMode>);
+const render = (screen: ReactNode) =>
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>{screen}</StrictMode>,
+  );
 
 const stored = Promise.all([loadData(), loadGames()]);
 loadTexts().then(
   () => {
     render(
-      <ErrorBoundary onReset={() => useApp.getState().setView('home')}>
+      <ErrorBoundary onReset={() => useApp.getState().setView("home")}>
         <App />
       </ErrorBoundary>,
     );
@@ -46,9 +49,17 @@ loadTexts().then(
  *  has changed yet, so a plain reload loses nothing. */
 function CouldNotStart() {
   return (
-    <div lang="en" role="alert" style={{ maxWidth: 640, margin: '40px auto' }} className="card card-pad stack">
+    <div
+      lang="en"
+      role="alert"
+      style={{ maxWidth: 640, margin: "40px auto" }}
+      className="card card-pad stack"
+    >
       <h2>Repertoire 2 could not start</h2>
-      <div className="muted">Part of the app did not arrive. Check your internet connection, then reload. What you saved on this device is still there.</div>
+      <div className="muted">
+        Part of the app did not arrive. Check your internet connection, then
+        reload. What you saved on this device is still there.
+      </div>
       <div className="row wrap">
         <button className="btn primary" onClick={() => location.reload()}>
           Reload
@@ -59,8 +70,9 @@ function CouldNotStart() {
 }
 
 // Errors outside React rendering (e.g. in a worker or a promise) are shown as a message.
-addEventListener('unhandledrejection', (e) => {
-  const msg = e.reason instanceof Error ? e.reason.message : String(e.reason ?? '');
+addEventListener("unhandledrejection", (e) => {
+  const msg =
+    e.reason instanceof Error ? e.reason.message : String(e.reason ?? "");
   if (msg) useApp.getState().showToast(`Error: ${msg}`);
 });
 
@@ -70,10 +82,18 @@ async function tidyCheckResults() {
   const old = await takeOverDeviceResults().catch(() => ({}));
   const { data, saveChecks } = useApp.getState();
   const ids = new Set(data.repertoires.map((r) => r.id));
-  for (const [id, results] of Object.entries(old)) if (ids.has(id) && !data.checks?.[id]) saveChecks(id, results);
+  for (const [id, results] of Object.entries(old))
+    if (ids.has(id) && !data.checks?.[id]) saveChecks(id, results);
   const checks = useApp.getState().data.checks;
   if (checks && Object.keys(checks).some((id) => !ids.has(id)))
-    useApp.setState((s) => ({ data: { ...s.data, checks: Object.fromEntries(Object.entries(checks).filter(([id]) => ids.has(id))) } }));
+    useApp.setState((s) => ({
+      data: {
+        ...s.data,
+        checks: Object.fromEntries(
+          Object.entries(checks).filter(([id]) => ids.has(id)),
+        ),
+      },
+    }));
 }
 
 /** What runs beside the app once it is on screen and the stored data is read. */
@@ -84,6 +104,9 @@ function startServices() {
   initUpdateCheck();
   initLichessRatings();
   completeLoginIfRedirected()
-    .then((user) => user && useApp.getState().showToast(`Connected to Lichess as ${user}`))
+    .then(
+      (user) =>
+        user && useApp.getState().showToast(`Connected to Lichess as ${user}`),
+    )
     .catch((e) => useApp.getState().showToast((e as Error).message));
 }

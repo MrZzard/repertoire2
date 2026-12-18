@@ -1,8 +1,22 @@
 // Spaced repetition with FSRS (the algorithm modern Anki uses). One card per
 // "your move" in the repertoire: position where it is your turn -> the move you play.
-import { createEmptyCard, fsrs, Rating, State, type Card, type Grade } from 'ts-fsrs';
-import { edgeId, inTrainDepth, myEdgesInOrder, splitEdgeId, type Repertoire, type SrsCard } from './repertoire';
-import { t } from './i18n';
+import {
+  type Card,
+  createEmptyCard,
+  fsrs,
+  type Grade,
+  Rating,
+  State,
+} from "ts-fsrs";
+import { t } from "./i18n";
+import {
+  edgeId,
+  inTrainDepth,
+  myEdgesInOrder,
+  type Repertoire,
+  type SrsCard,
+  splitEdgeId,
+} from "./repertoire";
 
 const scheduler = fsrs({ request_retention: 0.9, enable_fuzz: true });
 
@@ -26,7 +40,8 @@ function toStored(card: Card): SrsCard {
 /** A card you have missed this many times (after learning it) is a "leech", as Anki calls it: more of the same
  *  reviews rarely help; a note, playing the position, or a simpler line does. */
 export const LEECH_LAPSES = 4;
-export const isLeech = (c: SrsCard | undefined) => !!c && c.lapses - (c.leechBase ?? 0) >= LEECH_LAPSES;
+export const isLeech = (c: SrsCard | undefined) =>
+  !!c && c.lapses - (c.leechBase ?? 0) >= LEECH_LAPSES;
 
 /** Right this many times in a row in "Practise frequent mistakes": the app offers to take it off that list. */
 export const LEECH_CLEAR_STREAK = 3;
@@ -41,17 +56,33 @@ export function newCard(now = Date.now()): SrsCard {
 }
 
 /** Training progress back to the start: the cards become new (stamped, so this wins over older reviews elsewhere). */
-export function resetCards(rep: Repertoire, ids?: Set<string>, now = Date.now()): Repertoire {
+export function resetCards(
+  rep: Repertoire,
+  ids?: Set<string>,
+  now = Date.now(),
+): Repertoire {
   const cards: Record<string, SrsCard> = {};
-  for (const [id, c] of Object.entries(rep.cards)) cards[id] = !ids || ids.has(id) ? { ...newCard(now), changedAt: now } : c;
+  for (const [id, c] of Object.entries(rep.cards))
+    cards[id] = !ids || ids.has(id) ? { ...newCard(now), changedAt: now } : c;
   return { ...rep, cards };
 }
 
-export function gradeCard(card: SrsCard, grade: Grade, now = Date.now()): SrsCard {
-  const next = toStored(scheduler.next({ ...card, last_review: card.last_review ?? null }, now, grade).card);
+export function gradeCard(
+  card: SrsCard,
+  grade: Grade,
+  now = Date.now(),
+): SrsCard {
+  const next = toStored(
+    scheduler.next(
+      { ...card, last_review: card.last_review ?? null },
+      now,
+      grade,
+    ).card,
+  );
   // What the frequent-mistakes list keeps goes along; a miss starts the run of right answers again.
   if (card.leechBase !== undefined) next.leechBase = card.leechBase;
-  if (card.leechStreak && grade !== Rating.Again) next.leechStreak = card.leechStreak;
+  if (card.leechStreak && grade !== Rating.Again)
+    next.leechStreak = card.leechStreak;
   return next;
 }
 
@@ -68,7 +99,8 @@ export function syncCards(rep: Repertoire, now = Date.now()): Repertoire {
       changed = true;
     }
   }
-  if (Object.keys(rep.cards).length !== Object.keys(cards).length) changed = true;
+  if (Object.keys(rep.cards).length !== Object.keys(cards).length)
+    changed = true;
   return changed ? { ...rep, cards } : rep;
 }
 
@@ -82,7 +114,10 @@ export interface TrainItem {
 
 /** Due reviews first (in tree order so consecutive quizzes share context), then up to `newLimit` new moves.
  *  Only moves within the repertoire's training depth. */
-export function buildQueue(rep: Repertoire, opts: { newLimit: number; now?: number; subtreeOf?: Set<string> }): TrainItem[] {
+export function buildQueue(
+  rep: Repertoire,
+  opts: { newLimit: number; now?: number; subtreeOf?: Set<string> },
+): TrainItem[] {
   const now = opts.now ?? Date.now();
   const due: TrainItem[] = [];
   const fresh: TrainItem[] = [];
@@ -93,7 +128,13 @@ export function buildQueue(rep: Repertoire, opts: { newLimit: number; now?: numb
     if (!inDepth(e.from)) continue;
     const card = rep.cards[id];
     if (!card) continue;
-    const item = { id, from: e.from, uci: e.uci, san: e.san, isNew: card.state === State.New };
+    const item = {
+      id,
+      from: e.from,
+      uci: e.uci,
+      san: e.san,
+      isNew: card.state === State.New,
+    };
     if (item.isNew) fresh.push(item);
     else if (card.due <= now) due.push(item);
   }
@@ -119,18 +160,26 @@ export function counts(rep: Repertoire, now = Date.now()) {
     }
   }
   // A paused repertoire asks for nothing: nothing is due, nothing new is waiting.
-  if (rep.paused) return { due: 0, fresh: 0, learned, total: fresh + learned, deeper, paused: true };
+  if (rep.paused)
+    return {
+      due: 0,
+      fresh: 0,
+      learned,
+      total: fresh + learned,
+      deeper,
+      paused: true,
+    };
   return { due, fresh, learned, total: fresh + learned, deeper, paused: false };
 }
 
 export function formatInterval(ms: number): string {
   const min = ms / 60000;
-  if (min < 60) return t('iv.min', { n: Math.max(1, Math.round(min)) });
+  if (min < 60) return t("iv.min", { n: Math.max(1, Math.round(min)) });
   const h = min / 60;
-  if (h < 24) return t('iv.h', { n: Math.round(h) });
+  if (h < 24) return t("iv.h", { n: Math.round(h) });
   const d = h / 24;
-  if (d < 31) return t('iv.d', { n: Math.round(d) });
+  if (d < 31) return t("iv.d", { n: Math.round(d) });
   const mo = d / 30.4;
-  if (mo < 12) return t('iv.mo', { n: Math.round(mo) });
-  return t('iv.y', { n: (d / 365).toFixed(1) });
+  if (mo < 12) return t("iv.mo", { n: Math.round(mo) });
+  return t("iv.y", { n: (d / 365).toFixed(1) });
 }

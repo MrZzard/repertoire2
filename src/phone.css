@@ -56,7 +56,7 @@
   .studio-workspace-eyebrow,
   .studio-mini-kicker,
   .studio-repertoire-label {
-    letter-spacing: .08em;
+    letter-spacing: 0.08em;
   }
 
   /* Controls: 40px tall, or 40 × 40 for an icon, with a mouse as well as a finger. */
@@ -106,11 +106,11 @@
     display: inline-flex;
     align-items: center;
   }
-  input[type='range'] {
+  input[type="range"] {
     height: 40px;
   }
   /* A checkbox or radio answers through its whole label, which takes the finger's height. */
-  label:has(> input:is([type='checkbox'], [type='radio'])) {
+  label:has(> input:is([type="checkbox"], [type="radio"])) {
     min-height: 40px;
   }
   details > summary,

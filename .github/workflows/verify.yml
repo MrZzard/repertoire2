@@ -1,7 +1,7 @@
 name: Verify Repertoire 2
 on:
   push:
-    branches: [main, 'design/**', 'feature/**']
+    branches: [main, "design/**", "feature/**"]
   pull_request:
     branches: [main]
 concurrency:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: "22"
           cache: npm
       - run: npm ci
       - run: npm run typecheck
@@ -26,7 +26,7 @@ jobs:
       - name: Unit tests, the real-Stockfish analysis included
         run: npm test
         env:
-          STOCKFISH: '1'
+          STOCKFISH: "1"
       # The browser tests block the network, so the Maia test needs the model served from the build (public/maia3).
       # The script pins the file's commit and SHA-256, so the cache key only changes when the script does.
       - name: Cache the Maia model
