@@ -1426,6 +1426,12 @@ export const games = {
     es: "Ningún gran error concreto",
     nl: "Geen enkele grote fout",
   },
+  "in.colour": {
+    en: "Colour",
+    us: "Color",
+    es: "Color",
+    nl: "Kleur",
+  },
   "in.both": {
     en: "Both colours",
     us: "Both colors",

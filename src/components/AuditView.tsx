@@ -26,6 +26,7 @@ import {
   tourItems,
   trimBranch,
 } from "./CheckTour";
+import { ChipChoice } from "./Chip";
 import { formatPct } from "./ExplorerPanel";
 import { Icon } from "./Icon";
 
@@ -262,19 +263,18 @@ export function AuditView() {
               side: t(rep.side === "white" ? "side.white" : "side.black"),
             })}
           </div>
-          <div className="row wrap">
-            <span className="muted small">{t("au.ignore")}</span>
-            {[0.005, 0.01, 0.02, 0.05].map((v) => (
-              <span
-                key={v}
-                className={`chip ${gapOpts.minReach === v ? "on" : ""}`}
-                onClick={() => setGapOpts((o) => ({ ...o, minReach: v }))}
-              >
-                {formatPct(v)}
-              </span>
-            ))}
-            <span className="muted small">{t("au.ofGames")}</span>
-          </div>
+          <ChipChoice
+            className="row wrap"
+            label={t("au.ignore")}
+            labelClassName="muted small"
+            options={[0.005, 0.01, 0.02, 0.05].map((v) => ({
+              value: v,
+              label: formatPct(v),
+            }))}
+            value={gapOpts.minReach}
+            onChange={(v) => setGapOpts((o) => ({ ...o, minReach: v }))}
+            after={<span className="muted small">{t("au.ofGames")}</span>}
+          />
           <label
             className="row small"
             style={{
@@ -430,9 +430,10 @@ export function AuditView() {
                     (x) => `${x.key}|${x.san}` === it.id,
                   )!;
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={it.id}
-                      className={`result-item ${it.status.state}`}
+                      className={`plain-btn result-item ${it.status.state}`}
                       onClick={() => open("gaps", visible(gapItems), it)}
                       title={t("au.openGapTitle")}
                     >
@@ -456,7 +457,7 @@ export function AuditView() {
                         {g.routes > 1 ? t("au.orders", { n: g.routes }) : ""}
                       </span>
                       <StatusMark status={it.status} />
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -478,9 +479,10 @@ export function AuditView() {
                     .map((it) => {
                       const g = gaps.lineEnds.find((x) => x.key === it.id)!;
                       return (
-                        <div
+                        <button
+                          type="button"
                           key={it.id}
-                          className={`result-item ${it.status.state}`}
+                          className={`plain-btn result-item ${it.status.state}`}
                           onClick={() =>
                             open("ends", visible(endItems).slice(0, 15), it)
                           }
@@ -495,7 +497,7 @@ export function AuditView() {
                               .join(", ")}
                           </span>
                           <StatusMark status={it.status} />
-                        </div>
+                        </button>
                       );
                     })}
                 </div>
@@ -529,40 +531,46 @@ export function AuditView() {
                     return (
                       <div
                         key={it.id}
-                        className={`result-item ${it.status.state}`}
-                        onClick={() =>
-                          !gone &&
-                          open(
-                            "trim",
-                            visible(trimItems).filter(
-                              (x) => x.status.note !== "deleted",
-                            ),
-                            it,
-                          )
-                        }
-                        title={gone ? t("au.deletedTitle") : t("au.openLine")}
+                        className={`result-item stretch-target ${it.status.state}`}
                       >
-                        <span
-                          className="badge num"
-                          title={
-                            b.reach
-                              ? t("ck.ofGames", { p: formatPct(b.reach) })
-                              : t("au.notListed")
+                        <button
+                          type="button"
+                          className="plain-btn stretch-btn result-open"
+                          disabled={gone}
+                          onClick={() =>
+                            open(
+                              "trim",
+                              visible(trimItems).filter(
+                                (x) => x.status.note !== "deleted",
+                              ),
+                              it,
+                            )
                           }
+                          title={gone ? t("au.deletedTitle") : t("au.openLine")}
                         >
-                          {b.reach ? formatPct(b.reach) : "—"}
-                        </span>
-                        <LineWithLast line={b.line.slice(0, -1)} last={b.san} />
-                        <span className="faint small num">
-                          {t("ck.moves", { n: moves })}
-                          {b.routes > 1 ? t("au.orders", { n: b.routes }) : ""}
-                        </span>
-                        {!gone && (
                           <span
-                            className="row"
-                            style={{ gap: 4 }}
-                            onClick={(e) => e.stopPropagation()}
+                            className="badge num"
+                            title={
+                              b.reach
+                                ? t("ck.ofGames", { p: formatPct(b.reach) })
+                                : t("au.notListed")
+                            }
                           >
+                            {b.reach ? formatPct(b.reach) : "—"}
+                          </span>
+                          <LineWithLast
+                            line={b.line.slice(0, -1)}
+                            last={b.san}
+                          />
+                          <span className="faint small num">
+                            {t("ck.moves", { n: moves })}
+                            {b.routes > 1
+                              ? t("au.orders", { n: b.routes })
+                              : ""}
+                          </span>
+                        </button>
+                        {!gone && (
+                          <span className="row" style={{ gap: 4 }}>
                             <button
                               className="btn sm ghost"
                               aria-pressed={kept}
@@ -613,30 +621,25 @@ export function AuditView() {
               })}
             </summary>
             <div className="stack" style={{ gap: 8, marginTop: 8 }}>
-              <div className="row wrap">
-                <span className="muted small">{t("au.flagFrom")}</span>
-                {[30, 50, 100].map((v) => (
-                  <span
-                    key={v}
-                    className={`chip ${engOpts.threshold === v ? "on" : ""}`}
-                    onClick={() => setEngOpts((o) => ({ ...o, threshold: v }))}
-                  >
-                    {t("au.pawn", { p: (v / 100).toFixed(1) })}
-                  </span>
-                ))}
-              </div>
-              <div className="row wrap">
-                <span className="muted small">{t("au.depth")}</span>
-                {[12, 16, 20].map((v) => (
-                  <span
-                    key={v}
-                    className={`chip ${engOpts.localDepth === v ? "on" : ""}`}
-                    onClick={() => setEngOpts((o) => ({ ...o, localDepth: v }))}
-                  >
-                    {v}
-                  </span>
-                ))}
-              </div>
+              <ChipChoice
+                className="row wrap"
+                label={t("au.flagFrom")}
+                labelClassName="muted small"
+                options={[30, 50, 100].map((v) => ({
+                  value: v,
+                  label: t("au.pawn", { p: (v / 100).toFixed(1) }),
+                }))}
+                value={engOpts.threshold}
+                onChange={(v) => setEngOpts((o) => ({ ...o, threshold: v }))}
+              />
+              <ChipChoice
+                className="row wrap"
+                label={t("au.depth")}
+                labelClassName="muted small"
+                options={[12, 16, 20].map((v) => ({ value: v, label: v }))}
+                value={engOpts.localDepth}
+                onChange={(v) => setEngOpts((o) => ({ ...o, localDepth: v }))}
+              />
               {issues && (
                 <label
                   className="row small muted"
@@ -756,9 +759,10 @@ export function AuditView() {
                 const it = issues.find((x) => x.id === item.id)!;
                 const l = lossLabel(it.flag.loss);
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={it.id}
-                    className={`result-item ${item.status.state}`}
+                    className={`plain-btn result-item ${item.status.state}`}
                     onClick={() => open("engine", visible(engineItems), item)}
                   >
                     <span className="badge gap num">
@@ -773,7 +777,7 @@ export function AuditView() {
                       {rich("au.better", { move: it.flag.bestSan })}
                     </span>
                     <StatusMark status={item.status} />
-                  </div>
+                  </button>
                 );
               })}
             </div>

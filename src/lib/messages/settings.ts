@@ -363,6 +363,18 @@ export const settings = {
     es: "Colores del tablero",
     nl: "Bordkleuren",
   },
+  "st.playerColour": {
+    en: "Player colour",
+    us: "Player color",
+    es: "Color del jugador",
+    nl: "Spelerskleur",
+  },
+  "st.colourN": {
+    en: "Colour {n}",
+    us: "Color {n}",
+    es: "Color {n}",
+    nl: "Kleur {n}",
+  },
   "st.soundTitle": {
     en: "Sound and display",
     es: "Sonido y visualización",

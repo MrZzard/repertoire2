@@ -844,15 +844,17 @@ export function GameReview({ game }: { game: PlayedGame }) {
         <div className="card card-pad">
           <div className="review-moves">
             {line.map((m, i) => (
-              <span
+              <button
+                type="button"
                 key={i}
-                className={`rm ${pos === i + 1 ? "on" : ""} ${moments.some((x) => x.ply === i) ? "moment" : ""}`}
+                className={`plain-btn rm ${pos === i + 1 ? "on" : ""} ${moments.some((x) => x.ply === i) ? "moment" : ""}`}
+                aria-current={pos === i + 1 ? "step" : undefined}
                 onClick={() => go(i + 1)}
               >
                 {i % 2 === 0 && <span className="faint">{i / 2 + 1}.</span>}
                 {m.san}
                 {sym(i)}
-              </span>
+              </button>
             ))}
             <span className="faint small"> {game.result}</span>
           </div>
@@ -1062,16 +1064,14 @@ function PositionCard({
       {nextMoment && !justPlayed && (
         <div className="small muted">
           {t("gr.nextMistake")}{" "}
-          <a
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              onGo(nextMoment.ply);
-            }}
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => onGo(nextMoment.ply)}
           >
             {moveNo(nextMoment.ply)}
             {line[nextMoment.ply].san}
-          </a>
+          </button>
         </div>
       )}
       <div className="row wrap" style={{ gap: 6 }}>

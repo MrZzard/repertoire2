@@ -786,8 +786,9 @@ function RepMoves({
         const label = flag ? lossLabel(flag.loss) : null;
         return (
           <div key={m.uci} className={`rep-move ${mine ? "mine" : "opp"}`}>
-            <span
-              className="san"
+            <button
+              type="button"
+              className="plain-btn san"
               onClick={() => onPlay(m.san)}
               title={t("bv.playThis")}
             >
@@ -805,7 +806,7 @@ function RepMoves({
                   {label.symbol}
                 </span>
               )}
-            </span>
+            </button>
             <span className="badge" title={t("bv.halfMoves", { n: sizes[i] })}>
               {sizes[i] === 1
                 ? t("bv.lineEnd")

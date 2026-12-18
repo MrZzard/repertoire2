@@ -15,6 +15,7 @@ import {
 } from "../lib/legacyImport";
 import { useApp } from "../lib/store";
 import { Dialog } from "./Dialog";
+import { FileButton } from "./FileButton";
 import { Icon } from "./Icon";
 
 function LegacyImportDialog({
@@ -264,18 +265,12 @@ export function LegacyImportSettings() {
               <Icon name="refresh" size={16} />
               {t(checking ? "li.checking" : "li.find")}
             </button>
-            <label className="btn">
+            <FileButton
+              accept=".json,application/json"
+              onFile={(f) => void file(f)}
+            >
               <Icon name="upload" size={16} /> {t("li.chooseBackup")}
-              <input
-                type="file"
-                hidden
-                accept=".json,application/json"
-                onChange={(e) => {
-                  void file(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-            </label>
+            </FileButton>
           </div>
           {message && (
             <p className="help" role="status">

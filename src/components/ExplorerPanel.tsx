@@ -16,6 +16,7 @@ import {
 } from "../lib/lichess";
 import type { RepMove } from "../lib/repertoire";
 import { type Profile, useApp } from "../lib/store";
+import { Chip } from "./Chip";
 import { Icon } from "./Icon";
 
 interface Props {
@@ -129,9 +130,9 @@ export function ExplorerPanel({
         <div className="stack" style={{ gap: 6 }}>
           <div className="filter-row">
             {RATING_BUCKETS.map((r) => (
-              <span
+              <Chip
                 key={r}
-                className={`chip ${profile.ratings.includes(r) ? "on" : ""}`}
+                on={profile.ratings.includes(r)}
                 onClick={() =>
                   updateProfile(profile.id, {
                     ratings: (toggle(profile.ratings, r) as number[]).sort(
@@ -141,14 +142,14 @@ export function ExplorerPanel({
                 }
               >
                 {ratingLabel(r)}
-              </span>
+              </Chip>
             ))}
           </div>
           <div className="filter-row">
             {SPEEDS.map((s) => (
-              <span
+              <Chip
                 key={s}
-                className={`chip ${profile.speeds.includes(s) ? "on" : ""}`}
+                on={profile.speeds.includes(s)}
                 onClick={() =>
                   updateProfile(profile.id, {
                     speeds: toggle(profile.speeds, s) as string[],
@@ -156,7 +157,7 @@ export function ExplorerPanel({
                 }
               >
                 {SPEED_LABELS[s]}
-              </span>
+              </Chip>
             ))}
           </div>
           <div className="help">

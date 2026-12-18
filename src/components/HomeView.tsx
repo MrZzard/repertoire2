@@ -34,15 +34,11 @@ function RepUseControls({ rep }: { rep: Repertoire }) {
     );
   };
   return (
-    <div
-      className="studio-rep-use"
-      onClick={(event) => event.stopPropagation()}
-    >
-      <div
-        className="studio-purpose-group"
-        role="group"
-        aria-label={t("hv.purposeOf", { name: rep.name })}
-      >
+    <div className="studio-rep-use">
+      <fieldset className="studio-purpose-group">
+        <legend className="sr-only">
+          {t("hv.purposeOf", { name: rep.name })}
+        </legend>
         <button
           type="button"
           className={!rep.study ? "on" : ""}
@@ -61,7 +57,7 @@ function RepUseControls({ rep }: { rep: Repertoire }) {
         >
           {t("hv.study")}
         </button>
-      </div>
+      </fieldset>
       <label className="studio-srs-switch" title={t("hv.srsTitle")}>
         <input
           type="checkbox"
@@ -234,8 +230,7 @@ export function HomeView() {
           <div
             key={rep.id}
             ref={(el) => reorder.register(rep.id, el)}
-            className={`card rep-card ${rep.id === data.activeRepId ? "active" : ""} ${rep.study ? "study" : ""} ${reorder.dragging === rep.id ? "dragging" : ""}`}
-            onClick={() => open(rep.id, "build")}
+            className={`card rep-card stretch-target ${rep.id === data.activeRepId ? "active" : ""} ${rep.study ? "study" : ""} ${reorder.dragging === rep.id ? "dragging" : ""}`}
           >
             {reps.length > 1 && (
               <button
@@ -251,9 +246,16 @@ export function HomeView() {
               <div className={`side-icon ${rep.side}`}>
                 {rep.side === "white" ? "♔" : "♚"}
               </div>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div
+              {/* Opens the repertoire in Build; its ::after makes the whole card the click target. */}
+              <button
+                type="button"
+                className="plain-btn stretch-btn"
+                style={{ minWidth: 0, flex: 1 }}
+                onClick={() => open(rep.id, "build")}
+              >
+                <span
                   style={{
+                    display: "block",
                     fontWeight: 650,
                     fontSize: 15,
                     overflow: "hidden",
@@ -263,15 +265,15 @@ export function HomeView() {
                   title={rep.name}
                 >
                   {rep.name}
-                </div>
-                <div className="small muted">
+                </span>
+                <span className="small muted" style={{ display: "block" }}>
                   {t(
                     rep.side === "white"
                       ? "hv.playingWhite"
                       : "hv.playingBlack",
                   )}
-                </div>
-              </div>
+                </span>
+              </button>
               <Menu
                 label={t("tv.more", { name: rep.name })}
                 items={[
@@ -387,10 +389,7 @@ export function HomeView() {
                 }}
               />
             </div>
-            <div
-              className="row studio-repertoire-actions"
-              onClick={(e) => e.stopPropagation()}
-            >
+            <div className="row studio-repertoire-actions">
               <button className="btn sm" onClick={() => open(rep.id, "build")}>
                 <Icon name="board" size={14} /> {t("nav.build")}
               </button>

@@ -142,15 +142,13 @@ export function GameActions({
                     .join(t("ga.or")),
                 })}
                 <span className="faint"> · {gameLabel(d.game)}</span>{" "}
-                <a
-                  href="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    useApp.getState().openGame(d.game.id);
-                  }}
+                <button
+                  type="button"
+                  className="link-btn"
+                  onClick={() => useApp.getState().openGame(d.game.id)}
                 >
                   {t("ga.open")}
-                </a>
+                </button>
               </div>
               <DeviationButtons d={d} />
             </div>

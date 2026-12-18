@@ -132,6 +132,16 @@ export const play = {
     es: "Series",
     nl: "Reeksen",
   },
+  "pv.presets": {
+    en: "Time control presets",
+    es: "Ritmos predefinidos",
+    nl: "Vaste tempo's",
+  },
+  "pv.categories": {
+    en: "Rating per time control",
+    es: "Rating por ritmo",
+    nl: "Rating per tempo",
+  },
   "pv.now": {
     en: " · now",
     es: " · actual",

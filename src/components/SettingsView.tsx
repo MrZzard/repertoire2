@@ -76,7 +76,9 @@ import {
   syncNow,
   useSync,
 } from "../lib/sync";
+import { Chip, ChipChoice } from "./Chip";
 import { type Choice, ChoiceDialog } from "./Dialog";
+import { FileButton } from "./FileButton";
 import { Icon } from "./Icon";
 import { LegacyImportSettings } from "./LegacyImport";
 
@@ -397,15 +399,9 @@ export function SettingsView() {
             >
               <Icon name="download" size={16} /> {t("st.download")}
             </button>
-            <label className="btn">
+            <FileButton accept=".json,application/json" onFile={importBackup}>
               <Icon name="upload" size={16} /> {t("st.restore")}
-              <input
-                type="file"
-                accept=".json,application/json"
-                hidden
-                onChange={(e) => importBackup(e.target.files?.[0])}
-              />
-            </label>
+            </FileButton>
             <span className="small muted">
               {t("st.lastDownloaded", { ago: timeAgo(data.lastBackupAt) })}
             </span>
@@ -744,35 +740,37 @@ function StorageLine() {
 function BoardThemePicker() {
   useLang();
   const current = useBoardTheme();
+  const group = useId();
   return (
     <div className="stack" style={{ gap: 6 }}>
       <span className="small muted">{t("st.board")}</span>
-      <div
-        className="board-swatches"
-        role="radiogroup"
-        aria-label={t("st.boardColours")}
-      >
+      <fieldset className="board-swatches">
+        <legend className="sr-only">{t("st.boardColours")}</legend>
         {(Object.keys(BOARD_THEMES) as BoardThemeName[]).map((name) => {
           const theme = BOARD_THEMES[name];
           const label = t(`board.${name}` as MessageKey);
           return (
-            <button
+            <label
               key={name}
-              role="radio"
-              aria-checked={current === name}
               className={`board-swatch ${current === name ? "on" : ""}`}
-              onClick={() => setBoardTheme(name)}
               title={label}
             >
+              <input
+                type="radio"
+                className="choice-input"
+                name={group}
+                checked={current === name}
+                onChange={() => setBoardTheme(name)}
+              />
               <span
                 className="board-swatch-squares"
                 style={{ backgroundImage: boardBackground(theme) }}
               />
               <span className="small">{label}</span>
-            </button>
+            </label>
           );
         })}
-      </div>
+      </fieldset>
     </div>
   );
 }
@@ -797,26 +795,28 @@ function SoundCard() {
         <h2>{t("st.soundTitle")}</h2>
       </div>
       <div className="section stack" style={{ gap: 10 }}>
-        <div className="row wrap" style={{ gap: 6 }}>
-          {[...SOUND_SETS, "off" as const].map((s) => (
-            <span
-              key={s}
-              className={`chip ${set === s ? "on" : ""}`}
-              onClick={() => choose(s)}
-            >
-              {SOUND_SET_NAMES[s]}
-            </span>
-          ))}
-          {set !== "off" && (
-            <button
-              className="btn sm ghost"
-              onClick={() => choose(set)}
-              title={t("st.listenTitle")}
-            >
-              <Icon name="play" size={14} /> {t("st.listen")}
-            </button>
-          )}
-        </div>
+        <ChipChoice
+          className="row wrap"
+          style={{ gap: 6 }}
+          label={t("st.soundTitle")}
+          options={[...SOUND_SETS, "off" as const].map((s) => ({
+            value: s,
+            label: SOUND_SET_NAMES[s],
+          }))}
+          value={set}
+          onChange={choose}
+          after={
+            set !== "off" && (
+              <button
+                className="btn sm ghost"
+                onClick={() => choose(set)}
+                title={t("st.listenTitle")}
+              >
+                <Icon name="play" size={14} /> {t("st.listen")}
+              </button>
+            )
+          }
+        />
         <div className="help">{t("st.soundHelp")}</div>
         <BoardThemePicker />
         <label className="row" style={{ gap: 6, cursor: "pointer" }}>
@@ -981,6 +981,7 @@ function ProfileEditor({
     list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
   const lichessId = useId();
   const aliasesId = useId();
+  const colourGroup = useId();
   return (
     <div className="section stack" style={{ gap: 10 }}>
       <div className="row wrap">
@@ -1003,23 +1004,25 @@ function ProfileEditor({
             e.target.value.trim() && onChange({ name: e.target.value.trim() })
           }
         />
-        <div className="row" style={{ gap: 4 }}>
-          {PROFILE_COLORS.map((c) => (
-            <span
+        <fieldset className="row" style={{ gap: 4 }}>
+          <legend className="sr-only">{t("st.playerColour")}</legend>
+          {PROFILE_COLORS.map((c, i) => (
+            <label
               key={c}
-              onClick={() => onChange({ color: c })}
-              style={{
-                width: 18,
-                height: 18,
-                borderRadius: "50%",
-                background: c,
-                cursor: "pointer",
-                outline: c === profile.color ? "2px solid var(--text)" : "none",
-                outlineOffset: 2,
-              }}
-            />
+              className={`colour-swatch ${c === profile.color ? "on" : ""}`}
+              style={{ background: c }}
+            >
+              <input
+                type="radio"
+                className="choice-input"
+                name={colourGroup}
+                checked={c === profile.color}
+                aria-label={t("st.colourN", { n: i + 1 })}
+                onChange={() => onChange({ color: c })}
+              />
+            </label>
           ))}
-        </div>
+        </fieldset>
         <span className="spacer" />
         <span className="small muted">{t("st.repCount", { n: repCount })}</span>
         {canDelete && (
@@ -1074,9 +1077,9 @@ function ProfileEditor({
         <label className="small">{t("st.ratingGroups")}</label>
         <div className="filter-row">
           {RATING_BUCKETS.map((r) => (
-            <span
+            <Chip
               key={r}
-              className={`chip ${profile.ratings.includes(r) ? "on" : ""}`}
+              on={profile.ratings.includes(r)}
               onClick={() =>
                 onChange({
                   ratings: toggle(profile.ratings, r).sort((a, b) => a - b),
@@ -1084,7 +1087,7 @@ function ProfileEditor({
               }
             >
               {ratingLabel(r)}
-            </span>
+            </Chip>
           ))}
         </div>
       </div>
@@ -1092,13 +1095,13 @@ function ProfileEditor({
         <label className="small">{t("st.timeControls")}</label>
         <div className="filter-row">
           {SPEEDS.map((s) => (
-            <span
+            <Chip
               key={s}
-              className={`chip ${profile.speeds.includes(s) ? "on" : ""}`}
+              on={profile.speeds.includes(s)}
               onClick={() => onChange({ speeds: toggle(profile.speeds, s) })}
             >
               {SPEED_LABELS[s]}
-            </span>
+            </Chip>
           ))}
         </div>
       </div>

@@ -309,11 +309,8 @@ export function StudioDashboard({
             <h2>{t("db.progress")}</h2>
             <span>{t("db.latest")}</span>
           </div>
-          <div
-            className="studio-scope-tabs"
-            role="group"
-            aria-label={t("db.scopeAria")}
-          >
+          <fieldset className="studio-scope-tabs">
+            <legend className="sr-only">{t("db.scopeAria")}</legend>
             {(
               [
                 ["training", t("db.scopeTraining")],
@@ -332,7 +329,7 @@ export function StudioDashboard({
                 {label}
               </button>
             ))}
-          </div>
+          </fieldset>
           <p className="studio-scope-hint">
             {t(
               scope === "training"

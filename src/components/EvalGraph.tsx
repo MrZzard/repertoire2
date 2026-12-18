@@ -8,6 +8,7 @@ import {
   winPct,
 } from "../lib/analysis";
 import { t } from "../lib/i18n";
+import { stepIndex } from "../lib/keys";
 
 interface Props {
   /** Evaluation per position (0 = start), White's view. */
@@ -86,14 +87,32 @@ export function EvalGraph({
   ].filter((p) => p.at < n);
 
   return (
+    // A slider over the game's positions: click a point, or step through them with the arrows, Home and End.
     <div
       ref={box}
       className="eval-graph"
       onPointerMove={(e) => setHover(indexAt(e.clientX))}
       onPointerLeave={() => setHover(null)}
       onClick={(e) => onSelect(indexAt(e.clientX))}
-      role="img"
+      onKeyDown={(e) => {
+        const next = stepIndex(e.key, current, n);
+        if (next === null) return;
+        // The review's own arrow keys would step a second time.
+        e.preventDefault();
+        e.stopPropagation();
+        onSelect(next);
+      }}
+      role="slider"
+      tabIndex={0}
       aria-label={t("eg.aria")}
+      aria-valuemin={0}
+      aria-valuemax={n}
+      aria-valuenow={current}
+      aria-valuetext={
+        current === 0
+          ? t("eg.start", { eval: formatEval(evals[0]) })
+          : `${moveNo(current - 1)}${moves[current - 1]} · ${formatEval(evals[current])}`
+      }
     >
       <svg width={width} height={HEIGHT}>
         <rect x={0} y={0} width={width} height={HEIGHT} className="eg-black" />

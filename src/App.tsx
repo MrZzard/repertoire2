@@ -397,11 +397,8 @@ function TopBar() {
 
       {/* Right: always visible, whatever the window width. */}
       <div className="topbar-right">
-        <div
-          className="studio-appearance-toggle"
-          role="group"
-          aria-label={t("top.appearance")}
-        >
+        <fieldset className="studio-appearance-toggle">
+          <legend className="sr-only">{t("top.appearance")}</legend>
           <button
             type="button"
             className={appearance === "light" ? "on" : ""}
@@ -432,7 +429,7 @@ function TopBar() {
           >
             <Icon name="moon" size={17} />
           </button>
-        </div>
+        </fieldset>
         <AnalysisPill />
         <SaveIndicator />
         <SyncButton />

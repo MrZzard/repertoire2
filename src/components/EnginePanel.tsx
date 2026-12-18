@@ -61,11 +61,16 @@ export function EnginePanel({
       {enabled && evaluation && (
         <div>
           {evaluation.lines.map((l, i) => (
-            <div
-              className="engine-line"
+            // The whole line plays its first move; pointing at it or focusing it shows that move's arrow.
+            <button
+              type="button"
+              className="plain-btn engine-line"
               key={i}
+              onClick={() => l.san[0] && onPlay(l.san[0])}
               onMouseEnter={() => onHover(l.uci[0] ?? null)}
               onMouseLeave={() => onHover(null)}
+              onFocus={() => onHover(l.uci[0] ?? null)}
+              onBlur={() => onHover(null)}
             >
               <span className="engine-score">{formatScore(l)}</span>
               <span className="engine-pv">
@@ -80,16 +85,12 @@ export function EnginePanel({
                   return (
                     <span key={j}>
                       {num}
-                      {j === 0 ? (
-                        <b onClick={() => onPlay(san)}>{san}</b>
-                      ) : (
-                        san
-                      )}{" "}
+                      {j === 0 ? <b>{san}</b> : san}{" "}
                     </span>
                   );
                 })}
               </span>
-            </div>
+            </button>
           ))}
         </div>
       )}

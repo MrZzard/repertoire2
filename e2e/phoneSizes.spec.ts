@@ -3,7 +3,8 @@ import { go, start } from "./helpers";
 
 // Issue #6: on a phone, no text that carries information is under 12px, and every control answers a tap anywhere in
 // a 40 × 40 square around its centre (its own box, a wrapping label, or an invisible hit area), so a fingertip
-// can't land on a neighbour. Links inside a sentence and the chessboard are exempt.
+// can't land on a neighbour. Links inside a sentence, the chessboard and the tree diagram (zoomed like a map, its
+// nodes the size the zoom gives them) are exempt.
 
 const PGN = "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 *";
 const MIN_TEXT = 12;
@@ -16,7 +17,7 @@ async function scan(page: Page) {
     ([minText, half]) => {
       const exempt = (el: Element) =>
         !!el.closest(
-          'cg-container, cg-board, coords, .cg-wrap, [aria-hidden="true"]',
+          'cg-container, cg-board, coords, .cg-wrap, .tree-svg, [aria-hidden="true"]',
         );
       const shown = (el: Element) => {
         const r = el.getBoundingClientRect();

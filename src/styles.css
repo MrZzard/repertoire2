@@ -35,6 +35,113 @@ textarea {
   color: inherit;
 }
 
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+/* Read out, not shown. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* A button drawn as what it sits in (a move, a result row, a chart point): none of a button's own look. Before the
+   component rules, so their padding and borders win. */
+.plain-btn {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+/* A button that reads as a link inside a sentence. */
+.link-btn {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* A card or row that one button inside it opens: the button's ::after covers the whole card, and the card's other
+   controls sit above it. The focus ring goes round the card. */
+.stretch-target {
+  position: relative;
+}
+
+.stretch-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.stretch-target
+  :where(
+    button:not(.stretch-btn),
+    a,
+    input,
+    select,
+    textarea,
+    label,
+    summary,
+    [title]
+  ) {
+  position: relative;
+  z-index: 1;
+}
+
+.stretch-btn:focus-visible {
+  outline: none;
+}
+
+.stretch-target:has(.stretch-btn:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Native radio buttons drawn as their label (chips, board swatches): the input is hidden from sight but keeps the
+   focus, the arrows and the checked state, and its label shows the focus ring. */
+input[type].choice-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+:has(> .choice-input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* A floated legend is laid out like any other item, so a chip group's label sits in its row. */
+.chip-group > legend {
+  float: left;
+  padding: 0;
+}
+
+/* A group's label on its own line above the chips, like a field's label. */
+.chip-group > legend.field-label {
+  flex-basis: 100%;
+  font-weight: 600;
+  font-size: 13px;
+}
+
 h1,
 h2,
 h3 {
@@ -239,6 +346,8 @@ textarea.input {
   font-size: 12.5px;
   cursor: pointer;
   user-select: none;
+  /* For the hidden radio input of a ChipChoice. */
+  position: relative;
 }
 
 .chip.on {
@@ -307,7 +416,7 @@ textarea.input {
 }
 
 /* After .input's outline: none, so focused fields show the ring too. */
-:where(button, input, select, textarea, a):focus-visible {
+:where(button, input, select, textarea, a, [tabindex]):focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
@@ -907,6 +1016,7 @@ cg-container {
 
 .engine-line {
   display: flex;
+  width: 100%;
   gap: 10px;
   padding: 6px 0;
   border-top: 1px solid var(--border);
@@ -1014,6 +1124,28 @@ cg-container {
 
 .tree-svg .node {
   cursor: pointer;
+}
+
+/* The see-through button over each node and fold toggle; the ring is drawn inside, where the foreignObject can't clip it. */
+.tree-svg .tree-hit {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tree-svg .toggle .tree-hit {
+  border-radius: 50%;
+}
+
+.tree-svg .tree-hit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .tree-svg .node rect {
@@ -1274,6 +1406,19 @@ cg-container {
 
 .result-item:hover {
   background: var(--surface-2);
+}
+
+/* The part of a row that opens it, when the row holds buttons of its own. */
+.result-open {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.result-open:disabled {
+  cursor: default;
 }
 
 .result-line {
@@ -2953,6 +3098,10 @@ label.row.disabled {
 }
 
 /* The rating tiles choose the tempo of the graph below them. */
+.row.run-tabs {
+  gap: 6px;
+}
+
 button.rating-tile {
   text-align: left;
   font: inherit;
@@ -3366,6 +3515,23 @@ html {
   color: var(--text);
   cursor: pointer;
   font: inherit;
+  /* For its hidden radio input. */
+  position: relative;
+}
+/* A player's colour in Settings: one dot per colour, ringed when chosen. */
+.colour-swatch {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.colour-swatch.on {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.colour-swatch:has(> .choice-input:focus-visible) {
+  outline: 3px solid var(--accent);
 }
 .board-swatch.on {
   border-color: var(--accent);

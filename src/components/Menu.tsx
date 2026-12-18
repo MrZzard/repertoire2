@@ -27,7 +27,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
     };
   }, [open]);
   return (
-    <div className="menu-wrap" ref={ref} onClick={(e) => e.stopPropagation()}>
+    <div className="menu-wrap" ref={ref}>
       <button
         ref={trigger}
         className="btn sm icon ghost"

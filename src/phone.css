@@ -86,6 +86,13 @@
   .chip {
     height: 40px;
   }
+  /* A move on Build plays it: the whole height of its row, and as wide as a fingertip. */
+  /* As specific as Build's own phone rule (min-width: 0), which this file, loaded last, overrides. */
+  .rep-move .plain-btn.san {
+    align-self: stretch;
+    min-width: 40px;
+    min-height: 40px;
+  }
   .play-toggle {
     line-height: 38px;
   }
