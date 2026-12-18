@@ -11,6 +11,7 @@ import {
   totalGames,
   warmCache,
 } from "./lichess";
+import { getOrCreate } from "./maps";
 import {
   buildTree,
   deletionImpact,
@@ -166,8 +167,7 @@ export async function findGaps(
     routes = 1,
     via?: Via,
   ) => {
-    let level = levels.get(ply);
-    if (!level) levels.set(ply, (level = new Map()));
+    const level = getOrCreate(levels, ply, () => new Map<string, Entry>());
     const e = level.get(key);
     if (!e) level.set(key, { reach, line, best: reach, routes, via });
     else {
@@ -393,7 +393,7 @@ export async function engineCheck(
       const after = played
         ? await evaluate(played.to, { multiPv: 1, localDepth: opts.localDepth })
         : null;
-      mine = after && after.lines.length ? lineScore(after) : lineScore(before);
+      mine = after?.lines.length ? lineScore(after) : lineScore(before);
       depth = Math.min(depth, after?.depth ?? depth);
     }
     const loss = Math.max(0, (lineScore(before) - mine) * sign(rep.side));

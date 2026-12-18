@@ -119,8 +119,10 @@ for (const { name, run } of dismissals) {
     // Hold every IndexedDB write that starts from here, so the import stays in progress until released.
     await page.evaluate(() => {
       const held: (() => void)[] = [];
-      (window as unknown as { releaseWrites: () => void }).releaseWrites = () =>
-        held.splice(0).forEach((f) => f());
+      (window as unknown as { releaseWrites: () => void }).releaseWrites =
+        () => {
+          for (const f of held.splice(0)) f();
+        };
       Object.defineProperty(IDBTransaction.prototype, "oncomplete", {
         configurable: true,
         set(fn: (e: Event) => void) {

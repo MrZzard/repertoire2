@@ -60,9 +60,9 @@ const sameKind = (a: number, b: number) =>
 /** The symbol and, in the app's language, what it means. */
 export function nagInfo(n: number): Nag {
   const nag = NAGS[n];
-  return nag
-    ? { symbol: nag.symbol, text: t(`nag.${n}` as MessageKey) }
-    : { symbol: `$${n}`, text: t("nag.other", { n }) };
+  if (nag) return { symbol: nag.symbol, text: t(`nag.${n}` as MessageKey) };
+  const symbol = `$${n}`;
+  return { symbol, text: t("nag.other", { symbol }) };
 }
 
 /** Whatever a PGN or stored data offers, reduced to valid NAG numbers (1-255, no duplicates, sorted). */

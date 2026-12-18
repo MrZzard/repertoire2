@@ -1,6 +1,8 @@
 // Your weak spots in a repertoire, for the practice opponent that aims at them: below each position, how much of
 // what you prepared you do not know well yet. A move whose card is due counts fully, one you keep missing (lapses)
 // more, a leech most; a new move half (you have not learned it yet). Learned moves that are not due count nothing.
+
+import { getOrCreate } from "./maps";
 import {
   edgeId,
   isMine,
@@ -33,8 +35,7 @@ export function weaknessBelow(
   key: string,
   now = Date.now(),
 ): number {
-  let m = cache.get(rep);
-  if (!m) cache.set(rep, (m = new Map()));
+  const m = getOrCreate(cache, rep, () => new Map<string, number>());
   const hit = m.get(key);
   if (hit !== undefined) return hit;
   let w = 0;

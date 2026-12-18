@@ -179,7 +179,7 @@ export async function computerMove(
     );
     draws.forEach((m, i) => {
       const r = after[i];
-      if (!r || !r.moves.length) return;
+      if (!r?.moves.length) return;
       // Replies after which the computer wins: category is from the computer's view then.
       const bad = r.moves.filter((x) => toOutcome(x.category) === "win").length;
       const share = bad / r.moves.length;

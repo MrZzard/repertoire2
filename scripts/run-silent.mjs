@@ -40,7 +40,6 @@ const started = Date.now();
 const chunks = [];
 const child = spawn(command, {
   shell: true,
-  // biome-ignore lint/style/useNamingConvention: an environment variable keeps its own name.
   env: { ...process.env, FORCE_COLOR: "0" },
 });
 for (const stream of [child.stdout, child.stderr]) {

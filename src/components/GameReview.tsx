@@ -917,16 +917,12 @@ function OpeningCheck({ game }: { game: PlayedGame }) {
   let text: React.ReactNode;
   let action: React.ReactNode = null;
   if (check.kind === "you-left") {
-    text = (
-      <>
-        {rich("oc.youLeft", {
-          move: `${moveNo(check.ply)}${check.played}`,
-          moves: check.expected
-            .map((m) => `${moveNo(check.ply)}${m}`)
-            .join(t("ga.or")),
-        })}
-      </>
-    );
+    text = rich("oc.youLeft", {
+      move: `${moveNo(check.ply)}${check.played}`,
+      moves: check.expected
+        .map((m) => `${moveNo(check.ply)}${m}`)
+        .join(t("ga.or")),
+    });
     const d = {
       game,
       ply: check.ply,
@@ -964,20 +960,14 @@ function OpeningCheck({ game }: { game: PlayedGame }) {
       </div>
     );
   } else if (check.kind === "opponent-left") {
-    text = (
-      <>{rich("oc.oppLeft", { move: `${moveNo(check.ply)}${check.played}` })}</>
-    );
+    text = rich("oc.oppLeft", { move: `${moveNo(check.ply)}${check.played}` });
     action = build(check.ply + 1, t("oc.prepare"), check.ply);
   } else if (check.ply >= game.moves.length) {
-    text = <>{t("oc.whole")}</>;
+    text = t("oc.whole");
   } else {
-    text = (
-      <>
-        {t("oc.followed", {
-          move: `${moveNo(check.ply - 1)}${game.moves[check.ply - 1]}`,
-        })}
-      </>
-    );
+    text = t("oc.followed", {
+      move: `${moveNo(check.ply - 1)}${game.moves[check.ply - 1]}`,
+    });
     action = build(check.ply, t("oc.extend"), check.ply - 1);
   }
   return (
@@ -1070,7 +1060,10 @@ function PositionCard({
           {t("gr.nextMistake")}{" "}
           <a
             href="#"
-            onClick={(e) => (e.preventDefault(), onGo(nextMoment.ply))}
+            onClick={(e) => {
+              e.preventDefault();
+              onGo(nextMoment.ply);
+            }}
           >
             {moveNo(nextMoment.ply)}
             {line[nextMoment.ply].san}
@@ -1128,16 +1121,14 @@ function RetryPanel({
   let feedback: React.ReactNode;
   let cls = "info";
   if (retry.state === "try")
-    feedback = <>{t("gr.tryFind", { move: `${no}${played}` })}</>;
+    feedback = t("gr.tryFind", { move: `${no}${played}` });
   else if (retry.state === "checking")
-    feedback = <>{t("mt.checking", { move: retry.tried ?? "" })}</>;
+    feedback = t("mt.checking", { move: retry.tried ?? "" });
   else if (retry.state === "wrong")
     feedback =
-      retry.tried === played ? (
-        <>{t("gr.thatPlayed")}</>
-      ) : (
-        <>{t("gr.notGood", { move: retry.tried ?? "" })}</>
-      );
+      retry.tried === played
+        ? t("gr.thatPlayed")
+        : t("gr.notGood", { move: retry.tried ?? "" });
   else if (retry.state === "solved") {
     cls = "good";
     feedback = (
@@ -1150,7 +1141,7 @@ function RetryPanel({
             : t("mt.goodToo", { best: m.best[0] })}
       </>
     );
-  } else feedback = <>{t("mt.wasMove", { move: `${no}${m.best[0]}` })}</>;
+  } else feedback = t("mt.wasMove", { move: `${no}${m.best[0]}` });
   if (retry.state === "wrong") cls = "bad";
   return (
     <div className="card card-pad stack">

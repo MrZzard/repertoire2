@@ -52,7 +52,8 @@ function newMovesBefore(
 ): (key: string) => string[] {
   const last = new Map<string, LineStep>();
   for (const line of practiceLines(rep, ROOT, shareOf))
-    line.steps.forEach((s, i) => i !== line.via && last.set(s.to, s));
+    for (const [i, s] of line.steps.entries())
+      if (i !== line.via) last.set(s.to, s);
   return (key) => {
     const ids: string[] = [];
     for (let s = last.get(key); s; s = last.get(s.from)) {

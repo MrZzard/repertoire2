@@ -114,6 +114,19 @@ describe("woodpecker", () => {
     expect(a).not.toEqual(b);
     expect(cycleOrder(ids, 1)).toEqual(a);
   });
+  it("keeps the order a cycle had before, since saved progress counts places in it", () => {
+    const ids = Array.from({ length: 8 }, (_, i) => `p${i}`);
+    expect(cycleOrder(ids, 3)).toEqual([
+      "p3",
+      "p6",
+      "p5",
+      "p1",
+      "p4",
+      "p7",
+      "p0",
+      "p2",
+    ]);
+  });
 });
 
 describe("reviews", () => {
@@ -208,5 +221,47 @@ describe("rounds and the woodpecker collection", () => {
     expect(
       usedIds({ ...newProgress(1500), modules: { [mod.id]: next } }).has("a"),
     ).toBe(true);
+  });
+
+  it("counts as used every puzzle of every phase, round and own set", async () => {
+    const { usedIds, newProgress, newWood } = await import("./progress");
+    const phase = (ids: string[]) => ({
+      ids,
+      runs: 1,
+      last: 1,
+      best: 1,
+      passed: true,
+    });
+    const used = usedIds({
+      ...newProgress(1500),
+      modules: {
+        a: {
+          learn: { fork: phase(["l1", "l2"]), pin: phase(["l3"]) },
+          mix: phase(["m"]),
+          combine: phase(["c"]),
+          woodExtra: ["w"],
+          past: [
+            { round: 1, start: 1, end: 1, ids: ["r1"], at: 0 },
+            { round: 2, start: 1, end: 1, ids: ["r2"], at: 0 },
+          ],
+        },
+        b: { learn: { skewer: phase(["l4"]) } },
+      },
+      custom: [
+        {
+          id: "s",
+          name: "s",
+          themes: [],
+          rating: 1500,
+          cycles: 1,
+          ids: ["s1", "s2"],
+          wood: newWood(),
+          createdAt: 0,
+        },
+      ],
+    });
+    expect([...used].sort()).toEqual(
+      ["c", "l1", "l2", "l3", "l4", "m", "r1", "r2", "s1", "s2", "w"].sort(),
+    );
   });
 });

@@ -15,9 +15,10 @@ describe("shuffle", () => {
       seen.set(k, (seen.get(k) ?? 0) + 1);
     }
     expect(seen.size).toBe(6);
-    for (const n of seen.values())
-      expect(n / 24000).toBeGreaterThan(0.14),
-        expect(n / 24000).toBeLessThan(0.193);
+    for (const n of seen.values()) {
+      expect(n / 24000).toBeGreaterThan(0.14);
+      expect(n / 24000).toBeLessThan(0.193);
+    }
   });
 });
 

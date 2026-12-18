@@ -108,7 +108,7 @@ export function GameActions({
   const { deviations, toPrepare } = actions;
 
   if (!deviations.length && !toPrepare.length && !suggestions.length)
-    return empty ? <>{empty}</> : null;
+    return empty ? empty : null;
 
   const addLearnable = () => {
     const cards = learnable.map((s) =>
@@ -144,9 +144,10 @@ export function GameActions({
                 <span className="faint"> · {gameLabel(d.game)}</span>{" "}
                 <a
                   href="#"
-                  onClick={(e) => (
-                    e.preventDefault(), useApp.getState().openGame(d.game.id)
-                  )}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    useApp.getState().openGame(d.game.id);
+                  }}
                 >
                   {t("ga.open")}
                 </a>

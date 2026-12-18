@@ -180,7 +180,11 @@ export async function loadPuzzles(
   if (missing.length && store) {
     try {
       const found = (await getMany(missing, store)) as (TPuzzle | undefined)[];
-      found.forEach((p) => p && (memory.set(p.id, p), out.set(p.id, p)));
+      for (const p of found) {
+        if (!p) continue;
+        memory.set(p.id, p);
+        out.set(p.id, p);
+      }
     } catch {
       /* ignore */
     }

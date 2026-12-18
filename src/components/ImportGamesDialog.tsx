@@ -452,9 +452,10 @@ function PgnImport({
       <div className="muted small">{t("ig.pgnHelp")}</div>
       <div
         onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => (
-          e.preventDefault(), readFile(e.dataTransfer.files?.[0])
-        )}
+        onDrop={(e) => {
+          e.preventDefault();
+          readFile(e.dataTransfer.files?.[0]);
+        }}
         className="stack"
         style={{ gap: 8 }}
       >

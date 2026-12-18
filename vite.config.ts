@@ -46,9 +46,9 @@ export default defineConfig({
     // (src/lib/i18n.ts). Their source keeps the languages side by side (src/lib/messages/).
     {
       name: "texts-per-language",
-      resolveId: (id) => (id.startsWith(TEXTS) ? "\0" + id : undefined),
+      resolveId: (id) => (id.startsWith(TEXTS) ? `\0${id}` : undefined),
       load: (id) =>
-        id.startsWith("\0" + TEXTS)
+        id.startsWith(`\0${TEXTS}`)
           ? `export default ${JSON.stringify(textsIn(id.slice(TEXTS.length + 1) as Lang))}`
           : undefined,
     },

@@ -210,16 +210,14 @@ export function woodNeed(mod: Module, st: ModuleState | undefined): number {
 
 /** Every puzzle a player has had in the path (current and past rounds, own sets): never picked again as new. */
 export function usedIds(p: TacticsProgress): Set<string> {
-  const ids = new Set<string>();
+  const lists: (readonly string[] | undefined)[] = [];
   for (const st of Object.values(p.modules)) {
-    for (const ph of Object.values(st.learn)) ph.ids.forEach((i) => ids.add(i));
-    st.mix?.ids.forEach((i) => ids.add(i));
-    st.combine?.ids.forEach((i) => ids.add(i));
-    st.woodExtra?.forEach((i) => ids.add(i));
-    st.past?.forEach((r) => r.ids.forEach((i) => ids.add(i)));
+    for (const ph of Object.values(st.learn)) lists.push(ph.ids);
+    lists.push(st.mix?.ids, st.combine?.ids, st.woodExtra);
+    for (const r of st.past ?? []) lists.push(r.ids);
   }
-  for (const c of p.custom) c.ids.forEach((i) => ids.add(i));
-  return ids;
+  for (const c of p.custom) lists.push(c.ids);
+  return new Set(lists.flatMap((ids) => ids ?? []));
 }
 
 export const roundOf = (st: ModuleState | undefined) => st?.round ?? 1;
@@ -299,7 +297,8 @@ export function cycleOrder(ids: string[], cycle: number): string[] {
     seed =
       Math.imul(seed ^ (seed >>> 15), 2246822507) ^
       Math.imul(seed ^ (seed >>> 13), 3266489909);
-    return ((seed ^= seed >>> 16) >>> 0) / 4294967296;
+    seed ^= seed >>> 16;
+    return (seed >>> 0) / 4294967296;
   };
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));

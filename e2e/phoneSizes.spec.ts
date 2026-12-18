@@ -29,7 +29,7 @@ async function scan(page: Page) {
         );
       };
       const label = (el: Element) =>
-        `${el.tagName.toLowerCase()}${typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/).join(".") : ""} "${(el.textContent || el.getAttribute("aria-label") || el.getAttribute("title") || (el as HTMLInputElement).value || "").trim().slice(0, 24)}"`;
+        `${el.tagName.toLowerCase()}${typeof el.className === "string" && el.className ? `.${el.className.trim().split(/\s+/).join(".")}` : ""} "${(el.textContent || el.getAttribute("aria-label") || el.getAttribute("title") || (el as HTMLInputElement).value || "").trim().slice(0, 24)}"`;
 
       const text: string[] = [];
       for (const el of document.querySelectorAll("body *")) {

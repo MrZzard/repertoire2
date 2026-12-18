@@ -47,9 +47,11 @@ describe("Repertoire 2 data isolation", () => {
     expect(audit).toContain('"repertoire2-gap-min-reach"');
     expect(audit).toContain('"repertoire2-gap-local"');
     expect(audit).toContain('"repertoire2-check-hide-done"');
-    expect(insights).toContain("repertoire2-insights-${profileId}");
-    expect(imports).toContain("repertoire2-games-import-${profileId}");
-    expect(imports).toContain("repertoire2-lichess-fetched-${profileId}");
+    // The key in the source is a template literal per player: the text `${profileId}` itself.
+    const perPlayer = (prefix: string) => `${prefix}-\${profileId}`;
+    expect(insights).toContain(perPlayer("repertoire2-insights"));
+    expect(imports).toContain(perPlayer("repertoire2-games-import"));
+    expect(imports).toContain(perPlayer("repertoire2-lichess-fetched"));
     expect(source("./repScope.ts")).toContain(
       'const KEY = "repertoire2-rep-scope"',
     );

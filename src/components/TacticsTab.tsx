@@ -255,7 +255,7 @@ export function TacticsTab({
             count: per,
             exclude,
           });
-          ps.forEach((x) => exclude.add(x.id));
+          for (const x of ps) exclude.add(x.id);
           groups.push(ps);
         }
         const ps = interleave(groups).slice(0, PHASES.mix.size);
@@ -320,7 +320,7 @@ export function TacticsTab({
             accept: isCombination,
             spread: 250,
           });
-          ps.forEach((x) => exclude.add(x.id));
+          for (const x of ps) exclude.add(x.id);
           groups.push(ps);
         }
         const ps = interleave(groups).slice(0, PHASES.combine.size);
@@ -427,7 +427,7 @@ export function TacticsTab({
             count: per,
             exclude,
           });
-          ps.forEach((x) => exclude.add(x.id));
+          for (const x of ps) exclude.add(x.id);
           groups.push(ps);
         }
         const extra = interleave(groups)
@@ -1331,7 +1331,7 @@ function CustomSetForm({
           exclude,
           spread: 150,
         });
-        ps.forEach((x) => exclude.add(x.id));
+        for (const x of ps) exclude.add(x.id);
         groups.push(ps);
       }
       const ids = interleave(groups)

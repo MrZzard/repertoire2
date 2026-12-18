@@ -31,7 +31,7 @@ describe("large annotated PGN reliability (synthetic, no private course text)", 
     const allMoves = (rep: typeof first.rep) =>
       Object.entries(rep.positions)
         .flatMap(([position, edges]) =>
-          edges.map((edge) => position + "|" + edge.uci),
+          edges.map((edge) => `${position}|${edge.uci}`),
         )
         .sort();
     expect(allMoves(roundtrip.rep)).toEqual(allMoves(first.rep));

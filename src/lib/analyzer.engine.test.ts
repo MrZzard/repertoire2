@@ -15,14 +15,13 @@ function nodeEngine() {
   let onLine: ((l: string) => void) | null = null;
   sf.stdout.on("data", (d) => {
     buf += d;
-    let i;
-    while ((i = buf.indexOf("\n")) >= 0) {
+    for (let i = buf.indexOf("\n"); i >= 0; i = buf.indexOf("\n")) {
       const l = buf.slice(0, i).trim();
       buf = buf.slice(i + 1);
       onLine?.(l);
     }
   });
-  const send = (s: string) => sf.stdin.write(s + "\n");
+  const send = (s: string) => sf.stdin.write(`${s}\n`);
   send("uci");
   send("setoption name Hash value 32");
   return {
@@ -72,9 +71,10 @@ describe.skipIf(!process.env.STOCKFISH)(
       const started = Date.now();
       let calls = 0;
       const counted = {
-        analyse: (f: string, o: EngineOptions) => (
-          calls++, engine.analyse(f, o)
-        ),
+        analyse: (f: string, o: EngineOptions) => {
+          calls++;
+          return engine.analyse(f, o);
+        },
       };
       const a = await analyseGame(game, { engine: counted, rating: 1300 });
       engine.quit();

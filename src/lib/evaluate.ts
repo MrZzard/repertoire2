@@ -56,7 +56,7 @@ export async function cloudEvaluation(
   multiPv: number,
 ): Promise<Evaluation | null> {
   const cloud = await fetchCloudEval(keyToFen(key), multiPv).catch(() => null);
-  if (!cloud || !cloud.pvs?.length) return null;
+  if (!cloud?.pvs?.length) return null;
   return {
     source: "cloud",
     depth: cloud.depth,

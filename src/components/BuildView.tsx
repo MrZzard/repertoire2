@@ -243,7 +243,7 @@ export function BuildView() {
     );
     // Gaps in red, as marked in the database table: the replies people play here that you have not prepared.
     const data = tab !== "engine" ? explorer.data : null;
-    if (data && data.moves.length) {
+    if (data?.moves.length) {
       const total = totalGames(data);
       const ctx = {
         oppToMove: turn !== rep.side,

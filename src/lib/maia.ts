@@ -159,8 +159,14 @@ export async function maiaPredict(
         reject(new Error(t("ms.maiaTimeout")));
       }, TIMEOUT_MS);
       pending.set(id, {
-        resolve: (r) => (clearTimeout(timer), resolve(r)),
-        reject: (e) => (clearTimeout(timer), reject(e)),
+        resolve: (r) => {
+          clearTimeout(timer);
+          resolve(r);
+        },
+        reject: (e) => {
+          clearTimeout(timer);
+          reject(e);
+        },
       });
       worker!.postMessage(
         { type: "run", id, tokens: tokens.buffer, eloSelf, eloOppo },

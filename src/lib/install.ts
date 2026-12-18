@@ -12,7 +12,9 @@ interface InstallPrompt extends Event {
 let deferred: InstallPrompt | null = null;
 let installedNow = false;
 const listeners = new Set<() => void>();
-const notify = () => listeners.forEach((l) => l());
+const notify = () => {
+  for (const l of listeners) l();
+};
 
 /** Starts listening (at start-up, before the browser fires its event) and registers the service worker. */
 export function initInstall() {

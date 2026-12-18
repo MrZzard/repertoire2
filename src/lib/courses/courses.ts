@@ -165,7 +165,7 @@ export interface CoursesFile {
 
 const localListeners = new Set<() => void>();
 function localChanged() {
-  localListeners.forEach((f) => f());
+  for (const f of localListeners) f();
 }
 /** Called when you import, change or delete a course on this device (not when a synced copy comes in). */
 export function onLocalCourseChange(f: () => void) {
@@ -632,9 +632,12 @@ export function applyCourses() {
               sans: item.sans,
               source: `${course.name} · ${ch.title}`,
             };
-            (extra.lessons[sec] ??= []).push(lesson);
-          } else
-            (extra.drills[sec] ??= []).push(drillFrom(course, item, ch.title));
+            extra.lessons[sec] ??= [];
+            extra.lessons[sec].push(lesson);
+          } else {
+            extra.drills[sec] ??= [];
+            extra.drills[sec].push(drillFrom(course, item, ch.title));
+          }
         }
       } else if (t.to === "endgame-test") {
         const drills = items
@@ -658,7 +661,7 @@ export function applyCourses() {
         const ps = items
           .filter((i) => i.kind === "puzzle")
           .map((i) => tpuzzleFrom(course, i, source));
-        ps.forEach((p) => byId.set(p.id, p));
+        for (const p of ps) byId.set(p.id, p);
         if (t.to === "tactic-test") {
           if (ps.length)
             tests.push({
@@ -679,10 +682,12 @@ export function applyCourses() {
                 : titleCase(ch.title),
             source: course.name,
           });
-        const pool2 = (tactics[theme] ??= { learn: [], test: [] });
+        tactics[theme] ??= { learn: [], test: [] };
+        const pool2 = tactics[theme];
         for (const item of items) {
-          if (item.kind === "lesson")
-            (tLessons[theme] ??= []).push({
+          if (item.kind === "lesson") {
+            tLessons[theme] ??= [];
+            tLessons[theme].push({
               id: itemKey(course, item),
               title: item.title,
               fen: item.fen,
@@ -690,7 +695,7 @@ export function applyCourses() {
               sans: item.sans,
               source,
             });
-          else {
+          } else {
             const p = byId.get(itemKey(course, item))!;
             p.themes = [theme];
             (item.test ? pool2.test : pool2.learn).push(p);
@@ -701,7 +706,8 @@ export function applyCourses() {
         const puzzles = items
           .filter((i) => i.kind === "puzzle")
           .map((i) => puzzleFrom(course, i, theme));
-        (pool[theme] ??= []).push(...puzzles);
+        pool[theme] ??= [];
+        pool[theme].push(...puzzles);
         if (t.to === "mate-new" && puzzles.length)
           newTests.push({
             theme,
@@ -735,7 +741,7 @@ export function applyCourses() {
   tpuzzles = byId;
   tacticChapters = chapters;
   setCurriculumExtra(extra);
-  listeners.forEach((f) => f());
+  for (const f of listeners) f();
 }
 
 const titleCase = (s: string) =>

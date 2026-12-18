@@ -175,10 +175,11 @@ export function ImportPgnDialog({
           aria-checked={mode === "add"}
           tabIndex={0}
           onClick={() => setMode("add")}
-          onKeyDown={(e) =>
-            (e.key === "Enter" || e.key === " ") &&
-            (e.preventDefault(), setMode("add"))
-          }
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            e.preventDefault();
+            setMode("add");
+          }}
         >
           {t("ip.add")}
         </span>
@@ -188,10 +189,11 @@ export function ImportPgnDialog({
           aria-checked={mode === "replace"}
           tabIndex={0}
           onClick={() => setMode("replace")}
-          onKeyDown={(e) =>
-            (e.key === "Enter" || e.key === " ") &&
-            (e.preventDefault(), setMode("replace"))
-          }
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            e.preventDefault();
+            setMode("replace");
+          }}
         >
           {t("ip.replace")}
         </span>
@@ -212,9 +214,10 @@ export function ImportPgnDialog({
 
       <div
         onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => (
-          e.preventDefault(), readFile(e.dataTransfer.files?.[0])
-        )}
+        onDrop={(e) => {
+          e.preventDefault();
+          readFile(e.dataTransfer.files?.[0]);
+        }}
         className="stack"
         style={{ gap: 8 }}
       >

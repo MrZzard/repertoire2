@@ -8,6 +8,7 @@ import {
 } from "idb-keyval";
 import type { EngineIssue, Gap, GapReport, LineEnd, RareBranch } from "./audit";
 import { type MessageKey, t } from "./i18n";
+import { getOrCreate } from "./maps";
 import { deletionImpact, isMine, movesAt, type Repertoire } from "./repertoire";
 
 const NOTE_KEYS: Record<string, MessageKey> = {
@@ -291,11 +292,14 @@ export function rareStatus(
 const impacts = new WeakMap<Repertoire["positions"], Map<string, number>>();
 /** How much would go with the branch now (kept per version of the repertoire: the lists ask often). */
 function pliesNow(rep: Repertoire, b: RareBranch): number {
-  let m = impacts.get(rep.positions);
-  if (!m) impacts.set(rep.positions, (m = new Map()));
-  const id = rareId(b);
-  let n = m.get(id);
-  if (n === undefined)
-    m.set(id, (n = deletionImpact(rep, b.from, b.uci).plies));
-  return n;
+  const m = getOrCreate(
+    impacts,
+    rep.positions,
+    () => new Map<string, number>(),
+  );
+  return getOrCreate(
+    m,
+    rareId(b),
+    () => deletionImpact(rep, b.from, b.uci).plies,
+  );
 }

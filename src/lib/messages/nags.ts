@@ -183,8 +183,8 @@ export const nags = {
     nl: "Nieuwtje",
   },
   "nag.other": {
-    en: "Annotation ${n}",
-    es: "Anotación ${n}",
-    nl: "Annotatie ${n}",
+    en: "Annotation {symbol}",
+    es: "Anotación {symbol}",
+    nl: "Annotatie {symbol}",
   },
 } satisfies Record<string, Entry>;

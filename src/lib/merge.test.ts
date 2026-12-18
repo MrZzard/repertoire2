@@ -55,7 +55,7 @@ const data = (patch: Partial<AppData>): AppData => ({
   ...patch,
 });
 
-const after = (...sans: string[]) => line(sans).at(-1)!.to;
+const keyAfter = (...sans: string[]) => line(sans).at(-1)!.to;
 
 describe("mergeData", () => {
   it("keeps items that exist on only one side", () => {
@@ -279,18 +279,24 @@ describe("three-way merge (what each device changed since its last sync)", () =>
 
   it("a branch pruned on one device disappears on the other", () => {
     const b = add(synced(), ["e4", "c5", "Nf3"], 100);
-    const desktop = { ...deleteMove(b, after("e4"), "c7c5"), updatedAt: 200 };
+    const desktop = {
+      ...deleteMove(b, keyAfter("e4"), "c7c5"),
+      updatedAt: 200,
+    };
     const phone = train(b, 300);
     const m = mergeData(wrap(phone), wrap(desktop), base(b)).repertoires[0];
     expect(sans(m).has("c5")).toBe(false);
     expect(
-      Object.keys(m.cards).every((id) => !id.startsWith(after("e4", "c5"))),
+      Object.keys(m.cards).every((id) => !id.startsWith(keyAfter("e4", "c5"))),
     ).toBe(true);
   });
 
   it("edits on both devices are combined: one adds, the other prunes elsewhere", () => {
     const b = add(synced(), ["e4", "c5", "Nf3"], 100);
-    const desktop = { ...deleteMove(b, after("e4"), "c7c5"), updatedAt: 200 };
+    const desktop = {
+      ...deleteMove(b, keyAfter("e4"), "c7c5"),
+      updatedAt: 200,
+    };
     const phone = add(b, ["d4", "d5", "c4"], 150);
     for (const [a, c] of [
       [phone, desktop],
@@ -324,11 +330,13 @@ describe("three-way merge (what each device changed since its last sync)", () =>
   });
 
   it("removing a note or drawing on one side removes it everywhere", () => {
-    const b = setShapes(setNote(synced(), after("e4"), "note"), after("e4"), [
-      "Rd5",
-    ]);
+    const b = setShapes(
+      setNote(synced(), keyAfter("e4"), "note"),
+      keyAfter("e4"),
+      ["Rd5"],
+    );
     const desktop = {
-      ...setShapes(setNote(b, after("e4"), ""), after("e4"), []),
+      ...setShapes(setNote(b, keyAfter("e4"), ""), keyAfter("e4"), []),
       updatedAt: 200,
     };
     const phone = add(b, ["d4"], 150);

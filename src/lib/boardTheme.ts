@@ -192,7 +192,7 @@ export function setBoardTheme(name: BoardThemeName) {
     /* ignore */
   }
   applyBoardTheme(name);
-  listeners.forEach((l) => l());
+  for (const l of listeners) l();
 }
 
 export function useBoardTheme(): BoardThemeName {

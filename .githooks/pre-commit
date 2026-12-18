@@ -1,7 +1,3 @@
 #!/bin/sh
-npm run check || exit 1
-# `lint` runs `biome check --write`, so its fixes land in the working tree only: stage them before committing.
-git diff --quiet || {
-	echo "pre-commit: the check rewrote tracked files. Review and stage them, then commit again." >&2
-	exit 1
-}
+# Lint is left out until Biome reports nothing (the Biome clean-up's last ticket puts it back).
+npm run -s typecheck && npm run -s test

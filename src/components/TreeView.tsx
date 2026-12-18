@@ -157,6 +157,11 @@ export function TreeView() {
 
   const [depth, setDepth] = useState(10); // plies open by default
   const [toggled, setToggled] = useState<Set<string>>(new Set());
+  /** Opens the tree to a new depth, forgetting the branches opened or closed by hand. */
+  const openTo = (next: (depth: number) => number) => {
+    setDepth(next);
+    setToggled(new Set());
+  };
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<Highlight>("none");
@@ -205,8 +210,12 @@ export function TreeView() {
 
   const byId = useMemo(() => {
     const m = new Map<string, TreeNode>();
-    const walk = (ns: TreeNode[]) =>
-      ns.forEach((n) => (m.set(n.id, n), walk(n.children)));
+    const walk = (ns: TreeNode[]) => {
+      for (const n of ns) {
+        m.set(n.id, n);
+        walk(n.children);
+      }
+    };
     walk(tree);
     return m;
   }, [tree]);
@@ -275,9 +284,7 @@ export function TreeView() {
       // 3.d4 only "Sicilian Defense"): that is no new opening, the branch keeps its more specific name.
       const o = names ? openings!.get(n.to) : undefined;
       const named =
-        o &&
-        o.name !== parentName &&
-        !(parentName && parentName.startsWith(o.name))
+        o && o.name !== parentName && !parentName?.startsWith(o.name)
           ? o
           : undefined;
       const ln: LNode = {
@@ -342,7 +349,7 @@ export function TreeView() {
     const maxCol = Math.max(...nodes.map((n) => n.col));
     // A collapsed branch shows its number of moves next to its toggle.
     const foldLabel = (n: LNode) =>
-      n.node && n.node.children.length && !n.open
+      n.node?.children.length && !n.open
         ? textWidth(String(toMoves(n.node.size - 1)), SMALL_FONT)
         : 0;
 
@@ -682,24 +689,19 @@ export function TreeView() {
           <span className="muted small">{t("tv2.openTo")}</span>
           <button
             className="btn sm icon"
-            onClick={() => (
-              setDepth((d) => Math.max(2, d - 2)), setToggled(new Set())
-            )}
+            onClick={() => openTo((d) => Math.max(2, d - 2))}
           >
             −
           </button>
           <b className="num" style={{ minWidth: 18, textAlign: "center" }}>
             {Math.ceil(depth / 2)}
           </b>
-          <button
-            className="btn sm icon"
-            onClick={() => (setDepth((d) => d + 2), setToggled(new Set()))}
-          >
+          <button className="btn sm icon" onClick={() => openTo((d) => d + 2)}>
             +
           </button>
           <button
             className="btn sm ghost"
-            onClick={() => (setDepth(200), setToggled(new Set()))}
+            onClick={() => openTo(() => 200)}
             title={t("tv2.expand")}
           >
             <Icon name="expand" size={14} /> {t("tv2.all")}
@@ -1053,7 +1055,7 @@ function tidy(
       }
     }
     const mid = (offsets[0] + offsets[offsets.length - 1]) / 2;
-    n.children.forEach((c, i) => rel.set(c, offsets[i] - mid));
+    for (const [i, c] of n.children.entries()) rel.set(c, offsets[i] - mid);
     return {
       l: [own.lo, ...l.map((v) => v - mid)],
       r: [own.hi, ...r.map((v) => v - mid)],

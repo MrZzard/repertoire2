@@ -433,7 +433,7 @@ export function findPath(rep: Repertoire, target: string): PathStep[] | null {
           });
           cur = p.from;
         }
-        path.forEach((s, i) => (s.ply = i));
+        for (const [i, s] of path.entries()) s.ply = i;
         return path;
       }
       queue.push(m.to);

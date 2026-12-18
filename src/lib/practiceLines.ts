@@ -6,6 +6,7 @@
 // your own games, otherwise each prepared reply equally often); your own moves count fully. A position reached by
 // several move orders goes on from the most frequent one; each other move order gets a line of its own that runs
 // through the transposition to an end, so every move of the repertoire is in at least one line.
+import { getOrCreate } from "./maps";
 import { isMine, movesAt, type Repertoire } from "./repertoire";
 
 export interface LineStep {
@@ -53,7 +54,8 @@ function factors(
     for (const m of moves) f.set(m.uci, 1 / moves.length);
     return { f, known: moves.length <= 1 };
   }
-  moves.forEach((m, i) => f.set(m.uci, Math.max(shares[i] ?? 0, RARE)));
+  for (const [i, m] of moves.entries())
+    f.set(m.uci, Math.max(shares[i] ?? 0, RARE));
   return { f, known: true };
 }
 
@@ -61,11 +63,7 @@ type FactorsAt = (key: string) => ReturnType<typeof factors>;
 
 function memoFactors(rep: Repertoire, shareOf: ShareOf): FactorsAt {
   const fac = new Map<string, ReturnType<typeof factors>>();
-  return (key) => {
-    let x = fac.get(key);
-    if (!x) fac.set(key, (x = factors(rep, key, shareOf)));
-    return x;
-  };
+  return (key) => getOrCreate(fac, key, () => factors(rep, key, shareOf));
 }
 
 /** A position's most frequent way from the start: its reach, and the move that last led there on it. */

@@ -6,6 +6,7 @@ import type { Side } from "./chess";
 import { playSan } from "./chess";
 import type { PlayedGame } from "./games";
 import { positionKeys, prepCheck } from "./insights";
+import { getOrCreate } from "./maps";
 import { edgeId, movesAt, type Repertoire } from "./repertoire";
 
 /** Games rarely follow a repertoire further than this; checking only the start keeps it quick for many games. */
@@ -42,11 +43,8 @@ export interface GameActions {
 }
 
 const keysCache = new WeakMap<PlayedGame, string[]>();
-const keysOf = (g: PlayedGame) => {
-  let k = keysCache.get(g);
-  if (!k) keysCache.set(g, (k = positionKeys(g.moves.slice(0, PREP_PLIES))));
-  return k;
-};
+const keysOf = (g: PlayedGame) =>
+  getOrCreate(keysCache, g, () => positionKeys(g.moves.slice(0, PREP_PLIES)));
 
 export function gameActions(
   games: readonly PlayedGame[],

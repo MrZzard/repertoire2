@@ -63,7 +63,10 @@ describe("curriculum", () => {
 describe("random positions", () => {
   it("are legal, White to move, with the right material", () => {
     let seed = 7;
-    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
     for (const setup of ["KQvK", "KRvK", "KRRvK", "KQRvK", "KBBvK"] as const) {
       for (let i = 0; i < 40; i++) {
         const fen = randomMatePosition(setup, rand);

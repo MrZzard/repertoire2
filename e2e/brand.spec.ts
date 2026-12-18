@@ -64,7 +64,7 @@ test("PWA metadata retains product identity and installed icon compatibility", a
     "icon-maskable-512-v4.png",
   ]);
   for (const asset of manifest.icons) {
-    const resource = await page.request.get("/" + asset.src);
+    const resource = await page.request.get(`/${asset.src}`);
     expect(resource.ok(), asset.src).toBe(true);
   }
 });
@@ -97,9 +97,7 @@ test("favicon and original-brand app icons are visible and visually nonblank", a
           i < rgba.length;
           i += 4 * Math.max(1, Math.floor(rgba.length / 4 / 1024))
         ) {
-          colors.add(
-            rgba[i] + "," + rgba[i + 1] + "," + rgba[i + 2] + "," + rgba[i + 3],
-          );
+          colors.add(`${rgba[i]},${rgba[i + 1]},${rgba[i + 2]},${rgba[i + 3]}`);
         }
         return {
           src,

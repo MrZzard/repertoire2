@@ -40,7 +40,7 @@ async function noOverflow(
     };
   });
   if (check.overflow > 1)
-    console.log("ROUND_A_OVERFLOW " + JSON.stringify({ screen, width, check }));
+    console.log(`ROUND_A_OVERFLOW ${JSON.stringify({ screen, width, check })}`);
   expect(
     check.overflow,
     `${screen} width=${width} viewport=${check.inner}`,

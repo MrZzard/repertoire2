@@ -1,4 +1,11 @@
-import { type ComponentType, lazy, Suspense, useEffect, useState } from "react";
+import {
+  type ComponentType,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useState,
+} from "react";
 import { AnalysisPill } from "./components/AnalysisPill";
 import { ErrorBoundary, ViewNotLoaded } from "./components/ErrorBoundary";
 import { Footer } from "./components/Footer";
@@ -155,7 +162,7 @@ export function App() {
   }
 
   const needsRep = NAV.find((n) => n.view === view)?.needsRep;
-  let content;
+  let content: ReactNode;
   if (needsRep && !rep) content = <HomeView />;
   else if (view === "build") content = <BuildView key={rep!.id} />;
   else if (view === "tree") content = <TreeView key={rep!.id} />;

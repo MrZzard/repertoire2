@@ -69,8 +69,9 @@ async function seedLegacy(page: Page, withGame = false) {
 async function holdWrites(page: Page) {
   await page.evaluate(() => {
     const held: (() => void)[] = [];
-    (window as unknown as { releaseWrites: () => void }).releaseWrites = () =>
-      held.splice(0).forEach((f) => f());
+    (window as unknown as { releaseWrites: () => void }).releaseWrites = () => {
+      for (const f of held.splice(0)) f();
+    };
     Object.defineProperty(IDBTransaction.prototype, "oncomplete", {
       configurable: true,
       set(fn: (e: Event) => void) {

@@ -13,7 +13,7 @@ export interface RunSpec extends RunOptions {
   /** Saved after every puzzle, so stopping halfway keeps what was done. */
   onResult?: (r: RunResult, p: TPuzzle) => void;
   /** Saved when the whole set was played. Returns lines for the summary. */
-  onComplete?: (results: RunResult[]) => string[] | void;
+  onComplete?: (results: RunResult[]) => string[] | undefined;
   /** A scored set you can leave halfway: on this device it goes on where you stopped, with the results so far. */
   resumeKey?: string;
 }

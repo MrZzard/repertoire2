@@ -669,14 +669,12 @@ export function AuditView() {
                 </span>
               </>
             ) : (
-              <>
-                <button
-                  className={`btn ${!issues || engChange || engSettings ? "primary" : ""}`}
-                  onClick={runEngine}
-                >
-                  {issues ? t("au.checkAgain") : t("au.checkMine")}
-                </button>
-              </>
+              <button
+                className={`btn ${!issues || engChange || engSettings ? "primary" : ""}`}
+                onClick={runEngine}
+              >
+                {issues ? t("au.checkAgain") : t("au.checkMine")}
+              </button>
             )}
           </div>
           {saved?.engine && !engRun && (

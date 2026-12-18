@@ -657,17 +657,15 @@ function RatingCard({
               })}
             </>
           ) : (
-            <>
-              {t("pv.noRatedSide", {
-                side: book.side
-                  ? t("pv.withSide", {
-                      side: t(
-                        book.side === "white" ? "side.white" : "side.black",
-                      ),
-                    })
-                  : "",
-              })}
-            </>
+            t("pv.noRatedSide", {
+              side: book.side
+                ? t("pv.withSide", {
+                    side: t(
+                      book.side === "white" ? "side.white" : "side.black",
+                    ),
+                  })
+                : "",
+            })
           )}
         </div>
       )}
@@ -1843,7 +1841,7 @@ function GameSession({
       const away = Math.max(0, resume.arrivedAt - resume.savedAt);
       const c = clockRef.current;
       // Out of time while away, on the opponent's move (on your own move the clock below notices).
-      if (c && c.running && c.running !== config.color && c[config.color] <= 0)
+      if (c?.running && c.running !== config.color && c[config.color] <= 0)
         finish(timeout(moves.at(-1)?.to ?? START_KEY, config.color));
       else
         setNotice({
@@ -2465,7 +2463,10 @@ function firstReplyOf(config: GameConfig): string | null {
   if (!options?.length) return null;
   const total = options.reduce((a, o) => a + o.w, 0);
   let r = Math.random() * total;
-  for (const o of options) if ((r -= o.w) <= 0) return o.san;
+  for (const o of options) {
+    r -= o.w;
+    if (r <= 0) return o.san;
+  }
   return options[options.length - 1].san;
 }
 
@@ -2490,26 +2491,23 @@ function VerdictLine({
     `${Math.floor(ply / 2) + 1}${ply % 2 ? "…" : "."}`;
   return (
     <div className="verdict-line small">
-      {i >= 0 && (
-        <>
-          {v ? (
-            <>
-              <i className={`verdict-dot ${v.cls}`} /> {num(i)}
-              {moves[i].san}:{" "}
-              <b className={`verdict-text ${v.cls}`}>{VERDICT_NAMES[v.cls]}</b>
-              {v.best && (
-                <span className="muted">
-                  {t("pv.wasBetter", { move: `${num(i)}${v.best}` })}
-                </span>
-              )}
-            </>
-          ) : (
-            <span className="faint">
-              {t("pv.judging", { move: `${num(i)}${moves[i].san}` })}
-            </span>
-          )}
-        </>
-      )}
+      {i >= 0 &&
+        (v ? (
+          <>
+            <i className={`verdict-dot ${v.cls}`} /> {num(i)}
+            {moves[i].san}:{" "}
+            <b className={`verdict-text ${v.cls}`}>{VERDICT_NAMES[v.cls]}</b>
+            {v.best && (
+              <span className="muted">
+                {t("pv.wasBetter", { move: `${num(i)}${v.best}` })}
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="faint">
+            {t("pv.judging", { move: `${num(i)}${moves[i].san}` })}
+          </span>
+        ))}
     </div>
   );
 }

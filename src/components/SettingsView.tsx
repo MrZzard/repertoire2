@@ -152,7 +152,10 @@ export function SettingsView() {
         {
           label: t("st.replace"),
           kind: "danger",
-          run: () => (replaceData(incoming), showToast(t("st.restored"))),
+          run: () => {
+            replaceData(incoming);
+            showToast(t("st.restored"));
+          },
         },
       ],
     });

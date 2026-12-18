@@ -12,7 +12,9 @@ const asksFirst = () =>
   typeof navigator !== "undefined" && /firefox/i.test(navigator.userAgent);
 
 const listeners = new Set<() => void>();
-const changed = () => listeners.forEach((l) => l());
+const changed = () => {
+  for (const l of listeners) l();
+};
 
 /** Asks for lasting storage. `quietly`: only where the browser does not show a prompt for it. */
 export async function keepStorage(quietly: boolean): Promise<boolean> {
