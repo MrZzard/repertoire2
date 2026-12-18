@@ -97,6 +97,7 @@ import {
   useApp,
 } from "../lib/store";
 import { Board, moveArrow, type Shape } from "./Board";
+import { ChipChoice } from "./Chip";
 import { Dialog } from "./Dialog";
 import { GameReview } from "./GameReview";
 import { GameRow } from "./GamesView";
@@ -105,6 +106,7 @@ import { OpeningLabel } from "./OpeningLabel";
 import { RatingChart } from "./RatingChart";
 import { RatingDiff } from "./RatingDiff";
 import { RepScopePicker } from "./RepScopePicker";
+import { TabList } from "./TabList";
 
 interface GameConfig {
   start: PlayedMove[];
@@ -372,17 +374,21 @@ function TimeSetting({
           ),
         })}
       </label>
-      <div className="row wrap" style={{ gap: 6 }}>
-        {TC_PRESETS.map((p) => (
-          <span
-            key={tcLabel(p)}
-            className={`chip ${tc.minutes === p.minutes && (tc.increment === p.increment || !hasClock(p)) ? "on" : ""}`}
-            onClick={() => onChange(p)}
-          >
-            {hasClock(p) ? tcLabel(p) : "∞"}
-          </span>
-        ))}
-      </div>
+      <ChipChoice
+        className="row wrap"
+        style={{ gap: 6 }}
+        label={t("pv.presets")}
+        options={TC_PRESETS.map((p, i) => ({
+          value: i,
+          label: hasClock(p) ? tcLabel(p) : "∞",
+        }))}
+        value={TC_PRESETS.findIndex(
+          (p) =>
+            tc.minutes === p.minutes &&
+            (tc.increment === p.increment || !hasClock(p)),
+        )}
+        onChange={(i) => onChange(TC_PRESETS[i])}
+      />
       <div className="tc-sliders">
         <label className="small muted">
           {rich("pv.minutes", {
@@ -560,28 +566,19 @@ function RatingCard({
         </button>
       </div>
       {ratings.runs.length > 1 && (
-        <div
-          className="row wrap"
-          style={{ gap: 6 }}
-          role="tablist"
-          aria-label={t("pv.runs")}
-        >
-          {ratings.runs.map((r) => (
-            <span
-              key={r.run.id}
-              role="tab"
-              aria-selected={r === shownRun}
-              className={`chip ${r === shownRun ? "on" : ""}`}
-              onClick={() => {
-                setViewed(r === ratings.current ? null : r.run.id);
-                setPicked(null);
-              }}
-            >
-              {r.run.name}
-              {r === ratings.current ? t("pv.now") : ""}
-            </span>
-          ))}
-        </div>
+        <TabList
+          label={t("pv.runs")}
+          className="row wrap run-tabs"
+          tabs={ratings.runs.map((r) => ({
+            id: r.run.id,
+            label: `${r.run.name}${r === ratings.current ? t("pv.now") : ""}`,
+          }))}
+          selected={shownRun.run.id}
+          onSelect={(id) => {
+            setViewed(id === ratings.current.run.id ? null : id);
+            setPicked(null);
+          }}
+        />
       )}
       <div className="small muted run-summary">
         <b>{shownRun.run.name}</b>
@@ -601,31 +598,32 @@ function RatingCard({
           : ""}
         {!isCurrent ? t("pv.finished") : ""}
       </div>
-      <div className="rating-tiles" role="tablist">
-        {RATING_CATEGORIES.map((c) => {
+      <TabList
+        label={t("pv.categories")}
+        className="rating-tiles"
+        tabClassName="stat rating-tile"
+        tabs={RATING_CATEGORIES.map((c) => {
           const r = byCategory[c];
-          return (
-            <button
-              key={c}
-              role="tab"
-              aria-selected={c === shown}
-              className={`stat rating-tile ${r.games ? "" : "faint"} ${c === shown ? "on" : ""}`}
-              disabled={!r.games}
-              onClick={() => setPicked(c)}
-              title={
-                r.games
-                  ? t("pv.showGraph", { cat: CATEGORY_NAMES[c].toLowerCase() })
-                  : undefined
-              }
-            >
-              <b>{showRating(r)}</b>
-              <span>
-                {t("pv.catGames", { cat: CATEGORY_NAMES[c], n: r.games })}
-              </span>
-            </button>
-          );
+          return {
+            id: c,
+            className: r.games ? undefined : "faint",
+            disabled: !r.games,
+            title: r.games
+              ? t("pv.showGraph", { cat: CATEGORY_NAMES[c].toLowerCase() })
+              : undefined,
+            label: (
+              <>
+                <b>{showRating(r)}</b>
+                <span>
+                  {t("pv.catGames", { cat: CATEGORY_NAMES[c], n: r.games })}
+                </span>
+              </>
+            ),
+          };
         })}
-      </div>
+        selected={shown}
+        onSelect={setPicked}
+      />
       {shown ? (
         <RatingChart
           ratings={shownRun.ratings}
@@ -1156,11 +1154,8 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
           <h2>{t("pv.choose")}</h2>
           <div className="muted">{t("pv.chooseLead")}</div>
         </div>
-        <div
-          className="studio-play-modes"
-          role="group"
-          aria-label={t("pv.gameType")}
-        >
+        <fieldset className="studio-play-modes">
+          <legend className="sr-only">{t("pv.gameType")}</legend>
           <button
             type="button"
             className={!isRated ? "on" : ""}
@@ -1193,7 +1188,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
               <small>{t("pv.ratedLead")}</small>
             </span>
           </button>
-        </div>
+        </fieldset>
 
         <div className="field">
           <label>{t("pv.startFrom")}</label>

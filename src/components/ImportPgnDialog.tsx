@@ -9,7 +9,9 @@ import {
 } from "../lib/pgn";
 import { type Repertoire, toMoves } from "../lib/repertoire";
 import { useApp } from "../lib/store";
+import { ChipChoice } from "./Chip";
 import { Dialog } from "./Dialog";
+import { FileButton, useFileDrop } from "./FileButton";
 import { Icon } from "./Icon";
 
 type Conflicts = "both" | "keep-mine";
@@ -92,6 +94,8 @@ export function ImportPgnDialog({
     }
   };
 
+  const dropZone = useFileDrop<HTMLDivElement>(readFile);
+
   const paste = async () => {
     try {
       const clip = await navigator.clipboard.readText();
@@ -163,41 +167,17 @@ export function ImportPgnDialog({
 
   return (
     <Dialog title={t("ip.title", { name: rep.name })} onClose={onClose}>
-      <div
+      <ChipChoice
         className="row wrap"
-        role="radiogroup"
-        aria-label={t("ip.modeAria")}
         style={{ gap: 6 }}
-      >
-        <span
-          className={`chip ${mode === "add" ? "on" : ""}`}
-          role="radio"
-          aria-checked={mode === "add"}
-          tabIndex={0}
-          onClick={() => setMode("add")}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter" && e.key !== " ") return;
-            e.preventDefault();
-            setMode("add");
-          }}
-        >
-          {t("ip.add")}
-        </span>
-        <span
-          className={`chip ${mode === "replace" ? "on" : ""}`}
-          role="radio"
-          aria-checked={mode === "replace"}
-          tabIndex={0}
-          onClick={() => setMode("replace")}
-          onKeyDown={(e) => {
-            if (e.key !== "Enter" && e.key !== " ") return;
-            e.preventDefault();
-            setMode("replace");
-          }}
-        >
-          {t("ip.replace")}
-        </span>
-      </div>
+        label={t("ip.modeAria")}
+        options={[
+          { value: "add", label: t("ip.add") },
+          { value: "replace", label: t("ip.replace") },
+        ]}
+        value={mode}
+        onChange={setMode}
+      />
       <div className="muted small">
         {mode === "add" ? t("ip.addHelp") : t("ip.replaceHelp")}
       </div>
@@ -212,15 +192,7 @@ export function ImportPgnDialog({
         </label>
       )}
 
-      <div
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          readFile(e.dataTransfer.files?.[0]);
-        }}
-        className="stack"
-        style={{ gap: 8 }}
-      >
+      <div ref={dropZone} className="stack" style={{ gap: 8 }}>
         {file ? (
           <div className="row file-chip">
             <Icon name="upload" size={15} />
@@ -261,18 +233,9 @@ export function ImportPgnDialog({
           />
         )}
         <div className="row wrap">
-          <label className="btn">
+          <FileButton accept=".pgn,text/plain" onFile={readFile}>
             <Icon name="upload" size={16} /> {t("ip.choose")}
-            <input
-              type="file"
-              accept=".pgn,text/plain"
-              hidden
-              onChange={(e) => {
-                readFile(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
+          </FileButton>
           <button className="btn" onClick={paste}>
             <Icon name="copy" size={16} /> {t("ip.paste")}
           </button>

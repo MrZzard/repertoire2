@@ -1,6 +1,7 @@
 import {
   type MutableRefObject,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -18,8 +19,11 @@ import { type MessageKey, t } from "../lib/i18n";
 import { getLichessUser } from "../lib/lichess";
 import { fetchLichessGames } from "../lib/lichessGames";
 import { type Profile, useApp } from "../lib/store";
+import { Chip, ChipChoice, ChipGroup } from "./Chip";
 import { Dialog } from "./Dialog";
+import { FileButton, useFileDrop } from "./FileButton";
 import { Icon } from "./Icon";
+import { TabList } from "./TabList";
 
 type Period = "week" | "month" | "year" | "all";
 const PERIODS: { id: Period; label: MessageKey; days: number | null }[] = [
@@ -124,36 +128,37 @@ export function ImportGamesDialog({
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<"lichess" | "pgn">("lichess");
+  const panelId = useId();
   // Set while games download. Escape, the backdrop and the Stop button then stop the download, not close the dialog.
   const download = useRef<AbortController | null>(null);
   const dismiss = () =>
     download.current ? download.current.abort() : onClose();
   return (
     <Dialog title={t("ig.title")} onClose={dismiss}>
-      <div className="row" style={{ gap: 6 }}>
-        <span
-          className={`chip ${tab === "lichess" ? "on" : ""}`}
-          onClick={() => setTab("lichess")}
-        >
-          {t("ig.fromLichess")}
-        </span>
-        <span
-          className={`chip ${tab === "pgn" ? "on" : ""}`}
-          onClick={() => setTab("pgn")}
-        >
-          {t("ig.pgnFile")}
-        </span>
+      <TabList
+        label={t("ig.title")}
+        className="row"
+        tabs={[
+          { id: "lichess", label: t("ig.fromLichess") },
+          { id: "pgn", label: t("ig.pgnFile") },
+        ]}
+        selected={tab}
+        onSelect={setTab}
+        panelId={panelId}
+      />
+      {/* The dialog's own gap, so the fields sit as they did outside the panel. */}
+      <div id={panelId} role="tabpanel" className="stack" style={{ gap: 14 }}>
+        {tab === "lichess" ? (
+          <LichessImport
+            profile={profile}
+            download={download}
+            onDismiss={dismiss}
+            onClose={onClose}
+          />
+        ) : (
+          <PgnImport profile={profile} onClose={onClose} />
+        )}
       </div>
-      {tab === "lichess" ? (
-        <LichessImport
-          profile={profile}
-          download={download}
-          onDismiss={dismiss}
-          onClose={onClose}
-        />
-      ) : (
-        <PgnImport profile={profile} onClose={onClose} />
-      )}
     </Dialog>
   );
 }
@@ -300,34 +305,29 @@ function LichessImport({
           onKeyDown={(e) => e.key === "Enter" && fetchGames()}
         />
       </div>
-      <div className="field">
-        <label>{t("ig.period")}</label>
-        <div className="filter-row">
-          {PERIODS.map((p) => (
-            <span
-              key={p.id}
-              className={`chip ${prefs.period === p.id ? "on" : ""}`}
-              onClick={() => patch({ period: p.id })}
-            >
-              {t(p.label)}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="field">
-        <label>{t("ig.tcs")}</label>
-        <div className="filter-row">
-          {SPEEDS.map((s) => (
-            <span
-              key={s}
-              className={`chip ${prefs.speeds.includes(s) ? "on" : ""}`}
-              onClick={() => toggleSpeed(s)}
-            >
-              {s === "correspondence" ? t("ig.daily") : SPEED_NAMES[s]}
-            </span>
-          ))}
-        </div>
-      </div>
+      <ChipChoice
+        className="filter-row"
+        label={t("ig.period")}
+        labelClassName="field-label"
+        options={PERIODS.map((p) => ({ value: p.id, label: t(p.label) }))}
+        value={prefs.period}
+        onChange={(period) => patch({ period })}
+      />
+      <ChipGroup
+        className="filter-row"
+        label={t("ig.tcs")}
+        labelClassName="field-label"
+      >
+        {SPEEDS.map((s) => (
+          <Chip
+            key={s}
+            on={prefs.speeds.includes(s)}
+            onClick={() => toggleSpeed(s)}
+          >
+            {s === "correspondence" ? t("ig.daily") : SPEED_NAMES[s]}
+          </Chip>
+        ))}
+      </ChipGroup>
       <div className="row wrap">
         <label className="row" style={{ gap: 6, cursor: "pointer" }}>
           <input
@@ -424,6 +424,8 @@ function PgnImport({
     }
   };
 
+  const dropZone = useFileDrop<HTMLDivElement>(readFile);
+
   const add = () => {
     if (!chosen) return;
     const games = mine.map((g) =>
@@ -450,15 +452,7 @@ function PgnImport({
   return (
     <>
       <div className="muted small">{t("ig.pgnHelp")}</div>
-      <div
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          readFile(e.dataTransfer.files?.[0]);
-        }}
-        className="stack"
-        style={{ gap: 8 }}
-      >
+      <div ref={dropZone} className="stack" style={{ gap: 8 }}>
         {fileName ? (
           <div className="row file-chip">
             <Icon name="upload" size={15} />
@@ -484,18 +478,13 @@ function PgnImport({
             onChange={(e) => setText(e.target.value)}
           />
         )}
-        <label className="btn" style={{ alignSelf: "flex-start" }}>
+        <FileButton
+          accept=".pgn,text/plain"
+          onFile={readFile}
+          style={{ alignSelf: "flex-start" }}
+        >
           <Icon name="upload" size={16} /> {t("ig.choose")}
-          <input
-            type="file"
-            accept=".pgn,text/plain"
-            hidden
-            onChange={(e) => {
-              readFile(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-        </label>
+        </FileButton>
       </div>
 
       {parsed && (

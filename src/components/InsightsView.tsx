@@ -8,6 +8,7 @@ import {
   SPEED_NAMES,
 } from "../lib/games";
 import { type MessageKey, rich, t, useLang } from "../lib/i18n";
+import { stepIndex } from "../lib/keys";
 import {
   analysedFacts,
   computeInsights,
@@ -29,6 +30,7 @@ import {
 } from "../lib/repScope";
 import { useApp } from "../lib/store";
 import { THEME_ADVICE, THEME_NAMES } from "../lib/themes";
+import { Chip, ChipChoice, ChipGroup } from "./Chip";
 import { GameActions } from "./GameActions";
 import type { Suggestion } from "./GamesView";
 import { Icon } from "./Icon";
@@ -136,40 +138,45 @@ export function InsightsView({
   return (
     <div className="stack insights">
       <div className="filter-row insights-filters">
-        {PERIODS.map((p) => (
-          <span
-            key={p.id}
-            className={`chip ${filter.period === p.id ? "on" : ""}`}
-            onClick={() => setFilter((f) => ({ ...f, period: p.id }))}
-          >
-            {t(p.label)}
-          </span>
-        ))}
+        <ChipChoice
+          className="filter-row"
+          label={t("ig.period")}
+          options={PERIODS.map((p) => ({ value: p.id, label: t(p.label) }))}
+          value={filter.period}
+          onChange={(period) => setFilter((f) => ({ ...f, period }))}
+        />
         <span className="filter-sep" />
-        {speeds.length > 1 &&
-          speeds.map((s) => (
-            <span
-              key={s}
-              className={`chip ${filter.speeds.includes(s) ? "on" : ""}`}
-              onClick={() => toggleSpeed(s)}
-            >
-              {SPEED_NAMES[s]}
-            </span>
-          ))}
-        {speeds.length > 1 && <span className="filter-sep" />}
-        {(["both", "white", "black"] as const).map((c) => (
-          <span
-            key={c}
-            className={`chip ${filter.color === c ? "on" : ""}`}
-            onClick={() => setFilter((f) => ({ ...f, color: c }))}
-          >
-            {c === "both"
-              ? t("in.both")
-              : c === "white"
-                ? `♔ ${t("hv.white")}`
-                : `♚ ${t("hv.black")}`}
-          </span>
-        ))}
+        {speeds.length > 1 && (
+          <>
+            <ChipGroup className="filter-row" label={t("ig.tcs")}>
+              {speeds.map((s) => (
+                <Chip
+                  key={s}
+                  on={filter.speeds.includes(s)}
+                  onClick={() => toggleSpeed(s)}
+                >
+                  {SPEED_NAMES[s]}
+                </Chip>
+              ))}
+            </ChipGroup>
+            <span className="filter-sep" />
+          </>
+        )}
+        <ChipChoice
+          className="filter-row"
+          label={t("in.colour")}
+          options={(["both", "white", "black"] as const).map((c) => ({
+            value: c,
+            label:
+              c === "both"
+                ? t("in.both")
+                : c === "white"
+                  ? `♔ ${t("hv.white")}`
+                  : `♚ ${t("hv.black")}`,
+          }))}
+          value={filter.color}
+          onChange={(color) => setFilter((f) => ({ ...f, color }))}
+        />
         {reps.length > 0 && profileId && (
           <>
             <span className="filter-sep" />
@@ -689,12 +696,36 @@ function TrendCard({ i, games }: { i: Insights; games: PlayedGame[] }) {
   return (
     <div className="card card-pad stack">
       <h3>{t("in.trend")}</h3>
+      {/* A slider over the games: point at one or step with the arrows to see it, click or press Enter to open it. */}
       <div
         ref={box}
         className="trend"
         onPointerMove={(e) => setHover(near(e.clientX))}
         onPointerLeave={() => setHover(null)}
         onClick={(e) => openGame(pts[near(e.clientX)].id)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && hover !== null) {
+            openGame(pts[hover].id);
+            return;
+          }
+          const next = stepIndex(e.key, hover, pts.length - 1);
+          if (next === null) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setHover(next);
+        }}
+        onBlur={() => setHover(null)}
+        role="slider"
+        tabIndex={0}
+        aria-label={t("in.trend")}
+        aria-valuemin={0}
+        aria-valuemax={pts.length - 1}
+        aria-valuenow={hover ?? 0}
+        aria-valuetext={
+          h
+            ? `${Math.round(h.accuracy)}% · ${hg ? gameLabel(hg) : ""}`
+            : undefined
+        }
       >
         <svg width={width} height={H}>
           {ticks.map((v) => (

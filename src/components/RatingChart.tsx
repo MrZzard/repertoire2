@@ -6,6 +6,7 @@ import {
   terminationName,
 } from "../lib/games";
 import { t } from "../lib/i18n";
+import { stepIndex } from "../lib/keys";
 import { type RatingCategory, type Ratings, START } from "../lib/rating";
 import { useApp } from "../lib/store";
 import { RatingDiff } from "./RatingDiff";
@@ -106,6 +107,7 @@ export function RatingChart({
 
   return (
     <div className="stack" style={{ gap: 6 }}>
+      {/* A slider over the games: point at one or step with the arrows to see it, click or press Enter to open it. */}
       <div
         ref={box}
         className="trend rating-chart"
@@ -115,16 +117,33 @@ export function RatingChart({
           const p = pts[near(e.clientX)];
           if (p.id) openGame(p.id);
         }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && hover !== null) {
+            const id = pts[hover].id;
+            if (id) openGame(id);
+            return;
+          }
+          const next = stepIndex(e.key, hover, pts.length - 1);
+          if (next === null) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setHover(next);
+        }}
+        onBlur={() => setHover(null)}
+        role="slider"
+        tabIndex={0}
+        aria-label={t("rc.aria", {
+          a: pts[0].rating,
+          b: Math.round(pts.at(-1)!.rating),
+        })}
+        aria-valuemin={0}
+        aria-valuemax={pts.length - 1}
+        aria-valuenow={hover ?? 0}
+        aria-valuetext={
+          h ? `${Math.round(h.rating)} · ${formatDate(h.at)}` : undefined
+        }
       >
-        <svg
-          width={width}
-          height={H}
-          role="img"
-          aria-label={t("rc.aria", {
-            a: pts[0].rating,
-            b: Math.round(pts.at(-1)!.rating),
-          })}
-        >
+        <svg width={width} height={H} aria-hidden="true">
           {ticks.map((v) => (
             <g key={v}>
               <line

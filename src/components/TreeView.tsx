@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  type ButtonHTMLAttributes,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { lossLabel } from "../lib/audit";
 import { formatLine, keyToFen, moveNumber, uciToArrow } from "../lib/chess";
 import { useKey } from "../lib/hooks";
@@ -57,6 +64,25 @@ const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 2.5;
 
 type Orientation = "lr" | "td";
+
+/** A see-through button over a node of the tree (SVG has no button of its own), so the node can be reached with Tab
+ *  and pressed with Enter or Space. It comes last in its group, to sit above the shapes it covers. */
+function SvgButton({
+  x = 0,
+  y = 0,
+  width,
+  height,
+  ...rest
+}: { x?: number; y?: number; width: number; height: number } & Omit<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  "type"
+>) {
+  return (
+    <foreignObject x={x} y={y} width={width} height={height}>
+      <button type="button" className="tree-hit" {...rest} />
+    </foreignObject>
+  );
+}
 
 function readOrientation(): Orientation {
   try {
@@ -831,14 +857,18 @@ export function TreeView() {
                       key={ln.id}
                       className="gap-node"
                       transform={`translate(${ln.x},${ln.y - BOX_H / 2})`}
-                      style={{ cursor: "pointer" }}
-                      onClick={() => {
-                        const parentKey = ln.id.split(":")[1];
-                        goToKey(parentKey);
-                      }}
                     >
-                      <title>
-                        {t("tv2.ghost", {
+                      <rect width={ln.w} height={BOX_H} rx={6} />
+                      <text x={8} y={15}>
+                        {ln.label}{" "}
+                        <tspan className="size-label">
+                          {formatPct(ln.ghost.share)}
+                        </tspan>
+                      </text>
+                      <SvgButton
+                        width={ln.w}
+                        height={BOX_H}
+                        title={t("tv2.ghost", {
                           san: ln.ghost.san,
                           pct: formatPct(ln.ghost.share),
                           reach:
@@ -848,14 +878,8 @@ export function TreeView() {
                                 })
                               : "",
                         })}
-                      </title>
-                      <rect width={ln.w} height={BOX_H} rx={6} />
-                      <text x={8} y={15}>
-                        {ln.label}{" "}
-                        <tspan className="size-label">
-                          {formatPct(ln.ghost.share)}
-                        </tspan>
-                      </text>
+                        onClick={() => goToKey(ln.id.split(":")[1])}
+                      />
                     </g>
                   );
                 }
@@ -865,12 +889,17 @@ export function TreeView() {
                       key={ln.id}
                       className="node opp"
                       transform={`translate(${ln.x},${ln.y - BOX_H / 2})`}
-                      onClick={() => goToKey(ROOT)}
                     >
                       <rect width={ln.w} height={BOX_H} rx={6} />
                       <text x={10} y={15}>
                         {ln.label}
                       </text>
+                      <SvgButton
+                        width={ln.w}
+                        height={BOX_H}
+                        aria-label={ln.label}
+                        onClick={() => goToKey(ROOT)}
+                      />
                     </g>
                   );
                 }
@@ -901,10 +930,6 @@ export function TreeView() {
                     <g
                       className={cls}
                       transform={`translate(${ln.x},${ln.y - BOX_H / 2})`}
-                      onClick={() => setSelected(n.id)}
-                      onDoubleClick={() => goToKey(n.to)}
-                      onMouseEnter={() => setHovered(n.id)}
-                      onMouseLeave={() => setHovered(null)}
                     >
                       <rect width={ln.w} height={BOX_H} rx={6} />
                       <text x={8} y={15}>
@@ -919,6 +944,22 @@ export function TreeView() {
                       {due && (
                         <circle cx={ln.w - 1} cy={1} r={4} fill="var(--due)" />
                       )}
+                      <SvgButton
+                        width={ln.w}
+                        height={BOX_H}
+                        aria-label={
+                          ln.share !== undefined
+                            ? `${ln.label} ${formatPct(ln.share)}`
+                            : ln.label
+                        }
+                        aria-pressed={selected === n.id}
+                        onClick={() => setSelected(n.id)}
+                        onDoubleClick={() => goToKey(n.to)}
+                        onMouseEnter={() => setHovered(n.id)}
+                        onMouseLeave={() => setHovered(null)}
+                        onFocus={() => setHovered(n.id)}
+                        onBlur={() => setHovered(null)}
+                      />
                     </g>
                     {n.children.length > 0 && (
                       <g
@@ -929,7 +970,6 @@ export function TreeView() {
                             : `translate(${ln.x + ln.w + 9},${ln.y})`
                         }
                         style={{ cursor: "pointer" }}
-                        onClick={() => toggle(n.id)}
                       >
                         <circle r={7} />
                         <text textAnchor="middle" y={4}>
@@ -945,6 +985,15 @@ export function TreeView() {
                             {toMoves(n.size - 1)}
                           </text>
                         )}
+                        <SvgButton
+                          x={-7}
+                          y={-7}
+                          width={14}
+                          height={14}
+                          aria-label={ln.label}
+                          aria-expanded={ln.open}
+                          onClick={() => toggle(n.id)}
+                        />
                       </g>
                     )}
                   </g>
