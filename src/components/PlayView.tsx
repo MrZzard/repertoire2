@@ -1089,7 +1089,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
     localStorage.setItem(
       "repertoire2-play-prefs",
       JSON.stringify({
-        level: setup?.level ? (prefs.level ?? level) : level,
+        level: setup?.level ? prefs.level : level,
         mode,
         coach,
         hints,
@@ -1887,7 +1887,9 @@ function GameSession({
         });
     }
   });
-  useEffect(() => begin(), []);
+  useEffect(() => {
+    begin();
+  }, []);
 
   const key = moves.at(-1)?.to ?? START_KEY;
   const myTurn = turnOfKey(key) === config.color;

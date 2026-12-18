@@ -290,6 +290,29 @@ describe("PLAY-TESTS: the Play screen's effects", {
     expect(moveList()).toContain("e5");
   });
 
+  it("PLAY-TESTS: a takeback clears Maia's error, and she is asked again after your next move", async () => {
+    (chooseOpponentMove as Mock)
+      .mockRejectedValueOnce(new Error("Maia failed"))
+      .mockImplementationOnce(async (_r: unknown, key: string) => ({
+        move: move(key, "e5"),
+        source: "maia",
+      }));
+    await startGame();
+    await youPlay("e2", "e4");
+    await advance();
+    expect(screen.getByText("Maia failed")).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Take back/ }));
+    });
+    expect(screen.queryByText("Maia failed")).toBeNull();
+    await advance();
+    expect(chooseOpponentMove).toHaveBeenCalledTimes(1);
+    await youPlay("e2", "e4");
+    await advance();
+    expect(chooseOpponentMove).toHaveBeenCalledTimes(2);
+    expect(moveList()).toContain("e5");
+  });
+
   it("PLAY-TESTS: a checkmate ends the game with its result and sound, and saves it in your history", async () => {
     maiaPlays("e5", "Qh4#");
     await startGame();
@@ -319,6 +342,23 @@ describe("PLAY-TESTS: the Play screen's effects", {
     expect(sounds().filter((s) => s === "LowTime")).toHaveLength(1);
     await advance(3000);
     expect(sounds().filter((s) => s === "LowTime")).toHaveLength(1);
+  });
+
+  it("PLAY-TESTS: after a move and its reply, the clock of the side to move keeps counting down", async () => {
+    maiaPlays("e5", "Nc6");
+    await startGame({ ...casual, tc: { minutes: 1, increment: 0 } });
+    await youPlay("e2", "e4");
+    await advance();
+    await advance(5000);
+    await youPlay("g1", "f3");
+    await advance();
+    const maia = () => clockLabels().find((l) => l?.startsWith("Maia:"));
+    const yours = () => clockLabels().find((l) => !l?.startsWith("Maia:"));
+    const maiaBefore = maia();
+    expect(yours()).toMatch(/0:5[45]/);
+    await advance(3000);
+    expect(yours()).toMatch(/0:5[12]/);
+    expect(maia()).toBe(maiaBefore);
   });
 
   it("PLAY-TESTS: a flag that falls ends the game on time", async () => {
@@ -564,6 +604,23 @@ describe("PLAY-TESTS: the Play screen's effects", {
       hints: false,
       level: 1200,
     });
+  });
+
+  it("PLAY-TESTS: with no level saved, a level picked in a setup taken over from a game is not remembered", async () => {
+    localStorage.setItem(PREFS, JSON.stringify(casual));
+    useApp.setState({ playSetup: { color: "white", label: "x", level: 1900 } });
+    await act(async () => {
+      render(<PlayView />);
+    });
+    act(() => {
+      fireEvent.change(
+        screen.getByRole("slider", { name: /Opponent strength/ }),
+        { target: { value: "1500" } },
+      );
+    });
+    const saved = JSON.parse(localStorage.getItem(PREFS) ?? "{}");
+    expect(saved).toMatchObject({ hints: true });
+    expect(saved).not.toHaveProperty("level");
   });
 
   it("PLAY-TESTS: the opponent's first moves are all ticked again when your colour changes", async () => {
