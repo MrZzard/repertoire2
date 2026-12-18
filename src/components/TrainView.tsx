@@ -213,7 +213,11 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
           <h2>{t("tv.title", { name: rep.name })}</h2>
           <span className="spacer" />
           {scope && (
-            <button className="btn sm ghost" onClick={() => trainFrom(null)}>
+            <button
+              type="button"
+              className="btn sm ghost"
+              onClick={() => trainFrom(null)}
+            >
               <Icon name="x" size={14} /> {t("tv.whole")}
             </button>
           )}
@@ -257,7 +261,11 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
             <span style={{ flex: 1, minWidth: 200 }}>
               {rich("tv.pausedNotice")}
             </span>
-            <button className="btn sm primary" onClick={togglePause}>
+            <button
+              type="button"
+              className="btn sm primary"
+              onClick={togglePause}
+            >
               <Icon name="train" size={14} /> {t("tv.resumeBtn")}
             </button>
           </div>
@@ -300,6 +308,7 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
           <div className="train-choices">
             <div className="stack" style={{ gap: 4 }}>
               <button
+                type="button"
                 className="btn primary"
                 disabled={rep.paused || !startCount}
                 onClick={startReview}
@@ -311,6 +320,7 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
             </div>
             <div className="stack" style={{ gap: 4 }}>
               <button
+                type="button"
                 className="btn"
                 disabled={rep.paused || !c.fresh}
                 onClick={() => setMode("learn")}
@@ -321,7 +331,11 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
               <span className="small muted">{t("tv.learnHelp")}</span>
             </div>
             <div className="stack" style={{ gap: 4 }}>
-              <button className="btn" onClick={() => setMode("lines")}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setMode("lines")}
+              >
                 <Icon name="tree" size={16} />{" "}
                 {t(scope ? "tv.practiceHere" : "tv.practice")}
               </button>
@@ -378,6 +392,7 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
                       </span>
                     </span>
                     <button
+                      type="button"
                       className="btn sm ghost"
                       onClick={() => useApp.getState().openLine(path)}
                     >
@@ -468,10 +483,10 @@ function ResetDialog({
       <div className="help">{t("tv.resetUndo")}</div>
       <div className="row wrap">
         <span className="spacer" />
-        <button className="btn ghost" autoFocus onClick={onClose}>
+        <button type="button" className="btn ghost" autoFocus onClick={onClose}>
           {t("tr.cancel")}
         </button>
-        <button className="btn danger solid" onClick={confirm}>
+        <button type="button" className="btn danger solid" onClick={confirm}>
           {t("tv.reset")}
         </button>
       </div>
@@ -500,6 +515,7 @@ function DepthSetting({
       <div className="row wrap" style={{ gap: 6 }}>
         <span className="muted">{t("tv.trainUpTo")}</span>
         <button
+          type="button"
           className="btn sm icon"
           aria-label={t("tv.lessDeep")}
           title={t("tv.lessDeepTitle")}
@@ -512,6 +528,7 @@ function DepthSetting({
           {depth ? t("tv.depthMove", { n: depth }) : t("tv.depthEnd")}
         </b>
         <button
+          type="button"
           className="btn sm icon"
           aria-label={t("tv.deeper")}
           title={t("tv.deeperTitle")}
@@ -521,7 +538,11 @@ function DepthSetting({
           +
         </button>
         {depth ? (
-          <button className="btn sm ghost" onClick={() => onChange(undefined)}>
+          <button
+            type="button"
+            className="btn sm ghost"
+            onClick={() => onChange(undefined)}
+          >
             {t("tv.allMovesBtn")}
           </button>
         ) : null}
@@ -802,6 +823,7 @@ export function ReviewSession({
                   <span>{rich("tv.streak", { n: streak })}</span>
                   <div className="row wrap">
                     <button
+                      type="button"
                       className="btn sm primary"
                       onClick={() => {
                         setCard(id, (c) => clearLeech(c));
@@ -812,6 +834,7 @@ export function ReviewSession({
                       {t("tv.yesRemove")}
                     </button>
                     <button
+                      type="button"
                       className="btn sm"
                       onClick={() => {
                         setCard(id, (c) => ({ ...c, leechStreak: 0 }));
@@ -925,7 +948,7 @@ export function ReviewSession({
         </div>
         {saved && <SavedNote state={saved} />}
         <div className="row">
-          <button className="btn primary" onClick={onExit}>
+          <button type="button" className="btn primary" onClick={onExit}>
             {t("tr.back")}
           </button>
         </div>
@@ -984,16 +1007,21 @@ export function ReviewSession({
           </div>
           <div className="row">
             {waiting ? (
-              <button className="btn primary" onClick={proceed}>
+              <button type="button" className="btn primary" onClick={proceed}>
                 {t("tr.continue")} <Icon name="next" size={16} />
               </button>
             ) : (
-              <button className="btn" onClick={hint} disabled={!canHint}>
+              <button
+                type="button"
+                className="btn"
+                onClick={hint}
+                disabled={!canHint}
+              >
                 <Icon name="hint" size={16} /> {t("tr.hint")}
               </button>
             )}
             <span className="spacer" />
-            <button className="btn ghost" onClick={stop}>
+            <button type="button" className="btn ghost" onClick={stop}>
               {t("tr.stop")}
             </button>
           </div>
@@ -1060,10 +1088,14 @@ function LeechHelp({
             onChange={(e) => setText(e.target.value)}
           />
           <div className="row" style={{ gap: 6 }}>
-            <button className="btn sm primary" onClick={save}>
+            <button type="button" className="btn sm primary" onClick={save}>
               {t("tv.saveNote")}
             </button>
-            <button className="btn sm ghost" onClick={() => setWriting(false)}>
+            <button
+              type="button"
+              className="btn sm ghost"
+              onClick={() => setWriting(false)}
+            >
               {t("tr.cancel")}
             </button>
           </div>
@@ -1071,6 +1103,7 @@ function LeechHelp({
       ) : (
         <div className="row wrap" style={{ gap: 6 }}>
           <button
+            type="button"
             className="btn sm"
             onClick={() => setWriting(true)}
             title={t("tv.noteTitle")}
@@ -1085,6 +1118,7 @@ function LeechHelp({
             )}
           </button>
           <button
+            type="button"
             className="btn sm"
             onClick={() =>
               playFrom(path, {
@@ -1097,6 +1131,7 @@ function LeechHelp({
             <Icon name="play" size={14} /> {t("tv.playVsMaia")}
           </button>
           <button
+            type="button"
             className="btn sm"
             onClick={() => openLine(path)}
             title={t("tv.simplifyTitle")}
@@ -1128,6 +1163,7 @@ export function PositionLinks({
     <div className="row wrap" style={{ gap: 6 }}>
       {build && (
         <button
+          type="button"
           className="btn sm ghost"
           onClick={() => openLine(line)}
           title={t("tr.openBuildTitle")}

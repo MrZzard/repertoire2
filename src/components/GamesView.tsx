@@ -158,6 +158,7 @@ function GamesList() {
           <span className="spacer" />
           {profile.lichess && hasFetchedBefore(profile.id) && (
             <button
+              type="button"
               className="btn"
               disabled={fetching}
               onClick={fetchNew}
@@ -167,7 +168,11 @@ function GamesList() {
               {fetching ? t("gv.fetching") : t("gv.fetchNew")}
             </button>
           )}
-          <button className="btn primary" onClick={() => setImporting(true)}>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => setImporting(true)}
+          >
             <Icon name="download" size={16} /> {t("gv.addGames")}
           </button>
         </div>
@@ -196,6 +201,7 @@ function GamesList() {
         {games.length > 0 && (
           <div className="deck-tabs view-tabs" role="tablist">
             <button
+              type="button"
               role="tab"
               aria-selected={tab === "games"}
               className={tab === "games" ? "on" : ""}
@@ -204,6 +210,7 @@ function GamesList() {
               {t("gv.tabGames")} <span className="faint">{games.length}</span>
             </button>
             <button
+              type="button"
               role="tab"
               aria-selected={tab === "insights"}
               className={tab === "insights" ? "on" : ""}
@@ -220,6 +227,7 @@ function GamesList() {
             <div>{t("gv.empty2")}</div>
             <div>
               <button
+                type="button"
                 className="btn primary"
                 onClick={() => setImporting(true)}
               >
@@ -278,6 +286,7 @@ function GamesList() {
             )}
             {tab === "games" && shown.length > limit && (
               <button
+                type="button"
                 className="btn ghost"
                 onClick={() => setLimit((l) => l + 100)}
               >
@@ -359,7 +368,7 @@ function ClockUpdateNotice({ games }: { games: PlayedGame[] }) {
           reason: clockReason(missing),
         })}
       </span>
-      <button className="btn sm" disabled={busy} onClick={update}>
+      <button type="button" className="btn sm" disabled={busy} onClick={update}>
         {busy ? t("gv.fetchingN", { n: count || "" }) : t("gv.addClocks")}
       </button>
     </div>
@@ -396,7 +405,11 @@ function AnalysisNotice({
                   : t("gv.waiting", { n: waiting })}
           </span>
         )}
-        <button className="btn sm" onClick={() => pauseQueue(!queue.paused)}>
+        <button
+          type="button"
+          className="btn sm"
+          onClick={() => pauseQueue(!queue.paused)}
+        >
           {queue.paused || queue.error ? t("gv.resume") : t("gv.pause")}
         </button>
       </div>
@@ -455,7 +468,11 @@ export function GameRow({
   }, [a, game.moves, game.myColor]);
 
   return (
-    <button className="game-row" onClick={() => openGame(game.id)}>
+    <button
+      type="button"
+      className="game-row"
+      onClick={() => openGame(game.id)}
+    >
       <span
         className={`badge result ${cls}`}
         title={t(o ? OUTCOME_KEY[o] : "gv.unfinished")}
@@ -629,6 +646,7 @@ export function ChooseCardsDialog({
       </div>
       <div className="row wrap" style={{ justifyContent: "flex-end" }}>
         <button
+          type="button"
           className="btn ghost"
           onClick={onClose}
           title={t("gv.laterTitle")}
@@ -636,6 +654,7 @@ export function ChooseCardsDialog({
           {t("banner.later")}
         </button>
         <button
+          type="button"
           className="btn primary"
           disabled={!ticked.size && !suggestions.length}
           onClick={() => apply(true)}

@@ -61,7 +61,11 @@ function CouldNotStart() {
         reload. What you saved on this device is still there.
       </div>
       <div className="row wrap">
-        <button className="btn primary" onClick={() => location.reload()}>
+        <button
+          type="button"
+          className="btn primary"
+          onClick={() => location.reload()}
+        >
           Reload
         </button>
       </div>

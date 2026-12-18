@@ -187,6 +187,7 @@ export function CheckTourBar({ rep }: { rep: Repertoire }) {
         <span className="small muted">{t("ck.done", { n: done })}</span>
         <span className="spacer" />
         <button
+          type="button"
           className="btn sm icon ghost"
           title={t("ck.stopTitle")}
           onClick={() => tourTo(null)}
@@ -212,6 +213,7 @@ export function CheckTourBar({ rep }: { rep: Repertoire }) {
           return (
             <div className="row wrap" style={{ gap: 6 }}>
               <button
+                type="button"
                 className="btn sm danger"
                 onClick={() => trimBranch(rep, b)}
                 title={t("ck.deleteTitle", { move: b.san })}
@@ -219,6 +221,7 @@ export function CheckTourBar({ rep }: { rep: Repertoire }) {
                 <Icon name="trash" size={14} /> {t("ck.deleteBranch")}
               </button>
               <button
+                type="button"
                 className="btn sm"
                 aria-pressed={kept}
                 onClick={() => toggleKeep(rep, item.id)}
@@ -232,6 +235,7 @@ export function CheckTourBar({ rep }: { rep: Repertoire }) {
         })()}
       <div className="row wrap" style={{ gap: 6 }}>
         <button
+          type="button"
           className="btn sm"
           disabled={index === 0}
           onClick={() => go(index - 1)}
@@ -239,6 +243,7 @@ export function CheckTourBar({ rep }: { rep: Repertoire }) {
           <Icon name="prev" size={14} /> {t("ck.prev")}
         </button>
         <button
+          type="button"
           className="btn sm primary"
           disabled={index >= list.length - 1}
           onClick={() => go(index + 1)}
@@ -247,6 +252,7 @@ export function CheckTourBar({ rep }: { rep: Repertoire }) {
         </button>
         {nextOpen > index + 1 && (
           <button
+            type="button"
             className="btn sm ghost"
             onClick={() => go(nextOpen)}
             title={t("ck.skipTitle")}
@@ -255,7 +261,11 @@ export function CheckTourBar({ rep }: { rep: Repertoire }) {
           </button>
         )}
         <span className="spacer" />
-        <button className="btn sm ghost" onClick={() => setView("audit")}>
+        <button
+          type="button"
+          className="btn sm ghost"
+          onClick={() => setView("audit")}
+        >
           <Icon name="audit" size={14} /> {t("ck.allResults")}
         </button>
       </div>

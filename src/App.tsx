@@ -212,6 +212,7 @@ export function App() {
             <span>{toast.message}</span>
             {toast.action && (
               <button
+                type="button"
                 className="btn sm"
                 onClick={() => {
                   toast.action!.run();
@@ -222,6 +223,7 @@ export function App() {
               </button>
             )}
             <button
+              type="button"
               className="btn sm icon ghost"
               style={{ color: "inherit", border: 0 }}
               onClick={hideToast}
@@ -283,6 +285,7 @@ function SyncButton() {
   };
   return (
     <button
+      type="button"
       className="btn icon ghost"
       onClick={click}
       title={title}
@@ -346,6 +349,7 @@ function TopBar() {
           <div className="profile-switch">
             {data.profiles.map((p) => (
               <button
+                type="button"
                 key={p.id}
                 className={`profile-pill ${p.id === data.activeProfileId ? "on" : ""}`}
                 onClick={() => setActiveProfile(p.id)}
@@ -363,6 +367,7 @@ function TopBar() {
         <nav className="nav">
           {NAV.map((n) => (
             <button
+              type="button"
               key={n.view}
               className={view === n.view ? "on" : ""}
               disabled={n.needsRep && !rep}
@@ -381,6 +386,7 @@ function TopBar() {
           ))}
           <div className="studio-nav-spacer" aria-hidden="true" />
           <button
+            type="button"
             className={
               view === "settings"
                 ? "on studio-nav-settings"
@@ -434,6 +440,7 @@ function TopBar() {
         <SaveIndicator />
         <SyncButton />
         <button
+          type="button"
           className="btn icon ghost"
           disabled={!canUndo}
           onClick={undoLast}
@@ -442,6 +449,7 @@ function TopBar() {
           <Icon name="undo" />
         </button>
         <button
+          type="button"
           className="btn icon ghost"
           disabled={!canRedo}
           onClick={redoLast}
@@ -450,6 +458,7 @@ function TopBar() {
           <Icon name="redo" />
         </button>
         <button
+          type="button"
           className={`btn icon topbar-settings ${view === "settings" ? "" : "ghost"}`}
           onClick={() => setView("settings")}
           title={t("nav.settings")}
@@ -569,6 +578,7 @@ function Onboarding() {
               </select>
               {i > 0 && (
                 <button
+                  type="button"
                   className="btn icon ghost"
                   title={t("start.remove")}
                   onClick={() =>
@@ -583,6 +593,7 @@ function Onboarding() {
         ))}
         <div>
           <button
+            type="button"
             className="btn sm ghost"
             onClick={() => setPeople((ps) => [...ps, { name: "", level: 1 }])}
           >
@@ -592,7 +603,7 @@ function Onboarding() {
         <div className="row wrap">
           <span className="help">{t("start.later")}</span>
           <span className="spacer" />
-          <button className="btn primary" onClick={start}>
+          <button type="button" className="btn primary" onClick={start}>
             {t("start.go")}
           </button>
         </div>
@@ -608,6 +619,7 @@ function Onboarding() {
             <div className="help">{t("start.otherDevice")}</div>
             <div>
               <button
+                type="button"
                 className="btn"
                 disabled={loading}
                 onPointerEnter={preloadGoogle}

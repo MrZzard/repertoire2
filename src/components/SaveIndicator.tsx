@@ -46,11 +46,20 @@ export function SyncBanner() {
         <span className="muted">{t("banner.notSyncedHelp")}</span>
       </div>
       <div className="row" style={{ gap: 6 }}>
-        <button className="btn primary sm" disabled={busy} onClick={sync}>
+        <button
+          type="button"
+          className="btn primary sm"
+          disabled={busy}
+          onClick={sync}
+        >
           <Icon name="refresh" size={14} />{" "}
           {busy ? t("sync.syncing") : t("banner.syncNow")}
         </button>
-        <button className="btn ghost sm" onClick={() => setLater(true)}>
+        <button
+          type="button"
+          className="btn ghost sm"
+          onClick={() => setLater(true)}
+        >
           {t("banner.later")}
         </button>
       </div>
@@ -76,7 +85,12 @@ export function UpdateBanner() {
         <span className="muted">{t("banner.updateHelp")}</span>
       </div>
       <div className="row" style={{ gap: 6 }}>
-        <button className="btn primary sm" disabled={busy} onClick={reload}>
+        <button
+          type="button"
+          className="btn primary sm"
+          disabled={busy}
+          onClick={reload}
+        >
           <Icon name="refresh" size={14} /> {t("banner.reload")}
         </button>
       </div>
@@ -94,6 +108,7 @@ export function SaveIndicator() {
   if (save.status === "error") {
     return (
       <button
+        type="button"
         className="save-indicator bad"
         title={save.error ?? t("ind.couldNotSave")}
         onClick={() => setView("settings")}
@@ -182,7 +197,12 @@ export function SavedNote({ state }: { state: SaveResult | "saving" | null }) {
       {drive === "needs-auth" && (
         <>
           <span className="warn">{t("save.notYet")}</span>
-          <button className="btn sm" disabled={busy} onClick={reconnect}>
+          <button
+            type="button"
+            className="btn sm"
+            disabled={busy}
+            onClick={reconnect}
+          >
             {busy ? t("sync.syncing") : t("save.syncNow")}
           </button>
         </>

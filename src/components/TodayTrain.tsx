@@ -170,6 +170,7 @@ export function TodayTrain() {
           <h2>{t("td.today")}</h2>
           <span className="spacer" />
           <button
+            type="button"
             className="btn sm ghost"
             aria-pressed={settings}
             aria-expanded={settings}
@@ -186,6 +187,7 @@ export function TodayTrain() {
             <h3>{t("td.review")}</h3>
             <p>{t("td.reviewLead")}</p>
             <button
+              type="button"
               className="btn primary lg"
               disabled={!reviewPlan.total}
               onClick={() => setSession(reviewPlan.parts)}
@@ -224,6 +226,7 @@ export function TodayTrain() {
               </select>
             </label>
             <button
+              type="button"
               className="btn lg"
               disabled={!available.length}
               onClick={() =>
@@ -241,6 +244,7 @@ export function TodayTrain() {
             <h3>{t("td.frequent")}</h3>
             <p>{t("td.frequentLead")}</p>
             <button
+              type="button"
               className="btn lg"
               disabled={!frequentCount}
               onClick={() => setSession(frequent)}
@@ -371,7 +375,7 @@ export function LearnNewMoves({
     return (
       <div className="card card-pad">
         <p>{t("td.repGone")}</p>
-        <button className="btn" onClick={onExit}>
+        <button type="button" className="btn" onClick={onExit}>
           {t("tr.back")}
         </button>
       </div>
@@ -381,7 +385,7 @@ export function LearnNewMoves({
       <div className="card card-pad stack">
         <h2>{t("td.pausedTitle")}</h2>
         <p>{t("td.pausedBody")}</p>
-        <button className="btn" onClick={onExit}>
+        <button type="button" className="btn" onClick={onExit}>
           {t("tr.back")}
         </button>
       </div>
@@ -405,7 +409,7 @@ export function LearnNewMoves({
           <h2>{t("td.allIntroduced")}</h2>
           <p>{t("td.learnedCount", { n: learned })}</p>
           <div className="row wrap">
-            <button className="btn primary" onClick={onExit}>
+            <button type="button" className="btn primary" onClick={onExit}>
               {t("td.finish")}
             </button>
           </div>
@@ -486,7 +490,7 @@ function TodaySession({
       <div className="card card-pad stack">
         <h2>{t("td.frequentDone")}</h2>
         <p>{t("td.frequentScore", { good: score.good, bad: score.bad })}</p>
-        <button className="btn primary" onClick={onExit}>
+        <button type="button" className="btn primary" onClick={onExit}>
           {t("td.backToday")}
         </button>
       </div>
@@ -601,7 +605,7 @@ function TodayDone({
       )}
       {saved && <SavedNote state={saved} />}
       <div className="row">
-        <button className="btn primary" onClick={onBack}>
+        <button type="button" className="btn primary" onClick={onBack}>
           {t("tr.back")}
         </button>
       </div>

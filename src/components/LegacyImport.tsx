@@ -163,10 +163,16 @@ function LegacyImportDialog({
           className="row wrap"
           style={{ justifyContent: "flex-end", gap: 9 }}
         >
-          <button className="btn ghost" onClick={close} disabled={busy}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={close}
+            disabled={busy}
+          >
             {t("li.notNow")}
           </button>
           <button
+            type="button"
             className="btn primary"
             onClick={() => void run()}
             disabled={busy || (!missing && !unsaved)}
@@ -258,6 +264,7 @@ export function LegacyImportSettings() {
           <p className="help">{t("li.settingsHelp")}</p>
           <div className="row wrap" style={{ gap: 10 }}>
             <button
+              type="button"
               className="btn"
               onClick={() => void check()}
               disabled={checking}

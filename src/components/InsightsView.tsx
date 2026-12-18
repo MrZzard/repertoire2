@@ -224,7 +224,7 @@ export function InsightsView({
           {suggestions ? t("in.waitingChoice", { n: suggestions }) : ""}
         </span>
         {suggestions > 0 && (
-          <button className="btn sm" onClick={onChoose}>
+          <button type="button" className="btn sm" onClick={onChoose}>
             {t("in.chooseCards")}
           </button>
         )}
@@ -258,6 +258,7 @@ function TrainButton() {
   const { setTrainDeck, setView } = useApp.getState();
   return (
     <button
+      type="button"
       className="btn sm primary"
       onClick={() => {
         setTrainDeck("mistakes");

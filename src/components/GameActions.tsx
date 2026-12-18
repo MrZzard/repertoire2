@@ -51,6 +51,7 @@ export function DeviationButtons({ d }: { d: Deviation }) {
   return (
     <div className="row wrap" style={{ gap: 6 }}>
       <button
+        type="button"
         className="btn sm"
         onClick={() => decideDeviation(d, "forgot")}
         title={t("ga.forgotTitle")}
@@ -58,6 +59,7 @@ export function DeviationButtons({ d }: { d: Deviation }) {
         {t("ga.forgot")}
       </button>
       <button
+        type="button"
         className="btn sm"
         onClick={() => decideDeviation(d, "deliberate")}
         title={t("ga.purposeTitle")}
@@ -65,6 +67,7 @@ export function DeviationButtons({ d }: { d: Deviation }) {
         {t("ga.purpose")}
       </button>
       <button
+        type="button"
         className="btn sm ghost"
         onClick={() => buildAt(d.line, d.repId)}
         title={t("ga.changeTitle")}
@@ -155,6 +158,7 @@ export function GameActions({
           ))}
           {deviations.length > SHOWN && (
             <button
+              type="button"
               className="btn sm ghost"
               style={{ alignSelf: "flex-start" }}
               onClick={() => setAllDev((x) => !x)}
@@ -185,6 +189,7 @@ export function GameActions({
                 </span>
               </span>
               <button
+                type="button"
                 className="btn sm"
                 onClick={() => buildAt([...u.line, u.played], u.repId)}
                 title={t("ga.prepTitle")}
@@ -195,6 +200,7 @@ export function GameActions({
           ))}
           {toPrepare.length > SHOWN && (
             <button
+              type="button"
               className="btn sm ghost"
               style={{ alignSelf: "flex-start" }}
               onClick={() => setAllPrep((x) => !x)}
@@ -213,6 +219,7 @@ export function GameActions({
           </span>
           {learnable.length > 0 && (
             <button
+              type="button"
               className="btn sm primary"
               onClick={addLearnable}
               title={t("ga.learnTitle")}
@@ -221,7 +228,7 @@ export function GameActions({
               {t("ga.add", { n: learnable.length })}
             </button>
           )}
-          <button className="btn sm" onClick={onChoose}>
+          <button type="button" className="btn sm" onClick={onChoose}>
             {t("ga.choose")}
           </button>
         </section>

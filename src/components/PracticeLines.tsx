@@ -237,6 +237,7 @@ export function PracticeSession({
         <div className="row">
           {lines.length > 0 && (
             <button
+              type="button"
               className="btn primary"
               onClick={() => {
                 setStats({ lines: 0, good: 0, bad: 0 });
@@ -246,7 +247,7 @@ export function PracticeSession({
               {t("pl.again")}
             </button>
           )}
-          <button className="btn" onClick={onExit}>
+          <button type="button" className="btn" onClick={onExit}>
             {t("tr.back")}
           </button>
         </div>
@@ -309,6 +310,7 @@ export function PracticeSession({
           </div>
           <div className="row">
             <button
+              type="button"
               className="btn"
               onClick={() => goTo(index)}
               disabled={!line}
@@ -316,6 +318,7 @@ export function PracticeSession({
               {t("pl.restart")}
             </button>
             <button
+              type="button"
               className="btn"
               onClick={() => goTo(index + 1)}
               disabled={!line}
@@ -324,7 +327,7 @@ export function PracticeSession({
               {t("pl.next")}
             </button>
             <span className="spacer" />
-            <button className="btn ghost" onClick={onExit}>
+            <button type="button" className="btn ghost" onClick={onExit}>
               {t("tr.stop")}
             </button>
           </div>

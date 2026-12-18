@@ -16,7 +16,11 @@ export function AboutView({ standalone = false }: { standalone?: boolean }) {
   return (
     <article className="about studio-about">
       {standalone && (
-        <button className="btn ghost" onClick={() => setView("home")}>
+        <button
+          type="button"
+          className="btn ghost"
+          onClick={() => setView("home")}
+        >
           <Icon name="prev" size={16} /> {t("ab.back")}
         </button>
       )}

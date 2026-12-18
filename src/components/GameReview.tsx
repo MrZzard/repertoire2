@@ -348,6 +348,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
   const momentNav = (m: KeyMoment) => (
     <div className="row">
       <button
+        type="button"
         className="btn sm ghost"
         disabled={moments.indexOf(m) === 0}
         onClick={() => go(moments[moments.indexOf(m) - 1].ply)}
@@ -356,6 +357,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
       </button>
       <span className="spacer" />
       <button
+        type="button"
         className="btn sm ghost"
         disabled={moments.indexOf(m) === moments.length - 1}
         onClick={() => go(moments[moments.indexOf(m) + 1].ply)}
@@ -405,7 +407,11 @@ export function GameReview({ game }: { game: PlayedGame }) {
     <div className="review">
       <div className="card card-pad stack review-head" style={{ gap: 8 }}>
         <div className="row wrap">
-          <button className="btn sm ghost" onClick={() => openGame(null)}>
+          <button
+            type="button"
+            className="btn sm ghost"
+            onClick={() => openGame(null)}
+          >
             <Icon name="prev" size={14} /> {t("gr.allGames")}
           </button>
           <span className="spacer" />
@@ -421,6 +427,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
           )}
           {!ratingStep && (
             <button
+              type="button"
               className="btn sm icon ghost danger"
               onClick={deleteGame}
               title={t("gr.deleteTitle")}
@@ -480,6 +487,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
         />
         <div className="row review-nav">
           <button
+            type="button"
             className="btn icon"
             onClick={() => go(0)}
             disabled={!!retry || pos === 0}
@@ -488,6 +496,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
             <Icon name="first" />
           </button>
           <button
+            type="button"
             className="btn icon"
             onClick={() => go(pos - 1)}
             disabled={!!retry || pos === 0}
@@ -501,6 +510,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
               : `${moveNo(pos - 1)}${line[pos - 1].san}`}
           </span>
           <button
+            type="button"
             className="btn icon"
             onClick={() => go(pos + 1)}
             disabled={!!retry || pos === n}
@@ -509,6 +519,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
             <Icon name="next" />
           </button>
           <button
+            type="button"
             className="btn icon"
             onClick={() => go(n)}
             disabled={!!retry || pos === n}
@@ -518,6 +529,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
           </button>
           <span className="spacer" />
           <button
+            type="button"
             className="btn icon"
             onClick={() =>
               setOrientation((o) => (o === "white" ? "black" : "white"))
@@ -571,7 +583,11 @@ export function GameReview({ game }: { game: PlayedGame }) {
                       : t("gr.waiting", { n: waitingBefore })}
                 </span>
                 {queue.paused && (
-                  <button className="btn sm" onClick={() => pauseQueue(false)}>
+                  <button
+                    type="button"
+                    className="btn sm"
+                    onClick={() => pauseQueue(false)}
+                  >
                     {t("gv.resume")}
                   </button>
                 )}
@@ -642,12 +658,17 @@ export function GameReview({ game }: { game: PlayedGame }) {
             {clockLine(moment)}
             <div className="row wrap">
               <button
+                type="button"
                 className="btn primary"
                 onClick={() => startRetry(moment)}
               >
                 <Icon name="target" size={16} /> {t("gr.findBtn")}
               </button>
-              <button className="btn" onClick={() => show(moment.ply)}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => show(moment.ply)}
+              >
                 <Icon name="eye" size={16} /> {t("gr.showAnswer")}
               </button>
             </div>
@@ -702,10 +723,15 @@ export function GameReview({ game }: { game: PlayedGame }) {
               })}
             </div>
             <div className="row wrap">
-              <button className="btn" onClick={() => startRetry(moment)}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => startRetry(moment)}
+              >
                 <Icon name="target" size={16} /> {t("gr.tryIt")}
               </button>
               <button
+                type="button"
                 className={`btn ${cardIds.has(mistakeId(game.profileId, keys[moment.ply])) ? "mine" : ""}`}
                 onClick={() => toggleCard(moment)}
               >
@@ -724,6 +750,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
             </div>
             <div className="row wrap" style={{ gap: 6 }}>
               <button
+                type="button"
                 className="btn sm ghost"
                 onClick={() => playFromHere(moment.ply, moment.best[0])}
                 title={t("gr.playBetterTitle")}
@@ -732,6 +759,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
                 {t("gr.playBetter", { move: moment.best[0] })}
               </button>
               <button
+                type="button"
                 className="btn sm ghost"
                 onClick={() => playFromHere(moment.ply)}
                 title={t("gr.playHereTitle")}
@@ -740,6 +768,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
               </button>
               {hasRep && (
                 <button
+                  type="button"
                   className="btn sm ghost"
                   onClick={() => openLine(line.slice(0, moment.ply))}
                 >
@@ -911,6 +940,7 @@ function OpeningCheck({ game }: { game: PlayedGame }) {
     ) ?? reps[0];
   const build = (plies: number, label: string, at: number) => (
     <button
+      type="button"
       className="btn sm ghost"
       onClick={() => {
         setActiveRep(owner(at).id);
@@ -948,6 +978,7 @@ function OpeningCheck({ game }: { game: PlayedGame }) {
             : t("oc.onPurpose")}
         </span>
         <button
+          type="button"
           className="btn sm ghost"
           onClick={() =>
             useGamesStore
@@ -1054,6 +1085,7 @@ function PositionCard({
       {justPlayed && (
         <div>
           <button
+            type="button"
             className="btn sm primary"
             onClick={() => onGo(justPlayed.ply)}
           >
@@ -1075,11 +1107,11 @@ function PositionCard({
         </div>
       )}
       <div className="row wrap" style={{ gap: 6 }}>
-        <button className="btn sm ghost" onClick={onPlay}>
+        <button type="button" className="btn sm ghost" onClick={onPlay}>
           <Icon name="play" size={14} /> {t("gr.playHereVs")}
         </button>
         {onBuild && (
-          <button className="btn sm ghost" onClick={onBuild}>
+          <button type="button" className="btn sm ghost" onClick={onBuild}>
             <Icon name="board" size={14} /> {t("gr.openBuild")}
           </button>
         )}
@@ -1177,6 +1209,7 @@ function RetryPanel({
         {!finished && (
           <>
             <button
+              type="button"
               className="btn"
               onClick={onHint}
               disabled={retry.hints >= 2 || retry.state === "checking"}
@@ -1185,27 +1218,31 @@ function RetryPanel({
               <Icon name="hint" size={16} />{" "}
               {retry.hints ? t("gr.anotherHint") : t("gr.hintBtn")}
             </button>
-            <button className="btn ghost" onClick={onReveal}>
+            <button type="button" className="btn ghost" onClick={onReveal}>
               <Icon name="eye" size={16} /> {t("gr.showMove")}
             </button>
           </>
         )}
         {finished && (
           <>
-            <button className="btn primary" onClick={onPlay}>
+            <button type="button" className="btn primary" onClick={onPlay}>
               <Icon name="play" size={16} /> {t("gr.playOut")}
             </button>
-            <button className={`btn ${carded ? "mine" : ""}`} onClick={onCard}>
+            <button
+              type="button"
+              className={`btn ${carded ? "mine" : ""}`}
+              onClick={onCard}
+            >
               <Icon name={carded ? "check" : "plus"} size={16} />{" "}
               {carded ? t("gr.inMistakes") : t("gr.trainThis")}
             </button>
-            <button className="btn ghost" onClick={onAgain}>
+            <button type="button" className="btn ghost" onClick={onAgain}>
               {t("gr.again")}
             </button>
           </>
         )}
         <span className="spacer" />
-        <button className="btn ghost" onClick={onStop}>
+        <button type="button" className="btn ghost" onClick={onStop}>
           {t("gr.done")}
         </button>
       </div>

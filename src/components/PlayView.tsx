@@ -323,12 +323,13 @@ function WhenMaiaReady({
           <div className="notice error small">{error}</div>
           <div className="row wrap">
             <button
+              type="button"
               className="btn primary"
               onClick={() => setAttempt((a) => a + 1)}
             >
               {t("pv.tryAgain")}
             </button>
-            <button className="btn ghost" onClick={onGiveUp}>
+            <button type="button" className="btn ghost" onClick={onGiveUp}>
               {t("pv.giveUp")}
             </button>
           </div>
@@ -479,7 +480,11 @@ function PlayHistory({ ratings }: { ratings: Ratings }) {
       </div>
       {games.length > shown.length && (
         <div className="section">
-          <button className="btn sm ghost" onClick={() => setShowAll(true)}>
+          <button
+            type="button"
+            className="btn sm ghost"
+            onClick={() => setShowAll(true)}
+          >
             {t("pv.showAll", { n: games.length })}
           </button>
         </div>
@@ -558,6 +563,7 @@ function RatingCard({
         <h3>{t("pv.ratingTitle")}</h3>
         <span className="spacer" />
         <button
+          type="button"
           className="btn sm"
           onClick={() => setCreating(true)}
           title={t("pv.newRunTitle")}
@@ -778,10 +784,10 @@ function NewRunDialog({
           <div className="help">{t("pv.runRepHelp")}</div>
         </div>
         <div className="row" style={{ justifyContent: "flex-end" }}>
-          <button className="btn ghost" onClick={onClose}>
+          <button type="button" className="btn ghost" onClick={onClose}>
             {t("tr.cancel")}
           </button>
-          <button className="btn primary" onClick={start}>
+          <button type="button" className="btn primary" onClick={start}>
             {t("pv.startRun")}
           </button>
         </div>
@@ -852,7 +858,11 @@ function RatedSetting(props: {
           {fair !== level && (
             <div className="help row wrap" style={{ gap: 6 }}>
               {t("pv.fair")}
-              <button className="btn sm" onClick={() => props.onLevel(fair)}>
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => props.onLevel(fair)}
+              >
                 Maia {fair}
               </button>
             </div>
@@ -976,7 +986,11 @@ function ReplyChooser(props: {
           </label>
         ))}
         {!all && shown.length < replies.length && (
-          <button className="btn sm ghost" onClick={() => setAll(true)}>
+          <button
+            type="button"
+            className="btn sm ghost"
+            onClick={() => setAll(true)}
+          >
             {t("pv.more", { n: replies.length - shown.length })}
           </button>
         )}
@@ -1219,7 +1233,11 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
               )}
             </span>
             {start.length > 0 && (
-              <button className="btn sm ghost" onClick={() => playFrom([])}>
+              <button
+                type="button"
+                className="btn sm ghost"
+                onClick={() => playFrom([])}
+              >
                 <Icon name="x" size={14} /> {t("pv.fromMove1")}
               </button>
             )}
@@ -1283,12 +1301,14 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
           <label>{t("pv.youPlay")}</label>
           <div className="row wrap">
             <button
+              type="button"
               className={`btn ${color === "white" ? "primary" : ""}`}
               onClick={() => setColor("white")}
             >
               ♔ {t("hv.white")}
             </button>
             <button
+              type="button"
               className={`btn ${color === "random" ? "primary" : ""}`}
               onClick={() => setColor("random")}
               title={t("pv.randomTitle")}
@@ -1296,6 +1316,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
               <span className="half-dot" aria-hidden /> {t("pv.random")}
             </button>
             <button
+              type="button"
               className={`btn ${color === "black" ? "primary" : ""}`}
               onClick={() => setColor("black")}
             >
@@ -1450,6 +1471,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
 
         <div className="row wrap">
           <button
+            type="button"
             className="btn primary"
             disabled={
               busy || (choosing && !!replies?.length && chosen.length === 0)
@@ -2241,6 +2263,7 @@ function GameSession({
               <span style={{ flex: 1 }}>{notice.text}</span>
               {notice.takeback && (
                 <button
+                  type="button"
                   className="btn sm"
                   onClick={takeBack}
                   disabled={flaggedOut}
@@ -2253,7 +2276,11 @@ function GameSession({
           {error && (
             <div className="notice error small row wrap">
               <span style={{ flex: 1 }}>{error}</span>
-              <button className="btn sm" onClick={() => setRetry((r) => r + 1)}>
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => setRetry((r) => r + 1)}
+              >
                 {t("pv.tryAgain")}
               </button>
             </div>
@@ -2266,6 +2293,7 @@ function GameSession({
           <div className="row wrap">
             {!config.rated && (
               <button
+                type="button"
                 className="btn"
                 onClick={takeBack}
                 disabled={
@@ -2277,6 +2305,7 @@ function GameSession({
             )}
             {!result ? (
               <button
+                type="button"
                 className="btn"
                 onClick={() =>
                   finish({
@@ -2289,7 +2318,7 @@ function GameSession({
                 <Icon name="flag" size={16} /> {t("pv.resign")}
               </button>
             ) : (
-              <button className="btn primary" onClick={onRematch}>
+              <button type="button" className="btn primary" onClick={onRematch}>
                 <Icon name="refresh" size={16} />{" "}
                 {config.series
                   ? config.series.index + 1 < config.series.sans.length
@@ -2303,6 +2332,7 @@ function GameSession({
               </button>
             )}
             <button
+              type="button"
               className="btn icon"
               onClick={() =>
                 setOrientation((o) => (o === "white" ? "black" : "white"))
@@ -2315,6 +2345,7 @@ function GameSession({
           {result && (
             <div className="row wrap">
               <button
+                type="button"
                 className="btn primary sm"
                 onClick={() => openGame(id)}
                 title={t("pv.analyseTitle")}
@@ -2328,6 +2359,7 @@ function GameSession({
           {!(config.rated && !result) && (
             <div className="row wrap">
               <button
+                type="button"
                 className="btn sm ghost"
                 onClick={() => openLine(moves)}
                 title={t("pv.openBuildTitle")}
@@ -2335,6 +2367,7 @@ function GameSession({
                 <Icon name="board" size={14} /> {t("tr.openBuild")}
               </button>
               <button
+                type="button"
                 className="btn sm ghost"
                 onClick={() =>
                   navigator.clipboard?.writeText(pgn).then(
@@ -2354,7 +2387,7 @@ function GameSession({
                 <Icon name="external" size={14} /> {t("tr.lichess")}
               </a>
               <span className="spacer" />
-              <button className="btn sm ghost" onClick={onNew}>
+              <button type="button" className="btn sm ghost" onClick={onNew}>
                 {t("pv.newGame")}
               </button>
             </div>

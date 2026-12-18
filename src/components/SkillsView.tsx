@@ -48,6 +48,7 @@ export function SkillsView() {
           const n = badge(tb.id);
           return (
             <button
+              type="button"
               key={tb.id}
               role="tab"
               aria-selected={tab === tb.id}
@@ -97,6 +98,7 @@ function StartRating() {
           aria-label={t("sk.startAria")}
         />
         <button
+          type="button"
           className="btn primary"
           onClick={() =>
             update(() => newProgress(Math.min(2800, Math.max(600, rating))))

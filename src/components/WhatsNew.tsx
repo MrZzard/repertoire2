@@ -38,7 +38,7 @@ export function WhatsNew() {
         .
       </div>
       <div className="row" style={{ justifyContent: "flex-end" }}>
-        <button className="btn primary" autoFocus onClick={close}>
+        <button type="button" className="btn primary" autoFocus onClick={close}>
           {t("news.ok")}
         </button>
       </div>

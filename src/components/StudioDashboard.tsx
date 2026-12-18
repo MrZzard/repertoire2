@@ -167,16 +167,25 @@ export function StudioDashboard({
             </p>
           </div>
           <div className="studio-home-training-actions">
-            <button className="studio-training-button" onClick={onTrainToday}>
+            <button
+              type="button"
+              className="studio-training-button"
+              onClick={onTrainToday}
+            >
               <Icon name="train" size={20} />{" "}
               {plan.total > 0
                 ? t("tr.review", { n: plan.total })
                 : t("td.review")}
             </button>
-            <button className="studio-training-secondary" onClick={onLearnNew}>
+            <button
+              type="button"
+              className="studio-training-secondary"
+              onClick={onLearnNew}
+            >
               <Icon name="plus" size={20} /> {t("td.learn")}
             </button>
             <button
+              type="button"
               className="studio-training-secondary"
               disabled={!frequentCount}
               onClick={onPractiseFrequent}
@@ -185,6 +194,7 @@ export function StudioDashboard({
               {t("td.practiseFrequent", { n: frequentCount })}
             </button>
             <button
+              type="button"
               className="studio-training-secondary studio-endgame-button"
               onClick={() => openSkills("tactics")}
             >
@@ -192,6 +202,7 @@ export function StudioDashboard({
               {tc?.due ? t("db.tacticsDue", { n: tc.due }) : t("db.tactics")}
             </button>
             <button
+              type="button"
               className="studio-training-secondary studio-endgame-button"
               onClick={() => openSkills("endgames")}
             >
@@ -211,6 +222,7 @@ export function StudioDashboard({
             <h2>{t("db.continue")}</h2>
           </div>
           <button
+            type="button"
             className="studio-continue-item"
             onClick={() =>
               active ? onOpen(active.id, "build") : onNewRepertoire()
@@ -226,6 +238,7 @@ export function StudioDashboard({
             <Icon name="next" size={19} />
           </button>
           <button
+            type="button"
             className="studio-continue-item"
             onClick={() => openSkills("tactics")}
           >
@@ -243,6 +256,7 @@ export function StudioDashboard({
             <Icon name="next" size={19} />
           </button>
           <button
+            type="button"
             className="studio-continue-item"
             onClick={() => openSkills("calculation")}
           >
@@ -260,6 +274,7 @@ export function StudioDashboard({
             <Icon name="next" size={19} />
           </button>
           <button
+            type="button"
             className="studio-continue-item"
             onClick={() => openSkills("endgames")}
           >
@@ -277,6 +292,7 @@ export function StudioDashboard({
             <Icon name="next" size={19} />
           </button>
           <button
+            type="button"
             className="studio-continue-item"
             onClick={() => onNavigate("play")}
           >
@@ -290,6 +306,7 @@ export function StudioDashboard({
             <Icon name="next" size={19} />
           </button>
           <button
+            type="button"
             className="studio-continue-item"
             onClick={() => onNavigate("games")}
           >
@@ -516,6 +533,7 @@ export function StudioDashboard({
                   aria-label={t("db.previewAria")}
                 >
                   <button
+                    type="button"
                     aria-label={t("db.prev")}
                     title={t("db.prev")}
                     onClick={() => {
@@ -527,6 +545,7 @@ export function StudioDashboard({
                     <Icon name="prev" />
                   </button>
                   <button
+                    type="button"
                     className="studio-preview-play"
                     aria-label={t(
                       autoplay ? "db.pausePlayback" : "db.playLine",
@@ -545,6 +564,7 @@ export function StudioDashboard({
                     <Icon name={autoplay ? "pause" : "play"} />
                   </button>
                   <button
+                    type="button"
                     aria-label={t("db.nextMove")}
                     title={t("db.nextMove")}
                     onClick={() => {
@@ -557,6 +577,7 @@ export function StudioDashboard({
                   </button>
                 </div>
                 <button
+                  type="button"
                   className="studio-open-builder"
                   onClick={() => onOpen(active.id, "build")}
                 >
@@ -571,7 +592,11 @@ export function StudioDashboard({
               </span>
               <h2>{t("db.nextOpening")}</h2>
               <p>{t("db.firstRep")}</p>
-              <button className="studio-open-builder" onClick={onNewRepertoire}>
+              <button
+                type="button"
+                className="studio-open-builder"
+                onClick={onNewRepertoire}
+              >
                 <Icon name="plus" /> {t("hv.newRep")}
               </button>
             </div>

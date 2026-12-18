@@ -119,7 +119,7 @@ export function DrillSession({
           ))}
         </div>
         <div className="row">
-          <button className="btn primary" onClick={onExit}>
+          <button type="button" className="btn primary" onClick={onExit}>
             {t("egr.back")}
           </button>
         </div>
@@ -672,10 +672,18 @@ function DrillPlayer({
               <b>{t("egr.bestPlay")}</b>
               {!verdictAnswer ? (
                 <div className="row">
-                  <button className="btn" onClick={() => answerVerdict("win")}>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => answerVerdict("win")}
+                  >
                     {t("egr.wins", { side: sideName(stronger(fen)) })}
                   </button>
-                  <button className="btn" onClick={() => answerVerdict("draw")}>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => answerVerdict("draw")}
+                  >
                     {t("egr.draw")}
                   </button>
                 </div>
@@ -692,6 +700,7 @@ function DrillPlayer({
                   </div>
                   <div>
                     <button
+                      type="button"
                       className="btn primary"
                       onClick={() => begin(st.current.fen)}
                     >
@@ -778,16 +787,22 @@ function DrillPlayer({
           <div className="row wrap train-choices">
             {phase === "done" ? (
               <>
-                <button className="btn primary" onClick={onNext} autoFocus>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={onNext}
+                  autoFocus
+                >
                   {t("egr.next")} <Icon name="next" size={14} />
                 </button>
-                <button className="btn" onClick={restart}>
+                <button type="button" className="btn" onClick={restart}>
                   <Icon name="refresh" size={14} /> {t("egr.retry")}
                 </button>
               </>
             ) : (
               <>
                 <button
+                  type="button"
                   className="btn"
                   disabled={phase !== "play"}
                   onClick={hint}
@@ -796,6 +811,7 @@ function DrillPlayer({
                   <Icon name="hint" size={14} /> {t("egr.hint")}
                 </button>
                 <button
+                  type="button"
                   className="btn"
                   disabled={phase === "loading"}
                   onClick={restart}
@@ -804,6 +820,7 @@ function DrillPlayer({
                   <Icon name="refresh" size={14} /> {t("egr.restart")}
                 </button>
                 <button
+                  type="button"
                   className="btn ghost"
                   disabled={phase === "loading" || phase === "verdict"}
                   onClick={giveUp}
@@ -813,7 +830,7 @@ function DrillPlayer({
               </>
             )}
             <span className="spacer" />
-            <button className="btn ghost" onClick={stop}>
+            <button type="button" className="btn ghost" onClick={stop}>
               {t("egr.stop")}
             </button>
           </div>

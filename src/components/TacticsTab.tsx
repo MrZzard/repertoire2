@@ -641,7 +641,11 @@ export function TacticsTab({
               names: outdated.map((c) => c.name).join(", "),
             })}
           </span>
-          <button className="btn sm primary" onClick={() => setTab("courses")}>
+          <button
+            type="button"
+            className="btn sm primary"
+            onClick={() => setTab("courses")}
+          >
             {t("tt.material")}
           </button>
         </div>
@@ -691,6 +695,7 @@ export function TacticsTab({
         </div>
         <div className="row wrap" style={{ gap: 10 }}>
           <button
+            type="button"
             className={`btn ${due.length ? "primary" : ""}`}
             disabled={!due.length}
             onClick={runReviews}
@@ -702,6 +707,7 @@ export function TacticsTab({
           </button>
           {next ? (
             <button
+              type="button"
               className={`btn wraps ${due.length ? "" : "primary"}`}
               onClick={() => runStep(next)}
             >
@@ -721,6 +727,7 @@ export function TacticsTab({
               )[0];
               return mod ? (
                 <button
+                  type="button"
                   className={`btn ${due.length ? "" : "primary"}`}
                   onClick={() => newRound(mod)}
                 >
@@ -737,6 +744,7 @@ export function TacticsTab({
         </div>
         <div className="small muted">
           <button
+            type="button"
             className="link-button"
             onClick={() => {
               const v = Number(
@@ -835,6 +843,7 @@ export function TacticsTab({
                   </div>
                   <div className="row">
                     <button
+                      type="button"
                       className="btn sm"
                       onClick={() => runCourseTest(test)}
                     >
@@ -857,7 +866,11 @@ export function TacticsTab({
             <h2>{t("tt.ownSets")}</h2>
             <span>{t("tt.ownHelp")}</span>
           </div>
-          <button className="btn sm" onClick={() => setShowCustom((x) => !x)}>
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => setShowCustom((x) => !x)}
+          >
             <Icon name="plus" size={14} /> {t("tt.newSet")}
           </button>
         </div>
@@ -980,6 +993,7 @@ function ModuleCard(props: {
       <div className="row wrap" style={{ gap: 8 }}>
         {step.phase !== "done" ? (
           <button
+            type="button"
             className={`btn sm ${current ? "primary" : ""}`}
             onClick={props.onContinue}
           >
@@ -987,6 +1001,7 @@ function ModuleCard(props: {
           </button>
         ) : (
           <button
+            type="button"
             className="btn sm primary"
             onClick={props.onNewRound}
             title={t("tt.newRoundTitle")}
@@ -996,6 +1011,7 @@ function ModuleCard(props: {
           </button>
         )}
         <button
+          type="button"
           className="btn sm ghost"
           onClick={props.onToggle}
           aria-expanded={open}
@@ -1020,6 +1036,7 @@ function ModuleCard(props: {
                 const ph = st?.learn[m.theme];
                 return (
                   <button
+                    type="button"
                     key={m.theme}
                     className={`tc-motif ${ph?.passed ? "passed" : ph?.runs ? "tried" : ""}`}
                     onClick={() => props.onLearn(m)}
@@ -1120,6 +1137,7 @@ function CourseBonus({
           <span>{t("tt.coursesHelp")}</span>
         </div>
         <button
+          type="button"
           className={`btn sm ${due ? "primary" : ""}`}
           disabled={!due}
           onClick={onReview}
@@ -1139,6 +1157,7 @@ function CourseBonus({
           if (!total) return null;
           return (
             <button
+              type="button"
               key={c.theme}
               className="tc-motif"
               onClick={() => onOwn(c.theme, c.name)}
@@ -1230,6 +1249,7 @@ function PhaseRow({
         </span>
         <span className="spacer" />
         <button
+          type="button"
           className="btn sm"
           onClick={onRun}
           title={locked ? t("tt.lockedTitle") : undefined}
@@ -1286,6 +1306,7 @@ function WoodRow({
         </span>
         <span className="spacer" />
         <button
+          type="button"
           className="btn sm"
           disabled={total === 0}
           onClick={onRun}
@@ -1371,6 +1392,7 @@ function CustomSetForm({
             { theme: "endgame", name: t("tt.endgame"), lookFor: "" },
           ].map((m) => (
             <button
+              type="button"
               key={m.theme}
               className={`tc-motif ${themes.includes(m.theme) ? "passed" : ""}`}
               onClick={() => toggle(m.theme)}
@@ -1439,6 +1461,7 @@ function CustomSetForm({
       {error && <div className="feedback bad">{error}</div>}
       <div className="row">
         <button
+          type="button"
           className="btn primary"
           disabled={!themes.length || busy}
           onClick={() => void create()}
@@ -1486,6 +1509,7 @@ function CustomSetCard({
       <div className="row">
         <span className="spacer" />
         <button
+          type="button"
           className="btn sm ghost"
           onClick={() => {
             if (confirm(t("tt.deleteQ", { name: set.name }))) onDelete();

@@ -212,6 +212,7 @@ export function ImportPgnDialog({
             </span>
             <span className="spacer" />
             <button
+              type="button"
               className="btn sm ghost"
               onClick={() => {
                 setFile(null);
@@ -236,7 +237,7 @@ export function ImportPgnDialog({
           <FileButton accept=".pgn,text/plain" onFile={readFile}>
             <Icon name="upload" size={16} /> {t("ip.choose")}
           </FileButton>
-          <button className="btn" onClick={paste}>
+          <button type="button" className="btn" onClick={paste}>
             <Icon name="copy" size={16} /> {t("ip.paste")}
           </button>
         </div>
@@ -397,11 +398,12 @@ export function ImportPgnDialog({
       )}
 
       <div className="row" style={{ justifyContent: "flex-end" }}>
-        <button className="btn ghost" onClick={onClose}>
+        <button type="button" className="btn ghost" onClick={onClose}>
           {t("tr.cancel")}
         </button>
         {mode === "replace" ? (
           <button
+            type="button"
             className={`btn ${replacing?.removed ? "danger solid" : "primary"}`}
             disabled={!replacing || busy || !result || result.found === 0}
             onClick={replace}
@@ -415,6 +417,7 @@ export function ImportPgnDialog({
           </button>
         ) : (
           <button
+            type="button"
             className="btn primary"
             disabled={!result || busy || changes === 0}
             onClick={add}

@@ -281,10 +281,14 @@ function LichessImport({
           </div>
         )}
         <div className="row" style={{ justifyContent: "flex-end" }}>
-          <button className="btn ghost" onClick={() => setDone(null)}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => setDone(null)}
+          >
             {t("ig.fetchMore")}
           </button>
-          <button className="btn primary" onClick={onClose}>
+          <button type="button" className="btn primary" onClick={onClose}>
             {t("gr.done")}
           </button>
         </div>
@@ -363,10 +367,11 @@ function LichessImport({
       )}
       {error && <div className="notice error small">{error}</div>}
       <div className="row" style={{ justifyContent: "flex-end" }}>
-        <button className="btn ghost" onClick={onDismiss}>
+        <button type="button" className="btn ghost" onClick={onDismiss}>
           {busy ? t("ig.stop") : t("tr.cancel")}
         </button>
         <button
+          type="button"
           className="btn primary"
           disabled={busy || !user.trim() || !prefs.speeds.length}
           onClick={fetchGames}
@@ -459,6 +464,7 @@ function PgnImport({
             <b>{fileName}</b>
             <span className="spacer" />
             <button
+              type="button"
               className="btn sm ghost"
               onClick={() => {
                 setFileName(null);
@@ -531,10 +537,15 @@ function PgnImport({
       )}
 
       <div className="row" style={{ justifyContent: "flex-end" }}>
-        <button className="btn ghost" onClick={onClose}>
+        <button type="button" className="btn ghost" onClick={onClose}>
           {t("tr.cancel")}
         </button>
-        <button className="btn primary" disabled={!mine.length} onClick={add}>
+        <button
+          type="button"
+          className="btn primary"
+          disabled={!mine.length}
+          onClick={add}
+        >
           {mine.length ? t("ig.addN", { n: mine.length }) : t("ig.add")}
         </button>
       </div>

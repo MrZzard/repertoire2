@@ -204,6 +204,7 @@ export function SettingsView() {
           <h2>{t("set.players")}</h2>
           <span className="spacer" />
           <button
+            type="button"
             className="btn"
             onClick={() =>
               addProfile({
@@ -322,6 +323,7 @@ export function SettingsView() {
               </span>
               <span className="spacer" />
               <button
+                type="button"
                 className="btn"
                 onClick={async () => {
                   await logout();
@@ -335,7 +337,11 @@ export function SettingsView() {
           ) : (
             <>
               <div className="row">
-                <button className="btn primary" onClick={() => startLogin()}>
+                <button
+                  type="button"
+                  className="btn primary"
+                  onClick={() => startLogin()}
+                >
                   {t("st.login")}
                 </button>
               </div>
@@ -352,6 +358,7 @@ export function SettingsView() {
                     onChange={(e) => setTokenInput(e.target.value)}
                   />
                   <button
+                    type="button"
                     className="btn"
                     disabled={!tokenInput.trim()}
                     onClick={saveToken}
@@ -387,6 +394,7 @@ export function SettingsView() {
           <div className="help">{t("st.backupHelp")}</div>
           <div className="row wrap">
             <button
+              type="button"
               className="btn"
               onClick={() => {
                 downloadText(
@@ -527,6 +535,7 @@ function SyncCard({
                 onChange={(e) => setClientInput(e.target.value)}
               />
               <button
+                type="button"
                 className="btn"
                 disabled={
                   !clientInput.trim().endsWith(".apps.googleusercontent.com")
@@ -543,6 +552,7 @@ function SyncCard({
         ) : !connected ? (
           <div className="row">
             <button
+              type="button"
               className="btn primary"
               disabled={busy}
               onPointerEnter={preloadGoogle}
@@ -565,6 +575,7 @@ function SyncCard({
               <span className="spacer" />
               {sync.status === "needs-auth" ? (
                 <button
+                  type="button"
                   className="btn primary"
                   disabled={busy}
                   onClick={() => run(reconnectDrive)}
@@ -573,6 +584,7 @@ function SyncCard({
                 </button>
               ) : (
                 <button
+                  type="button"
                   className="btn"
                   disabled={busy || sync.status === "syncing"}
                   onClick={() => run(syncNow)}
@@ -581,6 +593,7 @@ function SyncCard({
                 </button>
               )}
               <button
+                type="button"
                 className="btn ghost"
                 disabled={busy}
                 onClick={() => run(disconnectDrive)}
@@ -594,6 +607,7 @@ function SyncCard({
             <DeviceSummary />
             <div className="row">
               <button
+                type="button"
                 className="btn sm"
                 disabled={busy || sync.status === "needs-auth"}
                 onClick={() =>
@@ -619,6 +633,7 @@ function SyncCard({
                       {b.size ? `${Math.round(Number(b.size) / 1024)} KB` : ""}
                     </span>
                     <button
+                      type="button"
                       className="btn sm"
                       disabled={busy}
                       onClick={() =>
@@ -678,6 +693,7 @@ function InstallCard() {
         ) : state === "available" ? (
           <div className="row wrap" style={{ gap: 10 }}>
             <button
+              type="button"
               className="btn primary"
               onClick={() =>
                 installApp().then(
@@ -729,7 +745,7 @@ function StorageLine() {
         {t(st.asks ? "st.storageAsks" : "st.storageOften")}{" "}
         {t("st.storageDrive")}
       </span>
-      <button className="btn sm" onClick={ask}>
+      <button type="button" className="btn sm" onClick={ask}>
         {t("st.keep")}
       </button>
     </div>
@@ -808,6 +824,7 @@ function SoundCard() {
           after={
             set !== "off" && (
               <button
+                type="button"
                 className="btn sm ghost"
                 onClick={() => choose(set)}
                 title={t("st.listenTitle")}
@@ -852,6 +869,7 @@ function MaiaCard() {
           <span className="spacer" />
           {cached && (
             <button
+              type="button"
               className="btn sm ghost"
               onClick={() => removeMaia().then(() => setCached(false))}
             >
@@ -936,6 +954,7 @@ function OwnRating({
             </span>
           )}
           <button
+            type="button"
             className="btn sm ghost"
             disabled={state === "loading"}
             onClick={() => void refreshLichessRating(profile.id, true)}
@@ -1027,6 +1046,7 @@ function ProfileEditor({
         <span className="small muted">{t("st.repCount", { n: repCount })}</span>
         {canDelete && (
           <button
+            type="button"
             className="btn sm icon ghost danger"
             onClick={onDelete}
             title={t("st.deletePlayerTitle")}
