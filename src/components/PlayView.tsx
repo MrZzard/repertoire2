@@ -1,6 +1,7 @@
 import {
   createElement,
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useRef,
@@ -232,14 +233,15 @@ export function PlayView() {
   );
   // Opening a game's review ends the game on the board (it is saved); coming back shows the setup and the history,
   // or the rated game still in progress.
-  useEffect(() => {
+  const [shownReview, setShownReview] = useState<string>();
+  if (review?.id !== shownReview) {
+    setShownReview(review?.id);
     if (review) setSession(null);
     else {
       const cur = readCurrent(profileId);
       if (cur) setSession((s) => s ?? { config: cur.config, resume: cur });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [review]);
+  }
   if (review) return <GameReview key={review.id} game={review} />;
   if (session) {
     const game = (
@@ -295,12 +297,11 @@ function WhenMaiaReady({
   const [ready, setReady] = useState(
     () => useMaia.getState().status === "ready",
   );
+  // A failure stays until Try again clears it, which loads the opponent again.
   const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (ready) return;
+    if (ready || error) return;
     let alive = true;
-    setError(null);
     engine.terminate();
     loadMaia().then(
       () => alive && setReady(true),
@@ -309,8 +310,7 @@ function WhenMaiaReady({
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
+  }, [ready, error]);
   if (ready) return <>{children}</>;
   return (
     <div
@@ -325,7 +325,7 @@ function WhenMaiaReady({
             <button
               type="button"
               className="btn primary"
-              onClick={() => setAttempt((a) => a + 1)}
+              onClick={() => setError(null)}
             >
               {t("pv.tryAgain")}
             </button>
@@ -943,7 +943,7 @@ function useOpponentReplies(
 /** Which first moves the opponent may choose, and whether to meet each of them once, in a series. */
 function ReplyChooser(props: {
   replies: Reply[] | null;
-  unticked: Set<string>;
+  unticked: ReadonlySet<string>;
   onToggle: (san: string) => void;
   series: boolean;
   onSeries: (v: boolean) => void;
@@ -1019,7 +1019,8 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
   const setup = useApp((s) => s.playSetup);
   const playFrom = useApp((s) => s.playFrom);
   const maia = useMaia();
-  const prefs = readPrefs();
+  // Your usual choices, as they were when the setup opened.
+  const [prefs] = useState(readPrefs);
   const strengthId = useId();
   const clampLevel = (r: number) =>
     Math.min(MAIA_MAX, Math.max(MAIA_MIN, Math.round(r / 100) * 100));
@@ -1042,10 +1043,12 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
       rep?.side ??
       "white",
   );
-  useEffect(() => {
+  // A new run brings its colour (unless a game review chose one).
+  const [colourRun, setColourRun] = useState(run.id);
+  if (run.id !== colourRun) {
+    setColourRun(run.id);
     if (runColour && !setup?.color) setColor(runColour);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [run.id]);
+  }
   const scope = useScopeOf(profile.id);
   const [mode, setMode] = useState<OpponentSettings["mode"]>(
     prefs.mode ?? "realistic",
@@ -1066,8 +1069,13 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
   const fair = clampLevel(current.rating);
   // Rated games are a world of their own, apart from your Lichess (or typed-in) rating: the opponent starts at a fair
   // level for your rating against Maia in this tempo, and a level chosen here is not remembered for casual games.
+  // A level picked holds until the tempo's category changes.
   const [ratedPick, setRatedPick] = useState<number | null>(null);
-  useEffect(() => setRatedPick(null), [category]);
+  const [pickCategory, setPickCategory] = useState(category);
+  if (category !== pickCategory) {
+    setPickCategory(category);
+    setRatedPick(null);
+  }
   const shownLevel = isRated ? (ratedPick ?? fair) : level;
   const chooseLevel = (l: number) => (isRated ? setRatedPick(l) : setLevel(l));
   const [downloaded, setDownloaded] = useState<boolean | null>(null);
@@ -1091,8 +1099,18 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
         random: color === "random",
       }),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [level, mode, coach, hints, colours, tc, rated, color]);
+  }, [
+    setup?.level,
+    prefs.level,
+    level,
+    mode,
+    coach,
+    hints,
+    colours,
+    tc,
+    rated,
+    color,
+  ]);
 
   // From a position where the opponent is to move: its possible first moves, to choose which ones to meet.
   const startKey = start.at(-1)?.to ?? START_KEY;
@@ -1104,9 +1122,15 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
     profile,
     scope,
   );
+  // The replies you untick hold until the position or your colour changes.
   const [unticked, setUnticked] = useState<Set<string>>(new Set());
+  const untickedFor = `${startKey} ${color}`;
+  const [untickedAt, setUntickedAt] = useState(untickedFor);
+  if (untickedFor !== untickedAt) {
+    setUntickedAt(untickedFor);
+    setUnticked(new Set());
+  }
   const [series, setSeries] = useState(true);
-  useEffect(() => setUnticked(new Set()), [startKey, color]);
   const chosen = (replies ?? []).filter((r) => !unticked.has(r.san));
 
   const go = async () => {
@@ -1659,8 +1683,8 @@ function GameSession({
   );
   const [result, setResult] = useState<Result | null>(null);
   const [thinking, setThinking] = useState(false);
+  // Asking the opponent failed: no reply is asked for until Try again clears it.
   const [error, setError] = useState<string | null>(null);
-  const [retry, setRetry] = useState(0);
   const [notice, setNotice] = useState<{
     text: React.ReactNode;
     takeback?: boolean;
@@ -1716,7 +1740,7 @@ function GameSession({
       : null,
   ).current;
   const ratingStep = config.rated ? ratings.byGame.get(id) : undefined;
-  const save = () => {
+  const save = useEffectEvent(() => {
     const { moves: ms, moveClocks: cs } = record.current;
     // Only games in which you played a move.
     const mine = ms
@@ -1765,18 +1789,16 @@ function GameSession({
         dismissed: g.dismissed,
       }));
     else games.addGames([game]);
-  };
+  });
   useEffect(() => {
     if (result) save();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
   useEffect(
     () => () => {
       if (!record.current.result) {
         save();
-        persist();
+        persist(record.current);
       }
-      // eslint-disable-next-line react-hooks/exhaustive-deps
     },
     [],
   );
@@ -1787,14 +1809,9 @@ function GameSession({
     .slice(config.start.length)
     .filter((m) => turnOfKey(m.from) === config.color).length;
   const ratedOn = config.rated && myMoves > 0 && !result;
-  const persist = () => {
+  const persist = useEffectEvent((game: typeof record.current) => {
     if (!config.rated) return;
-    const {
-      moves: ms,
-      result: r,
-      moveClocks: cs,
-      sources: ss,
-    } = record.current;
+    const { moves: ms, result: r, moveClocks: cs, sources: ss } = game;
     if (r) return clearCurrent(startedAt);
     if (
       !ms
@@ -1812,19 +1829,17 @@ function GameSession({
       clock: clockRef.current,
       savedAt: Date.now(),
     });
-  };
+  });
   useEffect(() => {
-    persist();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moves, result]);
-  const keep = () => {
+    persist({ moves, result, moveClocks, sources });
+  }, [moves, result, moveClocks, sources]);
+  const keep = useEffectEvent(() => {
     save();
-    persist();
+    persist(record.current);
     void flushGames(); // written at once, not after the usual short delay
-  };
+  });
   useEffect(() => {
     if (ratedOn && myMoves === 1) keep();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ratedOn, myMoves]);
   useEffect(() => {
     if (!ratedOn) return;
@@ -1841,7 +1856,6 @@ function GameSession({
       removeEventListener("beforeunload", warn);
       document.removeEventListener("visibilitychange", onHide);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ratedOn]);
 
   // While the game goes on, the analysis of other games waits (Maia and the clock need the computer).
@@ -1850,7 +1864,7 @@ function GameSession({
     return () => holdForGame(false);
   }, [result]);
 
-  useEffect(() => {
+  const begin = useEffectEvent(() => {
     playSound("GenericNotify");
     // The board in full view from the first move on (on a phone the setup may have been scrolled down).
     window.scrollTo({ top: 0 });
@@ -1872,18 +1886,23 @@ function GameSession({
           ),
         });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+  useEffect(() => begin(), []);
 
   const key = moves.at(-1)?.to ?? START_KEY;
-  const turn = turnOfKey(key);
-  const myTurn = turn === config.color;
+  const myTurn = turnOfKey(key) === config.color;
   const coach = config.coach && !config.rated && myReps.length > 0;
 
   // Hint: picking up a piece shows your prepared move, for the moves you are still learning (new, learning again, or
   // a move you keep missing). What you know well, you find yourself.
-  const [hint, setHint] = useState<Shape[]>([]);
-  useEffect(() => setHint([]), [key]);
+  const [hint, setHint] = useState<Shape[]>(NO_SHAPES);
+  // A move puts the hint away, and a failure to reply in the position before.
+  const [position, setPosition] = useState(key);
+  if (key !== position) {
+    setPosition(key);
+    setHint(NO_SHAPES);
+    setError(null);
+  }
   const onSelect = () => {
     if (!config.hints || config.rated || !myTurn || result || thinking) return;
     const learning = preparedAt(key).filter((m) =>
@@ -1899,36 +1918,12 @@ function GameSession({
   // Colours: each of your moves judged as you play, from the evaluation before and after it (Lichess cloud, or
   // Stockfish in the browser at depth 14). One at a time, in order, so a later position never cuts an earlier one off.
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
-  const evalChain = useRef<Promise<unknown>>(Promise.resolve());
-  const evals = useRef(
-    new Map<string, Promise<{ cp: number; best?: string } | null>>(),
-  );
-  const evalOf = (k: string) => {
-    let p = evals.current.get(k);
-    if (!p) {
-      p = evalChain.current
-        .then(() => evaluate(k, { multiPv: 1, localDepth: 14 }))
-        .then((e) => {
-          const l = e.lines[0];
-          if (!l) return null;
-          return {
-            cp:
-              l.mate !== undefined ? (l.mate > 0 ? 1000 : -1000) : (l.cp ?? 0),
-            best: l.san[0],
-          };
-        })
-        .catch(() => null);
-      evalChain.current = p;
-      evals.current.set(k, p);
-    }
-    return p;
-  };
+  const [evalOf] = useState(evalQueue);
   const colours = !!config.colours && !config.rated;
   // While you think, the position is evaluated already.
   useEffect(() => {
     if (colours && myTurn && !result) void evalOf(key);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, myTurn, result]);
+  }, [colours, myTurn, result, evalOf, key]);
   const judgeMove = (ply: number, before: string, m: PlayedMove) => {
     const id = verdictId(ply, m);
     if (inRep(before, m.uci)) {
@@ -1952,10 +1947,7 @@ function GameSession({
     });
   };
   // Still inside the repertoire: every move so far is a prepared move.
-  const inBook = useMemo(
-    () => myReps.length > 0 && moves.every((m) => inRep(m.from, m.uci)),
-    [myReps, moves],
-  ); // eslint-disable-line react-hooks/exhaustive-deps
+  const inBook = myReps.length > 0 && moves.every((m) => inRep(m.from, m.uci));
 
   const history = useMemo(
     () => [START_KEY, ...moves.map((m) => m.to)],
@@ -1999,69 +1991,72 @@ function GameSession({
   };
 
   // The clock ticks while it runs; a flag that falls ends the game.
-  useEffect(() => {
-    if (!clock?.running || result) return;
-    const timer = setInterval(() => {
-      const c = clockRef.current;
-      if (!c?.running) return;
-      const now = Date.now();
-      const out = flagged(c, now);
-      if (out) {
-        finish(timeout(record.current.moves.at(-1)?.to ?? START_KEY, out));
-        return;
-      }
-      if (
-        c.running === config.color &&
-        !lowWarned.current &&
-        timeLeft(c, config.color, now) < LOW_TIME &&
-        c[config.color] >= LOW_TIME
-      ) {
-        lowWarned.current = true;
-        playSound("LowTime");
-      }
-      setTick((x) => x + 1);
-    }, 100);
-    return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clock?.running, clock?.since, result]);
-
-  useEffect(() => {
-    const over = isGameOver(key, history);
-    if (over) {
-      if (!result) finish(over);
+  const tick = useEffectEvent(() => {
+    const c = clockRef.current;
+    if (!c?.running) return;
+    const now = Date.now();
+    const out = flagged(c, now);
+    if (out) {
+      finish(timeout(record.current.moves.at(-1)?.to ?? START_KEY, out));
       return;
     }
-    if (myTurn || result) return;
-    let cancelled = false;
+    if (
+      c.running === config.color &&
+      !lowWarned.current &&
+      timeLeft(c, config.color, now) < LOW_TIME &&
+      c[config.color] >= LOW_TIME
+    ) {
+      lowWarned.current = true;
+      playSound("LowTime");
+    }
+    setTick((x) => x + 1);
+  });
+  // A move presses the clock: the other side's clock runs (and this restarts the ticks).
+  useEffect(() => {
+    if (!clock?.running || result) return;
+    const timer = setInterval(tick, 100);
+    return () => clearInterval(timer);
+  }, [clock?.running, result]);
+
+  // The game ends on the board: checkmate, stalemate, a draw by the rules.
+  const over = useMemo(() => isGameOver(key, history), [key, history]);
+  const endOnBoard = useEffectEvent(finish);
+  useEffect(() => {
+    if (over && !result) endOnBoard(over);
+  }, [over, result]);
+
+  /** The opponent's reply in this position. An error stays until Try again clears it. */
+  const reply = useEffectEvent((at: string, cancelled: () => boolean) => {
     setThinking(true);
-    setError(null);
     const started = Date.now();
     // From the chosen position: the opponent's first move as chosen in the setup (a series, or one of the ticked ones).
     const first =
       moves.length === config.start.length ? firstReplyOf(config) : null;
-    const firstMove = first ? playSan(key, first) : null;
+    const firstMove = first ? playSan(at, first) : null;
     (firstMove
       ? Promise.resolve({
           move: firstMove,
-          source: (preparedAt(key).some((p) => p.uci === firstMove.uci)
+          source: (preparedAt(at).some((p) => p.uci === firstMove.uci)
             ? "repertoire"
             : "database") as MoveSource,
         })
-      : chooseOpponentMove(myReps, key, config.settings)
+      : chooseOpponentMove(myReps, at, config.settings)
     )
       .then(async (choice) => {
         // Humans take a moment; so does this opponent (less when its clock runs low).
         const c = clockRef.current;
-        const budget = c ? timeLeft(c, turn, Date.now()) / 40 : Infinity;
+        const budget = c
+          ? timeLeft(c, turnOfKey(at), Date.now()) / 40
+          : Infinity;
         const wait =
           Math.min(350 + Math.random() * 700, budget) - (Date.now() - started);
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-        if (cancelled || !alive.current || !choice || record.current.result)
+        if (cancelled() || !alive.current || !choice || record.current.result)
           return;
         const leftBook =
           inBook &&
           !inRep(choice.move.from, choice.move.uci) &&
-          preparedAt(key).length > 0;
+          preparedAt(at).length > 0;
         play(choice.move, choice.source);
         if (firstMove && !inRep(choice.move.from, choice.move.uci)) {
           setNotice({
@@ -2071,13 +2066,21 @@ function GameSession({
           setNotice({ text: t("pv.oppLeft", { san: choice.move.san }) });
         }
       })
-      .catch((e) => !cancelled && setError((e as Error).message))
-      .finally(() => !cancelled && setThinking(false));
+      .catch((e) => {
+        if (cancelled()) return;
+        setThinking(false);
+        setError((e as Error).message);
+      })
+      .finally(() => !cancelled() && setThinking(false));
+  });
+  useEffect(() => {
+    if (over || myTurn || result || error) return;
+    let cancelled = false;
+    reply(key, () => cancelled);
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, myTurn, result, retry]);
+  }, [over, myTurn, result, error, key]);
 
   const onMove = (orig: string, dest: string) => {
     if (!myTurn || result || thinking) return;
@@ -2279,7 +2282,7 @@ function GameSession({
               <button
                 type="button"
                 className="btn sm"
-                onClick={() => setRetry((r) => r + 1)}
+                onClick={() => setError(null)}
               >
                 {t("pv.tryAgain")}
               </button>
@@ -2405,6 +2408,45 @@ function GameSession({
   );
 }
 
+const NO_SHAPES: Shape[] = [];
+
+/** The evaluation of each position asked for, one at a time in order (so a later position never cuts an earlier one
+ *  off), each asked once: Lichess cloud, or Stockfish in the browser at depth 14. */
+function evalQueue() {
+  let chain: Promise<unknown> = Promise.resolve();
+  const evals = new Map<
+    string,
+    Promise<{ cp: number; best?: string } | null>
+  >();
+  return (k: string) => {
+    let p = evals.get(k);
+    if (!p) {
+      p = chain
+        .then(() => evaluate(k, { multiPv: 1, localDepth: 14 }))
+        .then((e) => {
+          const l = e.lines[0];
+          if (!l) return null;
+          return {
+            cp:
+              l.mate !== undefined ? (l.mate > 0 ? 1000 : -1000) : (l.cp ?? 0),
+            best: l.san[0],
+          };
+        })
+        .catch(() => null);
+      chain = p;
+      evals.set(k, p);
+    }
+    return p;
+  };
+}
+
+/** Scrolls the list itself to its newest move, when a move becomes the newest. (scrollIntoView would scroll the whole
+ *  page too: on a phone, where the list is under the board, the board would slide out of view after every move.) */
+function scrollListToEnd(newest: HTMLElement | null) {
+  const list = newest?.parentElement;
+  if (list) list.scrollTop = list.scrollHeight;
+}
+
 function MoveList({
   moves,
   sources,
@@ -2414,13 +2456,6 @@ function MoveList({
   sources: Source[];
   verdicts?: Record<string, Verdict>;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // Scroll the list itself to the newest move. (scrollIntoView would scroll the whole page too: on a phone, where the
-    // list is under the board, the board would slide out of view after every move.)
-    const el = box.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [moves.length]);
   if (!moves.length)
     return (
       <div className="small faint" style={{ height: 116 }}>
@@ -2438,7 +2473,6 @@ function MoveList({
   return (
     // A fixed height: the panel does not grow (and push what is below it) as the game goes on.
     <div
-      ref={box}
       className="move-list"
       style={{ height: 116, overflow: "auto", lineHeight: 2 }}
     >
@@ -2446,6 +2480,7 @@ function MoveList({
         // inline-block: the list wraps between moves (nowrap spans without spaces would make one endless line).
         <span
           key={i}
+          ref={i === moves.length - 1 ? scrollListToEnd : undefined}
           style={{
             display: "inline-block",
             marginRight: 6,
