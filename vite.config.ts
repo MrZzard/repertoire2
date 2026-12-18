@@ -88,5 +88,7 @@ export default defineConfig({
     include: ['**/*.test.{ts,tsx}'],
     setupFiles: ['src/lib/i18n.testSetup.ts'],
     exclude: [...configDefaults.exclude, 'e2e/**', '.work/**'],
+    // Tests that cite an acceptance criterion carry this tag, so `--tags-filter=acceptance` runs exactly those.
+    tags: [{ name: 'acceptance', description: 'Cites an acceptance criterion' }],
   },
 });
