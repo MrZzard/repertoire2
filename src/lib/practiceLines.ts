@@ -53,17 +53,28 @@ function factors(rep: Repertoire, key: string, shareOf: ShareOf): { f: Map<strin
   return { f, known: true };
 }
 
-export function practiceLines(rep: Repertoire, start: string, shareOf: ShareOf): PracticeLine[] {
+type FactorsAt = (key: string) => ReturnType<typeof factors>;
+
+function memoFactors(rep: Repertoire, shareOf: ShareOf): FactorsAt {
   const fac = new Map<string, ReturnType<typeof factors>>();
-  const factorsAt = (key: string) => {
+  return (key) => {
     let x = fac.get(key);
     if (!x) fac.set(key, (x = factors(rep, key, shareOf)));
     return x;
   };
+}
 
-  // The most frequent way to every position (moves only make a line rarer, so the first time a position comes off this
-  // queue is its best way; equal ones keep the order they were found in, so the shortest move order wins a tie).
-  const best = new Map<string, { reach: number; parent?: { from: string; step: LineStep } }>([[start, { reach: 1 }]]);
+/** A position's most frequent way from the start: its reach, and the move that last led there on it. */
+interface BestWay {
+  reach: number;
+  parent?: { from: string; step: LineStep };
+}
+
+/** The most frequent way to every position reachable from `start` (moves only make a line rarer, so the first time a
+ *  position comes off the queue is its best way; equal ones keep the order they were found in, so the shortest move
+ *  order wins a tie). */
+function bestWays(rep: Repertoire, start: string, factorsAt: FactorsAt): Map<string, BestWay> {
+  const best = new Map<string, BestWay>([[start, { reach: 1 }]]);
   const done = new Set<string>();
   const heap = new Heap();
   heap.push(1, start);
@@ -82,6 +93,17 @@ export function practiceLines(rep: Repertoire, start: string, shareOf: ShareOf):
       }
     }
   }
+  return best;
+}
+
+/** About which share of your games reach each position from `start`, by its most frequent move order. */
+export function positionReach(rep: Repertoire, start: string, shareOf: ShareOf): Map<string, number> {
+  return new Map([...bestWays(rep, start, memoFactors(rep, shareOf))].map(([key, w]) => [key, w.reach]));
+}
+
+export function practiceLines(rep: Repertoire, start: string, shareOf: ShareOf): PracticeLine[] {
+  const factorsAt = memoFactors(rep, shareOf);
+  const best = bestWays(rep, start, factorsAt);
 
   const isTree = (from: string, uci: string, to: string) => {
     const p = best.get(to)?.parent;
@@ -128,7 +150,7 @@ export function practiceLines(rep: Repertoire, start: string, shareOf: ShareOf):
       lines.push({ steps, ...measure(steps), via: path.length });
     }
   };
-  if (done.has(start)) walk(start, [], new Set([start]));
+  walk(start, [], new Set([start]));
 
   // Most frequent first; equally frequent lines stay in the order of the tree.
   return lines.map((l, i) => ({ l, i })).sort((a, b) => b.l.reach - a.l.reach || a.i - b.i).map((x) => x.l);

@@ -69,6 +69,13 @@ describe('i18n', () => {
     expect(t('set.colourMode', undefined, 'en-GB')).toBe('Colour mode');
   });
 
+  it('bar-note: names the Learn new moves order in every language', { tags: ['acceptance'] }, () => {
+    expect(t('td.learnOrder', undefined, 'en-GB')).toBe(' · most played lines first');
+    expect(t('td.learnOrder', undefined, 'en-US')).toBe(' · most played lines first');
+    expect(t('td.learnOrder', undefined, 'es')).toBe(' · primero las líneas más jugadas');
+    expect(t('td.learnOrder', undefined, 'nl')).toBe(' · meest gespeelde lijnen eerst');
+  });
+
   it('fills in values and picks the plural form', () => {
     expect(t('ws.today', { n: 5 }, 'es')).toBe('5 hoy');
     expect(t('news.title', { version: '1.8.0' }, 'nl')).toBe('Nieuw in versie 1.8.0');

@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import { counts } from '../lib/srs';
+import { gamesOf, useGames } from '../lib/gamesStore';
+import { learnBatch } from '../lib/learnOrder';
+import { loadShareOf } from '../lib/lineShares';
+import type { ShareOf } from '../lib/practiceLines';
+import { counts, type TrainItem } from '../lib/srs';
 import { activeProfile, orderedReps, useApp } from '../lib/store';
 import { saveNow, type SaveResult } from '../lib/sync';
 import { setTraining, type Repertoire } from '../lib/repertoire';
@@ -193,27 +197,50 @@ export function TodayTrain() {
 export function LearnNewMoves({ repId, onExit }: { repId: string; onExit: () => void }) {
   useLang();
   const rep = useApp((s) => s.data.repertoires.find((r) => r.id === repId));
+  const profile = useApp(activeProfile);
+  const [prefs] = useTrainPrefs();
   const [batch, setBatch] = useState(0);
   const [learned, setLearned] = useState(0);
+  // The counts as they were when the session opened: counts that arrive later wait for the next session.
+  const [shareOf, setShareOf] = useState<ShareOf | null>(null);
   // Three cards at a time prevents an enormous teaching queue whose recall
   // tests would otherwise happen far too late. Batches advance automatically:
   // no 5/10 settings, no extra confirmation, Stop is always available.
-  const [items, setItems] = useState(() => {
+  const [items, setItems] = useState<(TrainItem & { kind: 'learn' })[] | null>(null);
+  const nextBatch = (counts: ShareOf) => {
+    const current = useApp.getState().data.repertoires.find((r) => r.id === repId);
+    if (!current) return [];
+    return learnBatch(current, counts, { wholeLines: repTraining(current, prefs).wholeLines }).map((i) => ({ ...i, kind: 'learn' as const }));
+  };
+
+  useEffect(() => {
     const chosen = useApp.getState().data.repertoires.find((r) => r.id === repId);
-    return chosen ? unlearnedMoves(chosen).slice(0, 3).map((i) => ({ ...i, kind: 'learn' as const })) : [];
-  });
+    if (!chosen) return;
+    let alive = true;
+    const filters = { ratings: profile?.ratings ?? [], speeds: profile?.speeds ?? [] };
+    loadShareOf(chosen, filters, gamesOf(useGames.getState().data, chosen.profileId)).then((counts) => {
+      if (!alive) return;
+      setShareOf(() => counts);
+      setItems(nextBatch(counts));
+    });
+    return () => {
+      alive = false;
+    };
+    // Once per session, so its order keeps the counts it started with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repId]);
+
   if (!rep) return <div className="card card-pad"><p>{t('td.repGone')}</p><button className="btn" onClick={onExit}>{t('tr.back')}</button></div>;
   if (rep.paused) return <div className="card card-pad stack"><h2>{t('td.pausedTitle')}</h2><p>{t('td.pausedBody')}</p><button className="btn" onClick={onExit}>{t('tr.back')}</button></div>;
   const advance = () => {
-    setLearned((n) => n + items.length);
-    const current = useApp.getState().data.repertoires.find((r) => r.id === repId);
-    setItems(current ? unlearnedMoves(current).slice(0, 3).map((i) => ({ ...i, kind: 'learn' as const })) : []);
+    setLearned((n) => n + (items?.length ?? 0));
+    setItems(shareOf ? nextBatch(shareOf) : []);
     setBatch((n) => n + 1);
   };
   return (
     <div className="stack studio-continuous-learn" style={{ gap: 10 }}>
-      <div className="today-bar small"><b>{t('td.learn')}</b><span className="muted">{t('td.learnBar', { name: rep.name })}</span></div>
-      {!items.length ? (
+      <div className="today-bar small"><b>{t('td.learn')}</b><span className="muted">{t('td.learnBar', { name: rep.name })}{t('td.learnOrder')}</span></div>
+      {!items ? null : !items.length ? (
         <div className="card card-pad stack studio-learning-rest">
           <h2>{t('td.allIntroduced')}</h2>
           <p>{t('td.learnedCount', { n: learned })}</p>

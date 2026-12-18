@@ -789,6 +789,11 @@ export const train = {
     es: ' · {name} · sigue aprendiendo hasta que pares',
     nl: ' · {name} · blijf leren tot je stopt',
   },
+  'td.learnOrder': {
+    en: ' · most played lines first',
+    es: ' · primero las líneas más jugadas',
+    nl: ' · meest gespeelde lijnen eerst',
+  },
   'td.allIntroduced': {
     en: 'All eligible moves introduced',
     es: 'Todas las jugadas disponibles introducidas',
