@@ -1,7 +1,7 @@
 // Repertoire = a graph of positions (keyed by normalized FEN) with moves as edges.
 // Keying by position means transpositions share their continuation, like Chessbook.
 // All operations are pure and return a new Repertoire, which makes undo trivial.
-import { START_KEY, turnOfKey, type PlayedMove, type Side } from './chess';
+import { type PlayedMove, type Side, START_KEY, turnOfKey } from "./chess";
 
 export interface RepMove {
   san: string;
@@ -34,7 +34,8 @@ export interface SrsCard {
 }
 
 /** When a card last changed, for merging two devices' copies. */
-export const cardTime = (c: SrsCard) => Math.max(c.changedAt ?? 0, c.last_review ?? 0);
+export const cardTime = (c: SrsCard) =>
+  Math.max(c.changedAt ?? 0, c.last_review ?? 0);
 
 export interface EngineFlag {
   /** Centipawns lost versus the engine's best move, from the repertoire side's view. */
@@ -77,11 +78,15 @@ export const ROOT = START_KEY;
 export const edgeId = (from: string, uci: string) => `${from}|${uci}`;
 
 export function splitEdgeId(id: string): { from: string; uci: string } {
-  const i = id.lastIndexOf('|');
+  const i = id.lastIndexOf("|");
   return { from: id.slice(0, i), uci: id.slice(i + 1) };
 }
 
-export function newRepertoire(profileId: string, name: string, side: Side): Repertoire {
+export function newRepertoire(
+  profileId: string,
+  name: string,
+  side: Side,
+): Repertoire {
   const now = Date.now();
   return {
     id: crypto.randomUUID(),
@@ -97,13 +102,18 @@ export function newRepertoire(profileId: string, name: string, side: Side): Repe
   };
 }
 
-export const isMine = (rep: Repertoire, key: string) => turnOfKey(key) === rep.side;
+export const isMine = (rep: Repertoire, key: string) =>
+  turnOfKey(key) === rep.side;
 
 export function movesAt(rep: Repertoire, key: string): RepMove[] {
   return rep.positions[key] ?? [];
 }
 
-export function findMove(rep: Repertoire, key: string, uci: string): RepMove | undefined {
+export function findMove(
+  rep: Repertoire,
+  key: string,
+  uci: string,
+): RepMove | undefined {
   return movesAt(rep, key).find((m) => m.uci === uci);
 }
 
@@ -116,27 +126,54 @@ export function addLine(rep: Repertoire, line: PlayedMove[]): Repertoire {
   for (const m of line) {
     const existing = positions[m.from] ?? [];
     if (existing.some((e) => e.uci === m.uci)) continue;
-    positions[m.from] = [...existing, { san: m.san, uci: m.uci, to: m.to, addedAt: now }];
+    positions[m.from] = [
+      ...existing,
+      { san: m.san, uci: m.uci, to: m.to, addedAt: now },
+    ];
     changed = true;
   }
   return changed ? { ...rep, positions, updatedAt: now } : rep;
 }
 
-export function setMoveComment(rep: Repertoire, from: string, uci: string, comment: string): Repertoire {
-  const moves = movesAt(rep, from).map((m) => (m.uci === uci ? { ...m, comment: comment || undefined } : m));
-  return { ...rep, positions: { ...rep.positions, [from]: moves }, updatedAt: Date.now() };
+export function setMoveComment(
+  rep: Repertoire,
+  from: string,
+  uci: string,
+  comment: string,
+): Repertoire {
+  const moves = movesAt(rep, from).map((m) =>
+    m.uci === uci ? { ...m, comment: comment || undefined } : m,
+  );
+  return {
+    ...rep,
+    positions: { ...rep.positions, [from]: moves },
+    updatedAt: Date.now(),
+  };
 }
 
-export function setMoveNags(rep: Repertoire, from: string, uci: string, nags: readonly number[]): Repertoire {
+export function setMoveNags(
+  rep: Repertoire,
+  from: string,
+  uci: string,
+  nags: readonly number[],
+): Repertoire {
   const moves = movesAt(rep, from).map((m) => {
     if (m.uci !== uci) return m;
     const { nags: _old, ...rest } = m;
     return nags.length ? { ...rest, nags: [...nags] } : rest;
   });
-  return { ...rep, positions: { ...rep.positions, [from]: moves }, updatedAt: Date.now() };
+  return {
+    ...rep,
+    positions: { ...rep.positions, [from]: moves },
+    updatedAt: Date.now(),
+  };
 }
 
-export function setNote(rep: Repertoire, key: string, note: string): Repertoire {
+export function setNote(
+  rep: Repertoire,
+  key: string,
+  note: string,
+): Repertoire {
   const notes = { ...rep.notes };
   if (note.trim()) notes[key] = note;
   else delete notes[key];
@@ -164,23 +201,33 @@ export function onlyCardsChanged(a: Repertoire, b: Repertoire): boolean {
 }
 
 /** This repertoire's own session settings (new moves per session, whole lines). */
-export function setTraining(rep: Repertoire, patch: { newMoves?: number; wholeLines?: boolean }): Repertoire {
+export function setTraining(
+  rep: Repertoire,
+  patch: { newMoves?: number; wholeLines?: boolean },
+): Repertoire {
   return { ...rep, ...patch, updatedAt: Date.now() };
 }
 
 export function setPaused(rep: Repertoire, paused: boolean): Repertoire {
   const { paused: _old, ...rest } = rep;
-  return paused ? { ...rest, paused: true, updatedAt: Date.now() } : { ...rest, updatedAt: Date.now() };
+  return paused
+    ? { ...rest, paused: true, updatedAt: Date.now() }
+    : { ...rest, updatedAt: Date.now() };
 }
 
-export function setTrainDepth(rep: Repertoire, depth: number | undefined): Repertoire {
+export function setTrainDepth(
+  rep: Repertoire,
+  depth: number | undefined,
+): Repertoire {
   const { trainDepth: _old, ...rest } = rep;
-  return depth ? { ...rest, trainDepth: depth, updatedAt: Date.now() } : { ...rest, updatedAt: Date.now() };
+  return depth
+    ? { ...rest, trainDepth: depth, updatedAt: Date.now() }
+    : { ...rest, updatedAt: Date.now() };
 }
 
 /** The move number at which each position is first reached (shortest move order), for positions where a move is
  *  still to come: a move played in a position at ply p is move floor(p / 2) + 1 of its side. */
-const plyCache = new WeakMap<Repertoire['positions'], Map<string, number>>();
+const plyCache = new WeakMap<Repertoire["positions"], Map<string, number>>();
 export function firstPly(rep: Repertoire): Map<string, number> {
   let plies = plyCache.get(rep.positions);
   if (!plies) {
@@ -216,7 +263,9 @@ export function inTrainDepth(rep: Repertoire): (from: string) => boolean {
 /** The highest move number of your moves: training up to here is training everything. */
 export function maxMyMoveNumber(rep: Repertoire): number {
   let max = 0;
-  for (const [key, p] of firstPly(rep)) if (isMine(rep, key) && movesAt(rep, key).length) max = Math.max(max, moveNumberAt(p));
+  for (const [key, p] of firstPly(rep))
+    if (isMine(rep, key) && movesAt(rep, key).length)
+      max = Math.max(max, moveNumberAt(p));
   return max;
 }
 
@@ -225,13 +274,23 @@ export const inPlay = (r: Repertoire) => !r.study;
 
 export function setStudy(rep: Repertoire, study: boolean): Repertoire {
   const { study: _old, ...rest } = rep;
-  return study ? { ...rest, study: true, updatedAt: Date.now() } : { ...rest, updatedAt: Date.now() };
+  return study
+    ? { ...rest, study: true, updatedAt: Date.now() }
+    : { ...rest, updatedAt: Date.now() };
 }
 
 /** Sets the arrows and circles shown on a position; an empty list removes them. */
-export function setShapes(rep: Repertoire, key: string, tokens: readonly string[]): Repertoire {
+export function setShapes(
+  rep: Repertoire,
+  key: string,
+  tokens: readonly string[],
+): Repertoire {
   const current = rep.shapes?.[key] ?? [];
-  if (current.length === tokens.length && current.every((t, i) => t === tokens[i])) return rep;
+  if (
+    current.length === tokens.length &&
+    current.every((t, i) => t === tokens[i])
+  )
+    return rep;
   const shapes = { ...rep.shapes };
   if (tokens.length) shapes[key] = [...tokens];
   else delete shapes[key];
@@ -239,18 +298,28 @@ export function setShapes(rep: Repertoire, key: string, tokens: readonly string[
 }
 
 /** Moves a move to the front of the list (first = main line in PGN export and trees). */
-export function promoteMove(rep: Repertoire, from: string, uci: string): Repertoire {
+export function promoteMove(
+  rep: Repertoire,
+  from: string,
+  uci: string,
+): Repertoire {
   const moves = movesAt(rep, from);
   const m = moves.find((x) => x.uci === uci);
   if (!m) return rep;
   return {
     ...rep,
-    positions: { ...rep.positions, [from]: [m, ...moves.filter((x) => x.uci !== uci)] },
+    positions: {
+      ...rep.positions,
+      [from]: [m, ...moves.filter((x) => x.uci !== uci)],
+    },
     updatedAt: Date.now(),
   };
 }
 
-export function reachable(positions: Record<string, RepMove[]>, root = ROOT): Set<string> {
+export function reachable(
+  positions: Record<string, RepMove[]>,
+  root = ROOT,
+): Set<string> {
   const seen = new Set<string>([root]);
   const stack = [root];
   while (stack.length) {
@@ -269,16 +338,25 @@ export function reachable(positions: Record<string, RepMove[]>, root = ROOT): Se
 export function garbageCollect(rep: Repertoire): Repertoire {
   const live = reachable(rep.positions);
   const positions: Record<string, RepMove[]> = {};
-  for (const [k, v] of Object.entries(rep.positions)) if (live.has(k) && v.length) positions[k] = v;
+  for (const [k, v] of Object.entries(rep.positions))
+    if (live.has(k) && v.length) positions[k] = v;
   const liveEdge = (id: string) => {
     const { from, uci } = splitEdgeId(id);
     return !!positions[from]?.some((m) => m.uci === uci);
   };
-  const cards = Object.fromEntries(Object.entries(rep.cards).filter(([id]) => liveEdge(id)));
-  const engine = Object.fromEntries(Object.entries(rep.engine).filter(([id]) => liveEdge(id)));
-  const notes = Object.fromEntries(Object.entries(rep.notes).filter(([k]) => live.has(k)));
+  const cards = Object.fromEntries(
+    Object.entries(rep.cards).filter(([id]) => liveEdge(id)),
+  );
+  const engine = Object.fromEntries(
+    Object.entries(rep.engine).filter(([id]) => liveEdge(id)),
+  );
+  const notes = Object.fromEntries(
+    Object.entries(rep.notes).filter(([k]) => live.has(k)),
+  );
   if (!rep.shapes) return { ...rep, positions, cards, engine, notes };
-  const shapes = Object.fromEntries(Object.entries(rep.shapes).filter(([k]) => live.has(k)));
+  const shapes = Object.fromEntries(
+    Object.entries(rep.shapes).filter(([k]) => live.has(k)),
+  );
   return { ...rep, positions, cards, engine, notes, shapes };
 }
 
@@ -301,12 +379,20 @@ export function countEdges(positions: Record<string, RepMove[]>): number {
 }
 
 /** Removes a move and everything that becomes unreachable because of it. */
-export function deleteMove(rep: Repertoire, from: string, uci: string): Repertoire {
+export function deleteMove(
+  rep: Repertoire,
+  from: string,
+  uci: string,
+): Repertoire {
   return garbageCollect(withoutEdge(rep, from, uci));
 }
 
 /** How many moves disappear if this move is deleted (transposed lines that stay reachable are kept). */
-export function deletionImpact(rep: Repertoire, from: string, uci: string): { moves: number; plies: number; cards: number } {
+export function deletionImpact(
+  rep: Repertoire,
+  from: string,
+  uci: string,
+): { moves: number; plies: number; cards: number } {
   const before = garbageCollect(rep);
   const after = deleteMove(rep, from, uci);
   const plies = countEdges(before.positions) - countEdges(after.positions);
@@ -338,7 +424,13 @@ export function findPath(rep: Repertoire, target: string): PathStep[] | null {
         let cur = target;
         while (cur !== ROOT) {
           const p = prev.get(cur)!;
-          path.unshift({ san: p.move.san, uci: p.move.uci, from: p.from, to: cur, ply: 0 });
+          path.unshift({
+            san: p.move.san,
+            uci: p.move.uci,
+            from: p.from,
+            to: cur,
+            ply: 0,
+          });
           cur = p.from;
         }
         path.forEach((s, i) => (s.ply = i));
@@ -371,7 +463,11 @@ export interface TreeNode {
 
 /** Depth-first unfolding of the graph from `root`. Each position is expanded only once;
  *  later occurrences become transposition leaves. */
-export function buildTree(rep: Repertoire, root = ROOT, rootPly = 0): TreeNode[] {
+export function buildTree(
+  rep: Repertoire,
+  root = ROOT,
+  rootPly = 0,
+): TreeNode[] {
   const expanded = new Set<string>([root]);
   const build = (from: string, ply: number): TreeNode[] =>
     movesAt(rep, from).map((m) => {
@@ -392,14 +488,18 @@ export function buildTree(rep: Repertoire, root = ROOT, rootPly = 0): TreeNode[]
       };
       if (!transposition) node.children = build(m.to, ply + 1);
       node.size += node.children.reduce((a, c) => a + c.size, 0);
-      node.leaves = node.children.length ? node.children.reduce((a, c) => a + c.leaves, 0) : 1;
+      node.leaves = node.children.length
+        ? node.children.reduce((a, c) => a + c.leaves, 0)
+        : 1;
       return node;
     });
   return build(root, rootPly);
 }
 
 /** Pre-order list of positions where it is our move, following the tree order (for coherent training). */
-export function myEdgesInOrder(rep: Repertoire): { from: string; uci: string; san: string; to: string }[] {
+export function myEdgesInOrder(
+  rep: Repertoire,
+): { from: string; uci: string; san: string; to: string }[] {
   const out: { from: string; uci: string; san: string; to: string }[] = [];
   const visit = (nodes: TreeNode[]) => {
     for (const n of nodes) {

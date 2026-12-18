@@ -7,24 +7,30 @@
 //    opponent would play if it were their move ("null move"); if that is exactly what punished you, it was a
 //    threat you missed.
 // 4. If Maia is downloaded, it says how many players at your rating would find a good move (learnable?).
-import { create } from 'zustand';
-import { t } from './i18n';
-import { keyToFen, posFromFen, sanToUci, START_KEY, type Side } from './chess';
-import { StockfishEngine, type EngineLine } from './engine';
-import { pvToSan, scoreCp } from './evaluate';
-import { gameLine, myElo, opponentOf, type PlayedGame } from './games';
-import { isMaiaDownloaded, maiaPredict, MAIA_MAX, MAIA_MIN, loadMaia } from './maia';
+import { create } from "zustand";
 import {
   ANALYSIS_VERSION,
   candidateMoments,
+  type GameAnalysis,
   isMoment,
+  type KeyMoment,
   lossAt,
   MATE,
   momentKind,
   winFor,
-  type GameAnalysis,
-  type KeyMoment,
-} from './analysis';
+} from "./analysis";
+import { keyToFen, posFromFen, type Side, START_KEY, sanToUci } from "./chess";
+import { type EngineLine, StockfishEngine } from "./engine";
+import { pvToSan, scoreCp } from "./evaluate";
+import { gameLine, myElo, opponentOf, type PlayedGame } from "./games";
+import { t } from "./i18n";
+import {
+  isMaiaDownloaded,
+  loadMaia,
+  MAIA_MAX,
+  MAIA_MIN,
+  maiaPredict,
+} from "./maia";
 
 export const QUICK = { depth: 14, movetime: 1500 };
 export const DEEP = { depth: 18, movetime: 4000, multiPv: 3 };
@@ -34,9 +40,13 @@ const THREAT = { depth: 14, movetime: 1500 };
 const GOOD_ENOUGH = 5;
 
 export interface AnalyseOptions {
-  engine: Pick<StockfishEngine, 'analyse'>;
+  engine: Pick<StockfishEngine, "analyse">;
   /** Share of players at `rating` (facing `oppRating`) playing each move; absent: Maia is not used. */
-  maia?: (key: string, rating: number, oppRating: number) => Promise<{ uci: string; p: number }[]>;
+  maia?: (
+    key: string,
+    rating: number,
+    oppRating: number,
+  ) => Promise<{ uci: string; p: number }[]>;
   rating: number;
   onProgress?: (done: number, total: number) => void;
   isCancelled?: () => boolean;
@@ -44,14 +54,14 @@ export interface AnalyseOptions {
 
 export class Cancelled extends Error {
   constructor() {
-    super('Analysis stopped');
+    super("Analysis stopped");
   }
 }
 
 /** Evaluation of a finished position (mate or stalemate), or null if the game goes on. */
 function terminalEval(key: string): number | null {
   const pos = posFromFen(keyToFen(key));
-  if (pos.isCheckmate()) return pos.turn === 'white' ? -MATE : MATE;
+  if (pos.isCheckmate()) return pos.turn === "white" ? -MATE : MATE;
   if (pos.isStalemate() || pos.isInsufficientMaterial()) return 0;
   return null;
 }
@@ -60,13 +70,16 @@ function terminalEval(key: string): number | null {
 export function nullMoveKey(key: string): string | null {
   const pos = posFromFen(keyToFen(key));
   if (pos.isCheck()) return null;
-  const parts = key.split(' ');
-  return [parts[0], parts[1] === 'w' ? 'b' : 'w', parts[2], '-'].join(' ');
+  const parts = key.split(" ");
+  return [parts[0], parts[1] === "w" ? "b" : "w", parts[2], "-"].join(" ");
 }
 
 const lineScore = (l: EngineLine) => scoreCp(l);
 
-export async function analyseGame(game: PlayedGame, opts: AnalyseOptions): Promise<GameAnalysis> {
+export async function analyseGame(
+  game: PlayedGame,
+  opts: AnalyseOptions,
+): Promise<GameAnalysis> {
   const line = gameLine(game.moves);
   const keys = [START_KEY, ...line.map((m) => m.to)];
   const n = line.length;
@@ -75,9 +88,13 @@ export async function analyseGame(game: PlayedGame, opts: AnalyseOptions): Promi
     if (opts.isCancelled?.()) throw new Cancelled();
   };
 
-  const evals: (number | null | undefined)[] = [...(game.lichessEvals ?? [])].slice(0, keys.length);
+  const evals: (number | null | undefined)[] = [
+    ...(game.lichessEvals ?? []),
+  ].slice(0, keys.length);
   const best: (string | null)[] = [...(game.lichessBest ?? [])].slice(0, n);
-  const missing = keys.map((_, i) => i).filter((i) => evals[i] === undefined || evals[i] === null);
+  const missing = keys
+    .map((_, i) => i)
+    .filter((i) => evals[i] === undefined || evals[i] === null);
   const fromLichess = missing.length < keys.length / 2;
   const total = missing.length + 2 * 10;
   let done = 0;
@@ -101,9 +118,13 @@ export async function analyseGame(game: PlayedGame, opts: AnalyseOptions): Promi
   // 2. A deeper look at your worst moves (a slightly lower bar, as the deeper look may find more).
   const deep = new Map<number, { lines: EngineLine[]; after?: EngineLine }>();
   // A practice game started from a position: the moves before it were given, not played.
-  for (const ply of candidateMoments(ev, side, 6, 10).filter((p) => p >= (game.startPly ?? 0))) {
+  for (const ply of candidateMoments(ev, side, 6, 10).filter(
+    (p) => p >= (game.startPly ?? 0),
+  )) {
     check();
-    const lines = (await opts.engine.analyse(keyToFen(keys[ply]), DEEP)).filter(Boolean);
+    const lines = (await opts.engine.analyse(keyToFen(keys[ply]), DEEP)).filter(
+      Boolean,
+    );
     if (!lines.length) throw new Cancelled();
     ev[ply] = lineScore(lines[0]);
     best[ply] = lines[0].pv[0] ?? best[ply];
@@ -113,7 +134,10 @@ export async function analyseGame(game: PlayedGame, opts: AnalyseOptions): Promi
     const end = terminalEval(keys[ply + 1]);
     if (end !== null) ev[ply + 1] = end;
     else {
-      [after] = await opts.engine.analyse(keyToFen(keys[ply + 1]), { depth: DEEP.depth, movetime: DEEP.movetime });
+      [after] = await opts.engine.analyse(keyToFen(keys[ply + 1]), {
+        depth: DEEP.depth,
+        movetime: DEEP.movetime,
+      });
       if (!after) throw new Cancelled();
       ev[ply + 1] = lineScore(after);
       if (ply + 1 < n) best[ply + 1] = after.pv[0] ?? best[ply + 1];
@@ -129,7 +153,9 @@ export async function analyseGame(game: PlayedGame, opts: AnalyseOptions): Promi
     const loss = lossAt(ev, ply);
     const key = keys[ply];
     const top = winFor(ev[ply], side);
-    const good = lines.filter((l) => winFor(lineScore(l), side) >= top - GOOD_ENOUGH);
+    const good = lines.filter(
+      (l) => winFor(lineScore(l), side) >= top - GOOD_ENOUGH,
+    );
     const bestLine = pvToSan(key, lines[0].pv, 8);
     const moment: KeyMoment = {
       ply,
@@ -140,13 +166,18 @@ export async function analyseGame(game: PlayedGame, opts: AnalyseOptions): Promi
       bestEval: ev[ply],
       playedEval: ev[ply + 1],
     };
-    if (after?.pv.length) moment.reply = pvToSan(keys[ply + 1], after.pv, 6).san;
+    if (after?.pv.length)
+      moment.reply = pvToSan(keys[ply + 1], after.pv, 6).san;
 
     const nullKey = nullMoveKey(key);
     if (nullKey && after?.pv[0]) {
       check();
       const [threat] = await opts.engine.analyse(keyToFen(nullKey), THREAT);
-      if (threat?.pv[0] && threat.pv[0] === after.pv[0] && winFor(lineScore(threat), side) <= top - 10) {
+      if (
+        threat?.pv[0] &&
+        threat.pv[0] === after.pv[0] &&
+        winFor(lineScore(threat), side) <= top - 10
+      ) {
         moment.threat = pvToSan(nullKey, threat.pv, 4).san;
       }
     }
@@ -156,8 +187,12 @@ export async function analyseGame(game: PlayedGame, opts: AnalyseOptions): Promi
       const opp = clampRating(opponentOf(game).elo ?? opts.rating);
       const moves = await opts.maia(key, opts.rating, opp);
       const goodUci = new Set(good.map((l) => l.pv[0]));
-      const share = (pred: (uci: string) => boolean) => moves.filter((m) => pred(m.uci)).reduce((a, m) => a + m.p, 0);
-      moment.maia = { best: round3(share((u) => goodUci.has(u))), played: round3(share((u) => u === line[ply].uci)) };
+      const share = (pred: (uci: string) => boolean) =>
+        moves.filter((m) => pred(m.uci)).reduce((a, m) => a + m.p, 0);
+      moment.maia = {
+        best: round3(share((u) => goodUci.has(u))),
+        played: round3(share((u) => u === line[ply].uci)),
+      };
     }
     moments.push(moment);
   }
@@ -167,7 +202,7 @@ export async function analyseGame(game: PlayedGame, opts: AnalyseOptions): Promi
     version: ANALYSIS_VERSION,
     evals: ev,
     best: best.slice(0, n).map((b) => b ?? null),
-    from: fromLichess ? 'lichess' : 'local',
+    from: fromLichess ? "lichess" : "local",
     depth: fromLichess ? 0 : QUICK.depth,
     moments,
     ...(opts.maia ? { maiaRating: opts.rating } : {}),
@@ -188,16 +223,30 @@ export function ratingFor(game: PlayedGame, fallback: number): number {
 
 export function needsAnalysis(g: PlayedGame): boolean {
   const a = g.analysis;
-  return !a || a.version < ANALYSIS_VERSION || a.moments === undefined || a.evals.length < g.moves.length + 1;
+  return (
+    !a ||
+    a.version < ANALYSIS_VERSION ||
+    a.moments === undefined ||
+    a.evals.length < g.moves.length + 1
+  );
 }
 
 /** Analysed before Maia was downloaded: the moments can still be rated for learnability. */
 export function needsMaia(g: PlayedGame): boolean {
-  return !!g.analysis && !needsAnalysis(g) && g.analysis.maiaRating === undefined && g.analysis.moments.length > 0;
+  return (
+    !!g.analysis &&
+    !needsAnalysis(g) &&
+    g.analysis.maiaRating === undefined &&
+    g.analysis.moments.length > 0
+  );
 }
 
 /** Adds Maia's verdict to an analysed game's moments. */
-export async function addMaia(game: PlayedGame, rating: number, maia: NonNullable<AnalyseOptions['maia']>): Promise<GameAnalysis> {
+export async function addMaia(
+  game: PlayedGame,
+  rating: number,
+  maia: NonNullable<AnalyseOptions["maia"]>,
+): Promise<GameAnalysis> {
   const a = game.analysis!;
   const line = gameLine(game.moves);
   const keys = [START_KEY, ...line.map((m) => m.to)];
@@ -205,9 +254,18 @@ export async function addMaia(game: PlayedGame, rating: number, maia: NonNullabl
   const moments: KeyMoment[] = [];
   for (const m of a.moments) {
     const moves = await maia(keys[m.ply], rating, opp);
-    const good = new Set(m.best.map((san) => sanToUci(keys[m.ply], san)).filter(Boolean));
-    const share = (pred: (uci: string) => boolean) => moves.filter((x) => pred(x.uci)).reduce((s, x) => s + x.p, 0);
-    moments.push({ ...m, maia: { best: round3(share((u) => good.has(u))), played: round3(share((u) => u === line[m.ply].uci)) } });
+    const good = new Set(
+      m.best.map((san) => sanToUci(keys[m.ply], san)).filter(Boolean),
+    );
+    const share = (pred: (uci: string) => boolean) =>
+      moves.filter((x) => pred(x.uci)).reduce((s, x) => s + x.p, 0);
+    moments.push({
+      ...m,
+      maia: {
+        best: round3(share((u) => good.has(u))),
+        played: round3(share((u) => u === line[m.ply].uci)),
+      },
+    });
   }
   return { ...a, moments, maiaRating: rating };
 }
@@ -226,7 +284,14 @@ interface QueueState {
   error: string | null;
 }
 
-export const useAnalysisQueue = create<QueueState>()(() => ({ running: false, paused: false, held: false, current: null, progress: 0, error: null }));
+export const useAnalysisQueue = create<QueueState>()(() => ({
+  running: false,
+  paused: false,
+  held: false,
+  current: null,
+  progress: 0,
+  error: null,
+}));
 
 export interface QueueHooks {
   /** The next game to analyse (and whether only Maia's verdict is missing), or null when all is done.
@@ -270,7 +335,14 @@ export function kickQueue() {
         stopCurrent = false;
         useAnalysisQueue.setState({ current: game.id, progress: 0 });
         const rating = hooks!.rating(game);
-        const maia = withMaia && (await loadMaia().then(() => true, () => false)) ? maiaMoves : undefined;
+        const maia =
+          withMaia &&
+          (await loadMaia().then(
+            () => true,
+            () => false,
+          ))
+            ? maiaMoves
+            : undefined;
         try {
           if (maiaOnly) {
             if (!maia) break;
@@ -282,7 +354,8 @@ export function kickQueue() {
               engine,
               maia,
               rating,
-              onProgress: (d, t) => useAnalysisQueue.setState({ progress: d / t }),
+              onProgress: (d, t) =>
+                useAnalysisQueue.setState({ progress: d / t }),
               isCancelled: () => stopCurrent || halted(),
             });
             hooks!.save(game.id, analysis);
@@ -292,7 +365,9 @@ export function kickQueue() {
             if (stopCurrent && !halted()) continue; // skipped: on to the next game
             break;
           }
-          useAnalysisQueue.setState({ error: t('ms.analyseFail', { msg: (e as Error).message }) });
+          useAnalysisQueue.setState({
+            error: t("ms.analyseFail", { msg: (e as Error).message }),
+          });
           break;
         }
       }

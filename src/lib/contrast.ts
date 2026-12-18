@@ -24,7 +24,13 @@ export function contrast(a: string, b: string): number {
 export function mix(hex: string, target: string, amount: number): string {
   const from = channels(hex);
   const to = channels(target);
-  return `#${from.map((v, i) => Math.round(v + (to[i] - v) * amount).toString(16).padStart(2, '0')).join('')}`;
+  return `#${from
+    .map((v, i) =>
+      Math.round(v + (to[i] - v) * amount)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 }
 
 /**
@@ -33,14 +39,22 @@ export function mix(hex: string, target: string, amount: number): string {
  * It shades towards black when `color` is darker than the background and towards white when lighter, and the
  * other way only when that direction cannot reach `min`.
  */
-export function readableOn(color: string, background: string, min: number): string {
+export function readableOn(
+  color: string,
+  background: string,
+  min: number,
+): string {
   if (contrast(color, background) >= min) return color;
   const darker = luminance(color) <= luminance(background);
-  for (const target of darker ? ['#000000', '#ffffff'] : ['#ffffff', '#000000']) {
+  for (const target of darker
+    ? ["#000000", "#ffffff"]
+    : ["#ffffff", "#000000"]) {
     for (let step = 1; step <= 50; step++) {
       const shaded = mix(color, target, step / 50);
       if (contrast(shaded, background) >= min) return shaded;
     }
   }
-  return contrast('#000000', background) >= contrast('#ffffff', background) ? '#000000' : '#ffffff';
+  return contrast("#000000", background) >= contrast("#ffffff", background)
+    ? "#000000"
+    : "#ffffff";
 }

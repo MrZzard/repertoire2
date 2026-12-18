@@ -1,24 +1,35 @@
 // Sounds for moves and games: the free SFX sound set Enigmahack made for Lichess (AGPL-3.0-or-later; see
 // public/sounds/README.md), or "Wood", made in the browser (woodSound.ts, from Rookahead). Chosen in Settings,
 // remembered per device (a set chosen earlier that is no longer here falls back to SFX).
-import { localized } from './i18n';
-import type { PlayedMove } from './chess';
-import { playWood, woodMoveKind } from './woodSound';
 
-export const SOUND_SETS = ['sfx', 'wood'] as const;
-export type SoundSet = (typeof SOUND_SETS)[number] | 'off';
-export type SoundName = 'Move' | 'Capture' | 'Check' | 'GenericNotify' | 'LowTime' | 'Victory' | 'Defeat' | 'Draw';
+import type { PlayedMove } from "./chess";
+import { localized } from "./i18n";
+import { playWood, woodMoveKind } from "./woodSound";
 
-export const SOUND_SET_NAMES = localized<SoundSet>('sound');
+export const SOUND_SETS = ["sfx", "wood"] as const;
+export type SoundSet = (typeof SOUND_SETS)[number] | "off";
+export type SoundName =
+  | "Move"
+  | "Capture"
+  | "Check"
+  | "GenericNotify"
+  | "LowTime"
+  | "Victory"
+  | "Defeat"
+  | "Draw";
 
-const KEY = 'repertoire2-sound-set';
+export const SOUND_SET_NAMES = localized<SoundSet>("sound");
+
+const KEY = "repertoire2-sound-set";
 
 export function soundSet(): SoundSet {
   try {
     const s = localStorage.getItem(KEY) as SoundSet | null;
-    return s && (s === 'off' || (SOUND_SETS as readonly string[]).includes(s)) ? s : 'sfx';
+    return s && (s === "off" || (SOUND_SETS as readonly string[]).includes(s))
+      ? s
+      : "sfx";
   } catch {
-    return 'sfx';
+    return "sfx";
   }
 }
 
@@ -33,14 +44,14 @@ export function setSoundSet(s: SoundSet) {
 const players = new Map<string, HTMLAudioElement>();
 
 export function playSound(name: SoundName, set: SoundSet = soundSet()) {
-  if (set === 'off') return;
-  if (set === 'wood') return playWood(name);
-  if (typeof Audio === 'undefined') return;
+  if (set === "off") return;
+  if (set === "wood") return playWood(name);
+  if (typeof Audio === "undefined") return;
   const url = `${import.meta.env.BASE_URL}sounds/${set}/${name}.mp3`;
   let a = players.get(url);
   if (!a) {
     a = new Audio(url);
-    a.preload = 'auto';
+    a.preload = "auto";
     a.volume = 0.7;
     players.set(url, a);
   }
@@ -54,8 +65,10 @@ export function playSound(name: SoundName, set: SoundSet = soundSet()) {
 }
 
 /** The sound of a move: a check, a capture or a plain move. */
-export function playMoveSound(m: Pick<PlayedMove, 'san'>) {
+export function playMoveSound(m: Pick<PlayedMove, "san">) {
   // Wood also has its own castling and promotion.
-  if (soundSet() === 'wood') return playWood(woodMoveKind(m.san));
-  playSound(/[+#]/.test(m.san) ? 'Check' : m.san.includes('x') ? 'Capture' : 'Move');
+  if (soundSet() === "wood") return playWood(woodMoveKind(m.san));
+  playSound(
+    /[+#]/.test(m.san) ? "Check" : m.san.includes("x") ? "Capture" : "Move",
+  );
 }

@@ -5,9 +5,7 @@
       "Bash(/home/node/.claude/skills/impeccable/scripts/impeccable *)",
       "Bash(impeccable *)"
     ],
-    "deny": [
-      "Bash(*playwright install*)"
-    ]
+    "deny": ["Bash(*playwright install*)"]
   },
   "hooks": {
     "SessionStart": [

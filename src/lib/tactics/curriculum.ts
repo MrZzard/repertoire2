@@ -9,7 +9,7 @@
 // 4. Woodpecker — the whole module again, three cycles, each faster than the last: the patterns become automatic.
 // Every miss also goes into a review queue with growing intervals (spaced retrieval), as with the endgame drills.
 
-import { t, type MessageKey } from '../i18n';
+import { type MessageKey, t } from "../i18n";
 
 export interface Motif {
   theme: string;
@@ -41,70 +41,70 @@ const m = (theme: string): Motif => ({
 
 export const MODULES: Module[] = [
   {
-    id: 'foundations',
+    id: "foundations",
     get title() {
-      return tx('mod.foundations');
+      return tx("mod.foundations");
     },
     get lead() {
-      return tx('mod.foundations.lead');
+      return tx("mod.foundations.lead");
     },
     motifs: [
-      m('hangingPiece'),
-      m('fork'),
-      m('pin'),
-      m('skewer'),
-      m('discoveredAttack'),
-      m('trappedPiece'),
+      m("hangingPiece"),
+      m("fork"),
+      m("pin"),
+      m("skewer"),
+      m("discoveredAttack"),
+      m("trappedPiece"),
     ],
   },
   {
-    id: 'king',
+    id: "king",
     get title() {
-      return tx('mod.king');
+      return tx("mod.king");
     },
     get lead() {
-      return tx('mod.king.lead');
+      return tx("mod.king.lead");
     },
     motifs: [
-      m('backRankMate'),
-      m('mateIn2'),
-      m('attackingF2F7'),
-      m('exposedKing'),
-      m('discoveredCheck'),
-      m('doubleCheck'),
-      m('sacrifice'),
+      m("backRankMate"),
+      m("mateIn2"),
+      m("attackingF2F7"),
+      m("exposedKing"),
+      m("discoveredCheck"),
+      m("doubleCheck"),
+      m("sacrifice"),
     ],
   },
   {
-    id: 'defenders',
+    id: "defenders",
     get title() {
-      return tx('mod.defenders');
+      return tx("mod.defenders");
     },
     get lead() {
-      return tx('mod.defenders.lead');
+      return tx("mod.defenders.lead");
     },
     motifs: [
-      m('capturingDefender'),
-      m('deflection'),
-      m('attraction'),
-      m('interference'),
-      m('clearance'),
-      m('xRayAttack'),
+      m("capturingDefender"),
+      m("deflection"),
+      m("attraction"),
+      m("interference"),
+      m("clearance"),
+      m("xRayAttack"),
     ],
   },
   {
-    id: 'subtle',
+    id: "subtle",
     get title() {
-      return tx('mod.subtle');
+      return tx("mod.subtle");
     },
     get lead() {
-      return tx('mod.subtle.lead');
+      return tx("mod.subtle.lead");
     },
     motifs: [
-      m('intermezzo'),
-      m('quietMove'),
-      m('defensiveMove'),
-      m('advancedPawn'),
+      m("intermezzo"),
+      m("quietMove"),
+      m("defensiveMove"),
+      m("advancedPawn"),
     ],
   },
 ];
@@ -117,8 +117,16 @@ let motifIndex = new Map(ALL_MOTIFS.map((x) => [x.theme, x]));
 
 export function setTacticsExtra(extra: Record<string, Motif[]>) {
   // Object.create keeps the module's title and lead in the app's language (a spread would copy today's words).
-  merged = MODULES.map((mod) => (extra[mod.id]?.length ? Object.assign(Object.create(mod) as Module, { motifs: [...mod.motifs, ...extra[mod.id]] }) : mod));
-  motifIndex = new Map(merged.flatMap((mod) => mod.motifs).map((x) => [x.theme, x]));
+  merged = MODULES.map((mod) =>
+    extra[mod.id]?.length
+      ? Object.assign(Object.create(mod) as Module, {
+          motifs: [...mod.motifs, ...extra[mod.id]],
+        })
+      : mod,
+  );
+  motifIndex = new Map(
+    merged.flatMap((mod) => mod.motifs).map((x) => [x.theme, x]),
+  );
 }
 
 /** The modules with your own motifs in them. */
@@ -129,13 +137,13 @@ export const motifByTheme = (theme: string) => motifIndex.get(theme);
 /** Themes that count as a tactical motif when deciding whether a puzzle combines several. */
 export const COMBINATION_THEMES = new Set([
   ...ALL_MOTIFS.map((x) => x.theme),
-  'discoveredCheck',
-  'overloading',
-  'mateIn3',
-  'mateIn4',
-  'smotheredMate',
-  'promotion',
-  'underPromotion',
+  "discoveredCheck",
+  "overloading",
+  "mateIn3",
+  "mateIn4",
+  "smotheredMate",
+  "promotion",
+  "underPromotion",
 ]);
 
 /** Sizes and difficulty of the phases. Rating offsets are added to your tactics rating when a set is made. */
@@ -147,39 +155,39 @@ export const PHASES = {
   woodpecker: { cycles: 3, pass: 0.85, speedup: 0.6, size: 200, offset: -100 },
 } as const;
 
-export type PhaseId = 'learn' | 'mix' | 'combine' | 'woodpecker';
+export type PhaseId = "learn" | "mix" | "combine" | "woodpecker";
 
 export const PHASE_INFO: Record<PhaseId, { title: string; why: string }> = {
   learn: {
     get title() {
-      return tx('tphase.learn');
+      return tx("tphase.learn");
     },
     get why() {
-      return tx('tphase.learn.why');
+      return tx("tphase.learn.why");
     },
   },
   mix: {
     get title() {
-      return tx('tphase.mix');
+      return tx("tphase.mix");
     },
     get why() {
-      return tx('tphase.mix.why');
+      return tx("tphase.mix.why");
     },
   },
   combine: {
     get title() {
-      return tx('tphase.combine');
+      return tx("tphase.combine");
     },
     get why() {
-      return tx('tphase.combine.why');
+      return tx("tphase.combine.why");
     },
   },
   woodpecker: {
     get title() {
-      return tx('tphase.woodpecker');
+      return tx("tphase.woodpecker");
     },
     get why() {
-      return tx('tphase.woodpecker.why');
+      return tx("tphase.woodpecker.why");
     },
   },
 };
@@ -195,10 +203,34 @@ export interface Rung {
 
 /** The mate ladder: the board stays still while you calculate the whole line. */
 export const MATE_LADDER: Rung[] = [
-  { theme: 'mateIn2', get title() { return tx('rung.mateIn2'); }, depth: 2 },
-  { theme: 'mateIn3', get title() { return tx('rung.mateIn3'); }, depth: 3 },
-  { theme: 'mateIn4', get title() { return tx('rung.mateIn4'); }, depth: 4 },
-  { theme: 'mateIn5', get title() { return tx('rung.mateIn5'); }, depth: 5 },
+  {
+    theme: "mateIn2",
+    get title() {
+      return tx("rung.mateIn2");
+    },
+    depth: 2,
+  },
+  {
+    theme: "mateIn3",
+    get title() {
+      return tx("rung.mateIn3");
+    },
+    depth: 3,
+  },
+  {
+    theme: "mateIn4",
+    get title() {
+      return tx("rung.mateIn4");
+    },
+    depth: 4,
+  },
+  {
+    theme: "mateIn5",
+    get title() {
+      return tx("rung.mateIn5");
+    },
+    depth: 5,
+  },
 ];
 
 export const MAX_GHOST_DEPTH = 10;

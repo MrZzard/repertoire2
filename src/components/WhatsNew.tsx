@@ -1,8 +1,13 @@
-import { useEffect, useState } from 'react';
-import { feedbackHref, markVersionSeen, newsToShow, type ChangelogEntry } from '../lib/changelog';
-import { t, useLang } from '../lib/i18n';
-import { useApp } from '../lib/store';
-import { Dialog } from './Dialog';
+import { useEffect, useState } from "react";
+import {
+  type ChangelogEntry,
+  feedbackHref,
+  markVersionSeen,
+  newsToShow,
+} from "../lib/changelog";
+import { t, useLang } from "../lib/i18n";
+import { useApp } from "../lib/store";
+import { Dialog } from "./Dialog";
 
 /** Once after an update: what is new in this version. Not for someone who has just started (nothing was old to them). */
 export function WhatsNew() {
@@ -19,18 +24,22 @@ export function WhatsNew() {
     setEntry(null);
   };
   return (
-    <Dialog title={t('news.title', { version: entry.version })} onClose={close}>
+    <Dialog title={t("news.title", { version: entry.version })} onClose={close}>
       <ul className="whats-new">
         {entry.items.map((it) => (
           <li key={it}>{it}</li>
         ))}
       </ul>
       <div className="small muted">
-        {t('news.feedback')} <a href={feedbackHref()} target="_blank" rel="noreferrer">{t('footer.feedback')}</a>.
+        {t("news.feedback")}{" "}
+        <a href={feedbackHref()} target="_blank" rel="noreferrer">
+          {t("footer.feedback")}
+        </a>
+        .
       </div>
-      <div className="row" style={{ justifyContent: 'flex-end' }}>
+      <div className="row" style={{ justifyContent: "flex-end" }}>
         <button className="btn primary" autoFocus onClick={close}>
-          {t('news.ok')}
+          {t("news.ok")}
         </button>
       </div>
     </Dialog>

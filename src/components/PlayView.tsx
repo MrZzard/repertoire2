@@ -1,34 +1,110 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { formatLine, keyToFen, moveFromBoard, playSan, posFromFen, START_KEY, turnOfKey, uciToArrow, type PlayedMove, type Side } from '../lib/chess';
-import { flagged, hasClock, newClock, press, resumedClock, runFor, showTime, stop, tcLabel, tcPgn, timeLeft, type ClockState, type TimeControl } from '../lib/clock';
-import { formatDate, gameId, speedFromTimeControl, type GameResult, type PlayedGame } from '../lib/games';
-import { flushGames, holdForGame, useGames, useRatings, type PlayerRatings } from '../lib/gamesStore';
-import { positionKeys, prepCheck } from '../lib/insights';
-import { CATEGORY_NAMES, categoryOf, RATING_CATEGORIES, runsOf, showRating, stakes, type CategoryRating, type RatingCategory, type RatingRun, type Ratings } from '../lib/rating';
-import { useAnalysisQueue } from '../lib/analyzer';
-import { playMoveSound, playSound } from '../lib/sound';
-import { materialDiff, type Captured } from '../lib/material';
-import { createElement } from 'react';
-import { loadMaia, MAIA_DOWNLOAD_MB, MAIA_MAX, MAIA_MIN, isMaiaDownloaded, useMaia } from '../lib/maia';
-import { chooseOpponentMove, type MoveSource, type OpponentSettings } from '../lib/opponent';
-import { edgeId, findMove, movesAt, type Repertoire } from '../lib/repertoire';
-import { isLeech, State } from '../lib/srs';
-import { judge, winFor } from '../lib/analysis';
-import { evaluate } from '../lib/evaluate';
-import { ALL_IN_PLAY, scopedReps, useScopeOf, type RepScope } from '../lib/repScope';
-import { activeProfile, activeRep, profileRating, useApp, type Profile } from '../lib/store';
-import { engine } from '../lib/engine';
-import { fetchExplorer, getToken, totalGames } from '../lib/lichess';
-import { Board, moveArrow, type Shape } from './Board';
-import { Dialog } from './Dialog';
-import { GameReview } from './GameReview';
-import { GameRow } from './GamesView';
-import { OpeningLabel } from './OpeningLabel';
-import { Icon } from './Icon';
-import { RatingChart } from './RatingChart';
-import { RatingDiff } from './RatingDiff';
-import { RepScopePicker } from './RepScopePicker';
-import { localized, rich, t, useLang, type MessageKey } from '../lib/i18n';
+import {
+  createElement,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { judge, winFor } from "../lib/analysis";
+import { useAnalysisQueue } from "../lib/analyzer";
+import {
+  formatLine,
+  keyToFen,
+  moveFromBoard,
+  type PlayedMove,
+  playSan,
+  posFromFen,
+  type Side,
+  START_KEY,
+  turnOfKey,
+  uciToArrow,
+} from "../lib/chess";
+import {
+  type ClockState,
+  flagged,
+  hasClock,
+  newClock,
+  press,
+  resumedClock,
+  runFor,
+  showTime,
+  stop,
+  type TimeControl,
+  tcLabel,
+  tcPgn,
+  timeLeft,
+} from "../lib/clock";
+import { engine } from "../lib/engine";
+import { evaluate } from "../lib/evaluate";
+import {
+  formatDate,
+  type GameResult,
+  gameId,
+  type PlayedGame,
+  speedFromTimeControl,
+} from "../lib/games";
+import {
+  flushGames,
+  holdForGame,
+  type PlayerRatings,
+  useGames,
+  useRatings,
+} from "../lib/gamesStore";
+import { localized, type MessageKey, rich, t, useLang } from "../lib/i18n";
+import { positionKeys, prepCheck } from "../lib/insights";
+import { fetchExplorer, getToken, totalGames } from "../lib/lichess";
+import {
+  isMaiaDownloaded,
+  loadMaia,
+  MAIA_DOWNLOAD_MB,
+  MAIA_MAX,
+  MAIA_MIN,
+  useMaia,
+} from "../lib/maia";
+import { type Captured, materialDiff } from "../lib/material";
+import {
+  chooseOpponentMove,
+  type MoveSource,
+  type OpponentSettings,
+} from "../lib/opponent";
+import {
+  CATEGORY_NAMES,
+  type CategoryRating,
+  categoryOf,
+  RATING_CATEGORIES,
+  type RatingCategory,
+  type RatingRun,
+  type Ratings,
+  runsOf,
+  showRating,
+  stakes,
+} from "../lib/rating";
+import { edgeId, findMove, movesAt, type Repertoire } from "../lib/repertoire";
+import {
+  ALL_IN_PLAY,
+  type RepScope,
+  scopedReps,
+  useScopeOf,
+} from "../lib/repScope";
+import { playMoveSound, playSound } from "../lib/sound";
+import { isLeech, State } from "../lib/srs";
+import {
+  activeProfile,
+  activeRep,
+  type Profile,
+  profileRating,
+  useApp,
+} from "../lib/store";
+import { Board, moveArrow, type Shape } from "./Board";
+import { Dialog } from "./Dialog";
+import { GameReview } from "./GameReview";
+import { GameRow } from "./GamesView";
+import { Icon } from "./Icon";
+import { OpeningLabel } from "./OpeningLabel";
+import { RatingChart } from "./RatingChart";
+import { RatingDiff } from "./RatingDiff";
+import { RepScopePicker } from "./RepScopePicker";
 
 interface GameConfig {
   start: PlayedMove[];
@@ -52,20 +128,29 @@ interface GameConfig {
   colours?: boolean;
 }
 
-const drawColour = (): Side => (Math.random() < 0.5 ? 'white' : 'black');
+const drawColour = (): Side => (Math.random() < 0.5 ? "white" : "black");
 
 export function levelName(level: number): string {
-  if (level < 1000) return t('pv.lvBeginner');
-  if (level < 1400) return t('pv.lvCasual');
-  if (level < 1800) return t('pv.lvClub');
-  if (level < 2100) return t('pv.lvStrongClub');
-  if (level < 2400) return t('pv.lvExpert');
-  return t('pv.lvMaster');
+  if (level < 1000) return t("pv.lvBeginner");
+  if (level < 1400) return t("pv.lvCasual");
+  if (level < 1800) return t("pv.lvClub");
+  if (level < 2100) return t("pv.lvStrongClub");
+  if (level < 2400) return t("pv.lvExpert");
+  return t("pv.lvMaster");
 }
 
-function readPrefs(): Partial<{ level: number; mode: OpponentSettings['mode']; coach: boolean; hints: boolean; colours: boolean; tc: TimeControl; rated: boolean; random: boolean }> {
+function readPrefs(): Partial<{
+  level: number;
+  mode: OpponentSettings["mode"];
+  coach: boolean;
+  hints: boolean;
+  colours: boolean;
+  tc: TimeControl;
+  rated: boolean;
+  random: boolean;
+}> {
   try {
-    return JSON.parse(localStorage.getItem('repertoire2-play-prefs') ?? '{}');
+    return JSON.parse(localStorage.getItem("repertoire2-play-prefs") ?? "{}");
   } catch {
     return {};
   }
@@ -88,12 +173,19 @@ interface SavedGame {
 }
 type Resume = SavedGame & { arrivedAt: number };
 
-const CURRENT_KEY = 'repertoire2-play-current';
+const CURRENT_KEY = "repertoire2-play-current";
 
 function readCurrent(profileId: string | null): Resume | null {
   try {
-    const g = JSON.parse(localStorage.getItem(CURRENT_KEY) ?? 'null') as SavedGame | null;
-    return g && g.profileId === profileId && g.config?.rated && Array.isArray(g.moves) ? { ...g, arrivedAt: Date.now() } : null;
+    const g = JSON.parse(
+      localStorage.getItem(CURRENT_KEY) ?? "null",
+    ) as SavedGame | null;
+    return g &&
+      g.profileId === profileId &&
+      g.config?.rated &&
+      Array.isArray(g.moves)
+      ? { ...g, arrivedAt: Date.now() }
+      : null;
   } catch {
     return null;
   }
@@ -109,7 +201,9 @@ function writeCurrent(g: SavedGame) {
 
 function clearCurrent(startedAt: number) {
   try {
-    const g = JSON.parse(localStorage.getItem(CURRENT_KEY) ?? 'null') as SavedGame | null;
+    const g = JSON.parse(
+      localStorage.getItem(CURRENT_KEY) ?? "null",
+    ) as SavedGame | null;
     if (g?.startedAt === startedAt) localStorage.removeItem(CURRENT_KEY);
   } catch {
     /* ignore */
@@ -119,14 +213,21 @@ function clearCurrent(startedAt: number) {
 export function PlayView() {
   useLang();
   const profileId = useApp((s) => s.data.activeProfileId);
-  const [session, setSession] = useState<{ config: GameConfig; resume?: Resume } | null>(() => {
+  const [session, setSession] = useState<{
+    config: GameConfig;
+    resume?: Resume;
+  } | null>(() => {
     const cur = readCurrent(profileId);
     return cur ? { config: cur.config, resume: cur } : null;
   });
   const [round, setRound] = useState(0);
   // A practice game opened from the history: its review, with the analysis.
   const openId = useApp((s) => s.openGameId);
-  const review = useGames((s) => (openId ? s.data.games.find((g) => g.id === openId && g.source === 'practice') : undefined));
+  const review = useGames((s) =>
+    openId
+      ? s.data.games.find((g) => g.id === openId && g.source === "practice")
+      : undefined,
+  );
   // Opening a game's review ends the game on the board (it is saved); coming back shows the setup and the history,
   // or the rated game still in progress.
   useEffect(() => {
@@ -148,8 +249,18 @@ export function PlayView() {
         onRematch={() => {
           const c = session.config;
           // A series goes on with the next reply (and starts again after the last).
-          const next = c.series ? { ...c, series: { ...c.series, index: (c.series.index + 1) % c.series.sans.length } } : c;
-          setSession({ config: next.randomColour ? { ...next, color: drawColour() } : next });
+          const next = c.series
+            ? {
+                ...c,
+                series: {
+                  ...c.series,
+                  index: (c.series.index + 1) % c.series.sans.length,
+                },
+              }
+            : c;
+          setSession({
+            config: next.randomColour ? { ...next, color: drawColour() } : next,
+          });
           setRound((r) => r + 1);
         }}
       />
@@ -172,8 +283,16 @@ export function PlayView() {
 }
 
 /** A resumed game waits until the opponent is loaded again (after a reload); that time costs nobody anything. */
-function WhenMaiaReady({ children, onGiveUp }: { children: React.ReactNode; onGiveUp: () => void }) {
-  const [ready, setReady] = useState(() => useMaia.getState().status === 'ready');
+function WhenMaiaReady({
+  children,
+  onGiveUp,
+}: {
+  children: React.ReactNode;
+  onGiveUp: () => void;
+}) {
+  const [ready, setReady] = useState(
+    () => useMaia.getState().status === "ready",
+  );
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -192,22 +311,28 @@ function WhenMaiaReady({ children, onGiveUp }: { children: React.ReactNode; onGi
   }, [attempt]);
   if (ready) return <>{children}</>;
   return (
-    <div style={{ maxWidth: 560, margin: '40px auto' }} className="card card-pad stack">
-      <h2>{t('pv.ratedGame')}</h2>
+    <div
+      style={{ maxWidth: 560, margin: "40px auto" }}
+      className="card card-pad stack"
+    >
+      <h2>{t("pv.ratedGame")}</h2>
       {error ? (
         <>
           <div className="notice error small">{error}</div>
           <div className="row wrap">
-            <button className="btn primary" onClick={() => setAttempt((a) => a + 1)}>
-              {t('pv.tryAgain')}
+            <button
+              className="btn primary"
+              onClick={() => setAttempt((a) => a + 1)}
+            >
+              {t("pv.tryAgain")}
             </button>
             <button className="btn ghost" onClick={onGiveUp}>
-              {t('pv.giveUp')}
+              {t("pv.giveUp")}
             </button>
           </div>
         </>
       ) : (
-        <div className="muted">{t('pv.resuming')}</div>
+        <div className="muted">{t("pv.resuming")}</div>
       )}
     </div>
   );
@@ -227,30 +352,55 @@ const TC_PRESETS: TimeControl[] = [
 ];
 
 /** Minutes per side (0 = no clock) and the increment, with the usual choices as shortcuts. */
-function TimeSetting({ tc, onChange }: { tc: TimeControl; onChange: (tc: TimeControl) => void }) {
+function TimeSetting({
+  tc,
+  onChange,
+}: {
+  tc: TimeControl;
+  onChange: (tc: TimeControl) => void;
+}) {
   return (
     <div className="field">
       <label>
-        {rich('pv.time', { tc: <span className="num">{hasClock(tc) ? t('pv.tc', { m: tc.minutes, s: tc.increment }) : t('pv.noClock')}</span> })}
+        {rich("pv.time", {
+          tc: (
+            <span className="num">
+              {hasClock(tc)
+                ? t("pv.tc", { m: tc.minutes, s: tc.increment })
+                : t("pv.noClock")}
+            </span>
+          ),
+        })}
       </label>
       <div className="row wrap" style={{ gap: 6 }}>
         {TC_PRESETS.map((p) => (
           <span
             key={tcLabel(p)}
-            className={`chip ${tc.minutes === p.minutes && (tc.increment === p.increment || !hasClock(p)) ? 'on' : ''}`}
+            className={`chip ${tc.minutes === p.minutes && (tc.increment === p.increment || !hasClock(p)) ? "on" : ""}`}
             onClick={() => onChange(p)}
           >
-            {hasClock(p) ? tcLabel(p) : '∞'}
+            {hasClock(p) ? tcLabel(p) : "∞"}
           </span>
         ))}
       </div>
       <div className="tc-sliders">
         <label className="small muted">
-          {rich('pv.minutes', { n: <b className="num">{tc.minutes || '∞'}</b> })}
-          <input type="range" min={0} max={60} step={1} value={tc.minutes} onChange={(e) => onChange({ ...tc, minutes: Number(e.target.value) })} />
+          {rich("pv.minutes", {
+            n: <b className="num">{tc.minutes || "∞"}</b>,
+          })}
+          <input
+            type="range"
+            min={0}
+            max={60}
+            step={1}
+            value={tc.minutes}
+            onChange={(e) =>
+              onChange({ ...tc, minutes: Number(e.target.value) })
+            }
+          />
         </label>
-        <label className={`small muted ${hasClock(tc) ? '' : 'disabled'}`}>
-          {rich('pv.increment', { n: <b className="num">{tc.increment} s</b> })}
+        <label className={`small muted ${hasClock(tc) ? "" : "disabled"}`}>
+          {rich("pv.increment", { n: <b className="num">{tc.increment} s</b> })}
           <input
             type="range"
             min={0}
@@ -258,11 +408,13 @@ function TimeSetting({ tc, onChange }: { tc: TimeControl; onChange: (tc: TimeCon
             step={1}
             value={tc.increment}
             disabled={!hasClock(tc)}
-            onChange={(e) => onChange({ ...tc, increment: Number(e.target.value) })}
+            onChange={(e) =>
+              onChange({ ...tc, increment: Number(e.target.value) })
+            }
           />
         </label>
       </div>
-      <div className="help">{t('pv.timeHelp')}</div>
+      <div className="help">{t("pv.timeHelp")}</div>
     </div>
   );
 }
@@ -274,17 +426,20 @@ function PlayHistory({ ratings }: { ratings: Ratings }) {
   const current = useAnalysisQueue((s) => s.current);
   const [showAll, setShowAll] = useState(false);
   const games = useMemo(
-    () => all.filter((g) => g.source === 'practice' && g.profileId === profileId).sort((a, b) => b.playedAt - a.playedAt),
+    () =>
+      all
+        .filter((g) => g.source === "practice" && g.profileId === profileId)
+        .sort((a, b) => b.playedAt - a.playedAt),
     [all, profileId],
   );
   if (!games.length) return null;
   const shown = showAll ? games : games.slice(0, 8);
   const score = games.reduce(
     (acc, g) => {
-      const mine = g.myColor === 'white' ? '1-0' : '0-1';
+      const mine = g.myColor === "white" ? "1-0" : "0-1";
       if (g.result === mine) acc.w++;
-      else if (g.result === '1/2-1/2') acc.d++;
-      else if (g.result !== '*') acc.l++;
+      else if (g.result === "1/2-1/2") acc.d++;
+      else if (g.result !== "*") acc.l++;
       return acc;
     },
     { w: 0, d: 0, l: 0 },
@@ -292,24 +447,34 @@ function PlayHistory({ ratings }: { ratings: Ratings }) {
   return (
     <div className="card">
       <div className="section row wrap">
-        <h3>{t('pv.practiceGames')}</h3>
+        <h3>{t("pv.practiceGames")}</h3>
         <span className="spacer" />
         <span className="small muted">
-          {t('pv.score', { n: games.length, w: score.w, d: score.d, l: score.l })}
+          {t("pv.score", {
+            n: games.length,
+            w: score.w,
+            d: score.d,
+            l: score.l,
+          })}
         </span>
       </div>
       <div className="section small muted" style={{ paddingTop: 0 }}>
-        {t('pv.openHelp')}
+        {t("pv.openHelp")}
       </div>
       <div className="game-list">
         {shown.map((g) => (
-          <GameRow key={g.id} game={g} analysing={current === g.id} rating={ratings.byGame.get(g.id)} />
+          <GameRow
+            key={g.id}
+            game={g}
+            analysing={current === g.id}
+            rating={ratings.byGame.get(g.id)}
+          />
         ))}
       </div>
       {games.length > shown.length && (
         <div className="section">
           <button className="btn sm ghost" onClick={() => setShowAll(true)}>
-            {t('pv.showAll', { n: games.length })}
+            {t("pv.showAll", { n: games.length })}
           </button>
         </div>
       )}
@@ -319,69 +484,122 @@ function PlayHistory({ ratings }: { ratings: Ratings }) {
 
 /** Your rating against Maia per tempo, run by run; pick a tempo for its graph, an earlier run to look back on, or
  *  start a new run. */
-function RatingCard({ ratings, preferred }: { ratings: PlayerRatings; preferred: RatingCategory | null }) {
+function RatingCard({
+  ratings,
+  preferred,
+}: {
+  ratings: PlayerRatings;
+  preferred: RatingCategory | null;
+}) {
   const profile = useApp(activeProfile)!;
   const reps = useApp((s) => s.data.repertoires);
   const all = useGames((s) => s.data.games);
-  const games = useMemo(() => all.filter((g) => g.profileId === profile.id && g.source === 'practice'), [all, profile.id]);
+  const games = useMemo(
+    () =>
+      all.filter((g) => g.profileId === profile.id && g.source === "practice"),
+    [all, profile.id],
+  );
   const [viewed, setViewed] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [picked, setPicked] = useState<RatingCategory | null>(null);
-  const shownRun = ratings.runs.find((r) => r.run.id === viewed) ?? ratings.current;
+  const shownRun =
+    ratings.runs.find((r) => r.run.id === viewed) ?? ratings.current;
   const byCategory = shownRun.ratings.byCategory;
   const played = RATING_CATEGORIES.filter((c) => byCategory[c].games);
   // The tempo chosen in the setup when it has games, else the one played last.
-  const latest = played.slice().sort((a, b) => (byCategory[b].lastPlayed ?? 0) - (byCategory[a].lastPlayed ?? 0))[0];
-  const shown = picked && byCategory[picked].games ? picked : preferred && byCategory[preferred].games ? preferred : latest;
+  const latest = played
+    .slice()
+    .sort(
+      (a, b) =>
+        (byCategory[b].lastPlayed ?? 0) - (byCategory[a].lastPlayed ?? 0),
+    )[0];
+  const shown =
+    picked && byCategory[picked].games
+      ? picked
+      : preferred && byCategory[preferred].games
+        ? preferred
+        : latest;
   const book = useMemo(() => {
     const id = shownRun.run.repId;
     if (id === ALL_IN_PLAY)
-      return { label: t('pv.wholeInPlay'), side: null, ...bookStats(shownRun.games, (side) => scopedReps(reps, profile.id, side, ALL_IN_PLAY)) };
+      return {
+        label: t("pv.wholeInPlay"),
+        side: null,
+        ...bookStats(shownRun.games, (side) =>
+          scopedReps(reps, profile.id, side, ALL_IN_PLAY),
+        ),
+      };
     const rep = id ? reps.find((r) => r.id === id) : undefined;
     return rep
-      ? { label: `${rep.name} (${rep.side === 'white' ? `♔ ${t('hv.white')}` : `♚ ${t('hv.black')}`})`, side: rep.side, ...bookStats(shownRun.games, (side) => (side === rep.side ? [rep] : [])) }
+      ? {
+          label: `${rep.name} (${rep.side === "white" ? `♔ ${t("hv.white")}` : `♚ ${t("hv.black")}`})`,
+          side: rep.side,
+          ...bookStats(shownRun.games, (side) =>
+            side === rep.side ? [rep] : [],
+          ),
+        }
       : null;
   }, [shownRun, reps, profile.id]);
-  if (!ratings.runs.some((r) => r.games.length) && ratings.runs.length === 1) return null;
+  if (!ratings.runs.some((r) => r.games.length) && ratings.runs.length === 1)
+    return null;
   const isCurrent = shownRun === ratings.current;
   const { won, drawn, lost } = shownRun.record;
-  const repName = (id?: string) => (id === ALL_IN_PLAY ? t('pv.whole') : reps.find((r) => r.id === id)?.name);
+  const repName = (id?: string) =>
+    id === ALL_IN_PLAY ? t("pv.whole") : reps.find((r) => r.id === id)?.name;
   return (
     <div className="card card-pad stack">
       <div className="row wrap">
-        <h3>{t('pv.ratingTitle')}</h3>
+        <h3>{t("pv.ratingTitle")}</h3>
         <span className="spacer" />
-        <button className="btn sm" onClick={() => setCreating(true)} title={t('pv.newRunTitle')}>
-          <Icon name="refresh" size={14} /> {t('pv.newRun')}
+        <button
+          className="btn sm"
+          onClick={() => setCreating(true)}
+          title={t("pv.newRunTitle")}
+        >
+          <Icon name="refresh" size={14} /> {t("pv.newRun")}
         </button>
       </div>
       {ratings.runs.length > 1 && (
-        <div className="row wrap" style={{ gap: 6 }} role="tablist" aria-label={t('pv.runs')}>
+        <div
+          className="row wrap"
+          style={{ gap: 6 }}
+          role="tablist"
+          aria-label={t("pv.runs")}
+        >
           {ratings.runs.map((r) => (
             <span
               key={r.run.id}
               role="tab"
               aria-selected={r === shownRun}
-              className={`chip ${r === shownRun ? 'on' : ''}`}
+              className={`chip ${r === shownRun ? "on" : ""}`}
               onClick={() => {
                 setViewed(r === ratings.current ? null : r.run.id);
                 setPicked(null);
               }}
             >
               {r.run.name}
-              {r === ratings.current ? t('pv.now') : ''}
+              {r === ratings.current ? t("pv.now") : ""}
             </span>
           ))}
         </div>
       )}
       <div className="small muted run-summary">
         <b>{shownRun.run.name}</b>
-        {repName(shownRun.run.repId) ? ` · ${repName(shownRun.run.repId)}` : ''}
-        {shownRun.run.startedAt ? t('pv.started', { date: formatDate(shownRun.run.startedAt) }) : ''}
-        {t('pv.games', { n: shownRun.games.length })}
-        {shownRun.games.length ? t('pv.record', { w: won, d: drawn, l: lost }) : ''}
-        {shownRun.peak ? t('pv.peak', { n: Math.round(shownRun.peak.rating), cat: CATEGORY_NAMES[shownRun.peak.category].toLowerCase() }) : ''}
-        {!isCurrent ? t('pv.finished') : ''}
+        {repName(shownRun.run.repId) ? ` · ${repName(shownRun.run.repId)}` : ""}
+        {shownRun.run.startedAt
+          ? t("pv.started", { date: formatDate(shownRun.run.startedAt) })
+          : ""}
+        {t("pv.games", { n: shownRun.games.length })}
+        {shownRun.games.length
+          ? t("pv.record", { w: won, d: drawn, l: lost })
+          : ""}
+        {shownRun.peak
+          ? t("pv.peak", {
+              n: Math.round(shownRun.peak.rating),
+              cat: CATEGORY_NAMES[shownRun.peak.category].toLowerCase(),
+            })
+          : ""}
+        {!isCurrent ? t("pv.finished") : ""}
       </div>
       <div className="rating-tiles" role="tablist">
         {RATING_CATEGORIES.map((c) => {
@@ -391,33 +609,47 @@ function RatingCard({ ratings, preferred }: { ratings: PlayerRatings; preferred:
               key={c}
               role="tab"
               aria-selected={c === shown}
-              className={`stat rating-tile ${r.games ? '' : 'faint'} ${c === shown ? 'on' : ''}`}
+              className={`stat rating-tile ${r.games ? "" : "faint"} ${c === shown ? "on" : ""}`}
               disabled={!r.games}
               onClick={() => setPicked(c)}
-              title={r.games ? t('pv.showGraph', { cat: CATEGORY_NAMES[c].toLowerCase() }) : undefined}
+              title={
+                r.games
+                  ? t("pv.showGraph", { cat: CATEGORY_NAMES[c].toLowerCase() })
+                  : undefined
+              }
             >
               <b>{showRating(r)}</b>
               <span>
-                {t('pv.catGames', { cat: CATEGORY_NAMES[c], n: r.games })}
+                {t("pv.catGames", { cat: CATEGORY_NAMES[c], n: r.games })}
               </span>
             </button>
           );
         })}
       </div>
       {shown ? (
-        <RatingChart ratings={shownRun.ratings} category={shown} games={games} />
+        <RatingChart
+          ratings={shownRun.ratings}
+          category={shown}
+          games={games}
+        />
       ) : (
-        <div className="small faint">{t('pv.noRated')}</div>
+        <div className="small faint">{t("pv.noRated")}</div>
       )}
       {book && (
         <div className="notice small book-stats">
           <b>{book.label}</b>
           {book.games ? (
             <>
-              {' · '}
-              {rich('pv.book', {
+              {" · "}
+              {rich("pv.book", {
                 n: book.games,
-                side: book.side ? t('pv.withSide', { side: t(book.side === 'white' ? 'side.white' : 'side.black') }) : '',
+                side: book.side
+                  ? t("pv.withSide", {
+                      side: t(
+                        book.side === "white" ? "side.white" : "side.black",
+                      ),
+                    })
+                  : "",
                 avg: book.avgMoves.toFixed(1),
                 you: book.youLeft,
                 maia: book.theyLeft,
@@ -425,21 +657,38 @@ function RatingCard({ ratings, preferred }: { ratings: PlayerRatings; preferred:
               })}
             </>
           ) : (
-            <>{t('pv.noRatedSide', { side: book.side ? t('pv.withSide', { side: t(book.side === 'white' ? 'side.white' : 'side.black') }) : '' })}</>
+            <>
+              {t("pv.noRatedSide", {
+                side: book.side
+                  ? t("pv.withSide", {
+                      side: t(
+                        book.side === "white" ? "side.white" : "side.black",
+                      ),
+                    })
+                  : "",
+              })}
+            </>
           )}
         </div>
       )}
-      <div className="help">
-        {t('pv.glicko')}
-      </div>
-      {creating && <NewRunDialog profile={profile} runs={ratings.runs.length} onClose={() => setCreating(false)} />}
+      <div className="help">{t("pv.glicko")}</div>
+      {creating && (
+        <NewRunDialog
+          profile={profile}
+          runs={ratings.runs.length}
+          onClose={() => setCreating(false)}
+        />
+      )}
     </div>
   );
 }
 
 /** How the rated games of a run followed your preparation (`repsFor` the colour of each game; none: not counted): for
  *  how many moves, and who left it first. */
-function bookStats(games: readonly PlayedGame[], repsFor: (side: Side) => Repertoire[]) {
+function bookStats(
+  games: readonly PlayedGame[],
+  repsFor: (side: Side) => Repertoire[],
+) {
   let n = 0;
   let plies = 0;
   let youLeft = 0;
@@ -450,65 +699,94 @@ function bookStats(games: readonly PlayedGame[], repsFor: (side: Side) => Repert
     if (!reps.length) continue;
     const c = prepCheck(g.moves, positionKeys(g.moves), reps, g.myColor);
     n++;
-    if (c.kind === 'none') continue;
+    if (c.kind === "none") continue;
     plies += c.ply;
-    if (c.kind === 'you-left') youLeft++;
-    else if (c.kind === 'opponent-left') theyLeft++;
+    if (c.kind === "you-left") youLeft++;
+    else if (c.kind === "opponent-left") theyLeft++;
     else end++;
   }
   return { games: n, avgMoves: n ? plies / n / 2 : 0, youLeft, theyLeft, end };
 }
 
 /** A new run: all ratings start again at 400; optionally named, and about one of your repertoires. */
-function NewRunDialog({ profile, runs, onClose }: { profile: Profile; runs: number; onClose: () => void }) {
+function NewRunDialog({
+  profile,
+  runs,
+  onClose,
+}: {
+  profile: Profile;
+  runs: number;
+  onClose: () => void;
+}) {
   const allReps = useApp((s) => s.data.repertoires);
-  const reps = useMemo(() => allReps.filter((r) => r.profileId === profile.id), [allReps, profile.id]);
+  const reps = useMemo(
+    () => allReps.filter((r) => r.profileId === profile.id),
+    [allReps, profile.id],
+  );
   const { updateProfile, showToast } = useApp.getState();
-  const [name, setName] = useState('');
-  const [repId, setRepId] = useState('');
+  const [name, setName] = useState("");
+  const [repId, setRepId] = useState("");
   const start = () => {
-    const run: RatingRun = { id: crypto.randomUUID(), name: name.trim() || t('pv.runN', { n: runs + 1 }), startedAt: Date.now(), ...(repId ? { repId } : {}) };
-    updateProfile(profile.id, { ratingRuns: [...(profile.ratingRuns ?? []), run] });
+    const run: RatingRun = {
+      id: crypto.randomUUID(),
+      name: name.trim() || t("pv.runN", { n: runs + 1 }),
+      startedAt: Date.now(),
+      ...(repId ? { repId } : {}),
+    };
+    updateProfile(profile.id, {
+      ratingRuns: [...(profile.ratingRuns ?? []), run],
+    });
     onClose();
-    showToast(t('pv.runStarted', { name: run.name }), {
-      label: t('tr.undo'),
+    showToast(t("pv.runStarted", { name: run.name }), {
+      label: t("tr.undo"),
       run: () => {
-        const p = useApp.getState().data.profiles.find((x) => x.id === profile.id);
-        if (p) updateProfile(p.id, { ratingRuns: (p.ratingRuns ?? []).filter((r) => r.id !== run.id) });
+        const p = useApp
+          .getState()
+          .data.profiles.find((x) => x.id === profile.id);
+        if (p)
+          updateProfile(p.id, {
+            ratingRuns: (p.ratingRuns ?? []).filter((r) => r.id !== run.id),
+          });
       },
     });
   };
   return (
-    <Dialog title={t('pv.newRunDialog')} onClose={onClose}>
+    <Dialog title={t("pv.newRunDialog")} onClose={onClose}>
       <div className="stack" style={{ gap: 12 }}>
-        <div className="small">
-          {t('pv.newRunHelp')}
+        <div className="small">{t("pv.newRunHelp")}</div>
+        <div className="field">
+          <label className="small">{t("pv.name")}</label>
+          <input
+            className="input"
+            autoFocus
+            value={name}
+            placeholder={t("pv.runPlaceholder", { n: runs + 1 })}
+            onChange={(e) => setName(e.target.value)}
+          />
         </div>
         <div className="field">
-          <label className="small">{t('pv.name')}</label>
-          <input className="input" autoFocus value={name} placeholder={t('pv.runPlaceholder', { n: runs + 1 })} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div className="field">
-          <label className="small">{t('pv.aboutOpening')}</label>
-          <select className="input" value={repId} onChange={(e) => setRepId(e.target.value)}>
-            <option value="">{t('pv.noOpening')}</option>
-            <option value={ALL_IN_PLAY}>{t('pv.wholeRandom')}</option>
+          <label className="small">{t("pv.aboutOpening")}</label>
+          <select
+            className="input"
+            value={repId}
+            onChange={(e) => setRepId(e.target.value)}
+          >
+            <option value="">{t("pv.noOpening")}</option>
+            <option value={ALL_IN_PLAY}>{t("pv.wholeRandom")}</option>
             {reps.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.name} ({t(r.side === 'white' ? 'hv.white' : 'hv.black')})
+                {r.name} ({t(r.side === "white" ? "hv.white" : "hv.black")})
               </option>
             ))}
           </select>
-          <div className="help">
-            {t('pv.runRepHelp')}
-          </div>
+          <div className="help">{t("pv.runRepHelp")}</div>
         </div>
-        <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <div className="row" style={{ justifyContent: "flex-end" }}>
           <button className="btn ghost" onClick={onClose}>
-            {t('tr.cancel')}
+            {t("tr.cancel")}
           </button>
           <button className="btn primary" onClick={start}>
-            {t('pv.startRun')}
+            {t("pv.startRun")}
           </button>
         </div>
       </div>
@@ -533,16 +811,27 @@ function RatedSetting(props: {
 }) {
   const { rated, canRate, current, level, fair } = props;
   const s = stakes(current, level, props.white);
-  const signed = (d: number) => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '±0');
+  const signed = (d: number) => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "±0");
   return (
     <div className="field">
-      <label className={`row ${canRate ? '' : 'disabled'}`} style={{ cursor: canRate ? 'pointer' : 'default' }}>
-        <input type="checkbox" checked={rated && canRate} disabled={!canRate} onChange={(e) => props.onRated(e.target.checked)} />
-        <b>{t('pv.rated')}</b>
+      <label
+        className={`row ${canRate ? "" : "disabled"}`}
+        style={{ cursor: canRate ? "pointer" : "default" }}
+      >
+        <input
+          type="checkbox"
+          checked={rated && canRate}
+          disabled={!canRate}
+          onChange={(e) => props.onRated(e.target.checked)}
+        />
+        <b>{t("pv.rated")}</b>
         {canRate && (
           <span className="muted">
-            {rich('pv.yourRating', { cat: props.category, n: <b className="num">{showRating(current)}</b> })}
-            {props.run ? ` · ${props.run}` : ''}
+            {rich("pv.yourRating", {
+              cat: props.category,
+              n: <b className="num">{showRating(current)}</b>,
+            })}
+            {props.run ? ` · ${props.run}` : ""}
           </span>
         )}
       </label>
@@ -551,16 +840,22 @@ function RatedSetting(props: {
       ) : rated ? (
         <>
           <div className="help">
-            {rich('pv.stakes', {
+            {rich("pv.stakes", {
               level,
               win: <span className="rating-diff up">{signed(s.win)}</span>,
-              draw: <span className={`rating-diff ${s.draw > 0 ? 'up' : s.draw < 0 ? 'down' : ''}`}>{signed(s.draw)}</span>,
+              draw: (
+                <span
+                  className={`rating-diff ${s.draw > 0 ? "up" : s.draw < 0 ? "down" : ""}`}
+                >
+                  {signed(s.draw)}
+                </span>
+              ),
               loss: <span className="rating-diff down">{signed(s.loss)}</span>,
             })}
           </div>
           {fair !== level && (
             <div className="help row wrap" style={{ gap: 6 }}>
-              {t('pv.fair')}
+              {t("pv.fair")}
               <button className="btn sm" onClick={() => props.onLevel(fair)}>
                 Maia {fair}
               </button>
@@ -568,7 +863,7 @@ function RatedSetting(props: {
           )}
         </>
       ) : (
-        <div className="help">{t('pv.casualHelp')}</div>
+        <div className="help">{t("pv.casualHelp")}</div>
       )}
     </div>
   );
@@ -582,16 +877,38 @@ interface Reply {
 }
 
 /** The opponent's possible moves in a position: what people play there (most played first) and what you prepared. */
-function useOpponentReplies(key: string | null, side: Side, profile: Profile, scope: RepScope): Reply[] | null {
+function useOpponentReplies(
+  key: string | null,
+  side: Side,
+  profile: Profile,
+  scope: RepScope,
+): Reply[] | null {
   const allReps = useApp((s) => s.data.repertoires);
-  const [db, setDb] = useState<{ key: string; moves: { san: string; share: number }[] } | null>(null);
+  const [db, setDb] = useState<{
+    key: string;
+    moves: { san: string; share: number }[];
+  } | null>(null);
   useEffect(() => {
     if (!key || !getToken()) return;
     let alive = true;
-    fetchExplorer({ db: 'lichess', fen: keyToFen(key), ratings: profile.ratings, speeds: profile.speeds })
+    fetchExplorer({
+      db: "lichess",
+      fen: keyToFen(key),
+      ratings: profile.ratings,
+      speeds: profile.speeds,
+    })
       .then((r) => {
         const total = totalGames(r);
-        if (alive) setDb({ key, moves: total ? r.moves.map((m) => ({ san: m.san, share: totalGames(m) / total })) : [] });
+        if (alive)
+          setDb({
+            key,
+            moves: total
+              ? r.moves.map((m) => ({
+                  san: m.san,
+                  share: totalGames(m) / total,
+                }))
+              : [],
+          });
       })
       .catch(() => alive && setDb({ key, moves: [] }));
     return () => {
@@ -601,11 +918,18 @@ function useOpponentReplies(key: string | null, side: Side, profile: Profile, sc
   return useMemo(() => {
     if (!key) return null;
     const reps = scopedReps(allReps, profile.id, side, scope);
-    const prepared = new Set(reps.flatMap((r) => movesAt(r, key).map((m) => m.san)));
+    const prepared = new Set(
+      reps.flatMap((r) => movesAt(r, key).map((m) => m.san)),
+    );
     const fromDb = db?.key === key ? db.moves : getToken() ? null : [];
     if (fromDb === null) return null; // still asking
-    const out: Reply[] = fromDb.map((m) => ({ ...m, prepared: prepared.has(m.san) }));
-    for (const san of prepared) if (!out.some((r) => r.san === san)) out.push({ san, share: 0, prepared: true });
+    const out: Reply[] = fromDb.map((m) => ({
+      ...m,
+      prepared: prepared.has(m.san),
+    }));
+    for (const san of prepared)
+      if (!out.some((r) => r.san === san))
+        out.push({ san, share: 0, prepared: true });
     return out.sort((a, b) => b.share - a.share);
   }, [key, db, allReps, profile.id, side, scope]);
 }
@@ -621,36 +945,59 @@ function ReplyChooser(props: {
 }) {
   const { replies, unticked } = props;
   const [all, setAll] = useState(false);
-  if (!replies) return <div className="small muted">{t('pv.lookingUp')}</div>;
+  if (!replies) return <div className="small muted">{t("pv.lookingUp")}</div>;
   if (!replies.length) return null;
   // The most played ones and every prepared one; the rest on request.
   const shown = all ? replies : replies.filter((r, i) => i < 8 || r.prepared);
   const chosen = replies.filter((r) => !unticked.has(r.san)).length;
-  const label = (san: string) => `${Math.floor(props.moveNo / 2) + 1}${props.moveNo % 2 ? '…' : '.'}${san}`;
+  const label = (san: string) =>
+    `${Math.floor(props.moveNo / 2) + 1}${props.moveNo % 2 ? "…" : "."}${san}`;
   return (
     <div className="stack reply-chooser" style={{ gap: 6 }}>
-      <div className="small muted">{t('pv.firstMove')}</div>
+      <div className="small muted">{t("pv.firstMove")}</div>
       <div className="row wrap" style={{ gap: 6 }}>
         {shown.map((r) => (
-          <label key={r.san} className={`chip ${unticked.has(r.san) ? '' : 'on'}`} style={{ cursor: 'pointer' }}>
-            <input type="checkbox" checked={!unticked.has(r.san)} onChange={() => props.onToggle(r.san)} style={{ margin: 0 }} />
+          <label
+            key={r.san}
+            className={`chip ${unticked.has(r.san) ? "" : "on"}`}
+            style={{ cursor: "pointer" }}
+          >
+            <input
+              type="checkbox"
+              checked={!unticked.has(r.san)}
+              onChange={() => props.onToggle(r.san)}
+              style={{ margin: 0 }}
+            />
             <b>{label(r.san)}</b>
-            <span className="faint num">{r.share ? `${Math.round(r.share * 1000) / 10}%` : t('pv.rare')}</span>
-            {!r.prepared && <span className="faint" title={t('pv.notPreparedTitle')}>{t('pv.notPrepared')}</span>}
+            <span className="faint num">
+              {r.share ? `${Math.round(r.share * 1000) / 10}%` : t("pv.rare")}
+            </span>
+            {!r.prepared && (
+              <span className="faint" title={t("pv.notPreparedTitle")}>
+                {t("pv.notPrepared")}
+              </span>
+            )}
           </label>
         ))}
         {!all && shown.length < replies.length && (
           <button className="btn sm ghost" onClick={() => setAll(true)}>
-            {t('pv.more', { n: replies.length - shown.length })}
+            {t("pv.more", { n: replies.length - shown.length })}
           </button>
         )}
       </div>
-      {!getToken() && <div className="small faint">{t('pv.connect')}</div>}
-      <label className="row small" style={{ gap: 6, cursor: 'pointer', fontWeight: 400 }}>
-        <input type="checkbox" checked={props.series} onChange={(e) => props.onSeries(e.target.checked)} />
-        {t('pv.series', { n: chosen })}
+      {!getToken() && <div className="small faint">{t("pv.connect")}</div>}
+      <label
+        className="row small"
+        style={{ gap: 6, cursor: "pointer", fontWeight: 400 }}
+      >
+        <input
+          type="checkbox"
+          checked={props.series}
+          onChange={(e) => props.onSeries(e.target.checked)}
+        />
+        {t("pv.series", { n: chosen })}
       </label>
-      {chosen === 0 && <div className="small notice">{t('pv.tickOne')}</div>}
+      {chosen === 0 && <div className="small notice">{t("pv.tickOne")}</div>}
     </div>
   );
 }
@@ -664,31 +1011,48 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
   const maia = useMaia();
   const prefs = readPrefs();
   const strengthId = useId();
-  const clampLevel = (r: number) => Math.min(MAIA_MAX, Math.max(MAIA_MIN, Math.round(r / 100) * 100));
+  const clampLevel = (r: number) =>
+    Math.min(MAIA_MAX, Math.max(MAIA_MIN, Math.round(r / 100) * 100));
   // From a game review: the opponent's rating in that game.
-  const [level, setLevel] = useState(setup?.level ? clampLevel(setup.level) : (prefs.level ?? clampLevel(profileRating(profile))));
+  const [level, setLevel] = useState(
+    setup?.level
+      ? clampLevel(setup.level)
+      : (prefs.level ?? clampLevel(profileRating(profile))),
+  );
   // A run about an opening is played with that repertoire's colour; one about your whole repertoire with either.
   const run = runsOf(profile.ratingRuns).at(-1)!;
-  const runRep = useApp((s) => (run.repId ? s.data.repertoires.find((r) => r.id === run.repId) : undefined));
-  const runColour = run.repId === ALL_IN_PLAY ? 'random' : runRep?.side;
-  const [color, setColor] = useState<Side | 'random'>(setup?.color ?? runColour ?? (prefs.random ? 'random' : undefined) ?? rep?.side ?? 'white');
+  const runRep = useApp((s) =>
+    run.repId ? s.data.repertoires.find((r) => r.id === run.repId) : undefined,
+  );
+  const runColour = run.repId === ALL_IN_PLAY ? "random" : runRep?.side;
+  const [color, setColor] = useState<Side | "random">(
+    setup?.color ??
+      runColour ??
+      (prefs.random ? "random" : undefined) ??
+      rep?.side ??
+      "white",
+  );
   useEffect(() => {
     if (runColour && !setup?.color) setColor(runColour);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run.id]);
   const scope = useScopeOf(profile.id);
-  const [mode, setMode] = useState<OpponentSettings['mode']>(prefs.mode ?? 'realistic');
+  const [mode, setMode] = useState<OpponentSettings["mode"]>(
+    prefs.mode ?? "realistic",
+  );
   const [coach, setCoach] = useState(prefs.coach ?? true);
   const [hints, setHints] = useState(prefs.hints ?? true);
   const [colours, setColours] = useState(prefs.colours ?? true);
-  const [tc, setTc] = useState<TimeControl>(prefs.tc ?? { minutes: 0, increment: 0 });
+  const [tc, setTc] = useState<TimeControl>(
+    prefs.tc ?? { minutes: 0, increment: 0 },
+  );
   const [rated, setRated] = useState(prefs.rated ?? true);
   const ratings = useRatings(profile.id);
   const category = hasClock(tc) ? categoryOf(tc) : null;
   // Rated: with a clock, from the starting position (a game from a chosen position is practice, not a rated game).
   const canRate = !!category && start.length === 0;
   const isRated = rated && canRate;
-  const current = ratings.byCategory[category ?? 'blitz'];
+  const current = ratings.byCategory[category ?? "blitz"];
   const fair = clampLevel(current.rating);
   // Rated games are a world of their own, apart from your Lichess (or typed-in) rating: the opponent starts at a fair
   // level for your rating against Maia in this tempo, and a level chosen here is not remembered for casual games.
@@ -705,16 +1069,31 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
   useEffect(() => {
     // A level taken over from a game is not remembered as your usual choice.
     localStorage.setItem(
-      'repertoire2-play-prefs',
-      JSON.stringify({ level: setup?.level ? (prefs.level ?? level) : level, mode, coach, hints, colours, tc, rated, random: color === 'random' }),
+      "repertoire2-play-prefs",
+      JSON.stringify({
+        level: setup?.level ? (prefs.level ?? level) : level,
+        mode,
+        coach,
+        hints,
+        colours,
+        tc,
+        rated,
+        random: color === "random",
+      }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level, mode, coach, hints, colours, tc, rated, color]);
 
   // From a position where the opponent is to move: its possible first moves, to choose which ones to meet.
   const startKey = start.at(-1)?.to ?? START_KEY;
-  const choosing = start.length > 0 && color !== 'random' && turnOfKey(startKey) !== color;
-  const replies = useOpponentReplies(choosing ? startKey : null, color === 'random' ? 'white' : color, profile, scope);
+  const choosing =
+    start.length > 0 && color !== "random" && turnOfKey(startKey) !== color;
+  const replies = useOpponentReplies(
+    choosing ? startKey : null,
+    color === "random" ? "white" : color,
+    profile,
+    scope,
+  );
   const [unticked, setUnticked] = useState<Set<string>>(new Set());
   const [series, setSeries] = useState(true);
   useEffect(() => setUnticked(new Set()), [startKey, color]);
@@ -726,15 +1105,18 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
       // Stockfish is not needed while playing (unless it colours your moves); free its memory for Maia (matters on
       // phones and tablets).
       if (isRated || !colours) engine.terminate();
-      const pickReplies = choosing && chosen.length > 0 && (series || chosen.length < (replies?.length ?? 0));
+      const pickReplies =
+        choosing &&
+        chosen.length > 0 &&
+        (series || chosen.length < (replies?.length ?? 0));
       await loadMaia();
       // Rated: the opponent plays like real opponents (not into your preparation), and no hints. Maia also takes into
       // account whom it plays; in a rated game it plays as against an equal, so "Maia 1200" is always the same
       // opponent, whatever your other ratings (its rating is its level).
       onStart({
         start,
-        color: color === 'random' ? drawColour() : color,
-        randomColour: color === 'random',
+        color: color === "random" ? drawColour() : color,
+        randomColour: color === "random",
         scope,
         coach: isRated ? false : coach,
         hints: !isRated && hints,
@@ -742,14 +1124,19 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
         ...(pickReplies
           ? series
             ? { series: { sans: chosen.map((r) => r.san), index: 0 } }
-            : { firstReplies: chosen.map((r) => ({ san: r.san, w: Math.max(r.share, 0.01) })) }
+            : {
+                firstReplies: chosen.map((r) => ({
+                  san: r.san,
+                  w: Math.max(r.share, 0.01),
+                })),
+              }
           : {}),
         tc,
         rated: isRated,
         settings: {
           level: shownLevel,
           playerRating: isRated ? shownLevel : profileRating(profile),
-          mode: isRated ? 'realistic' : mode,
+          mode: isRated ? "realistic" : mode,
           speeds: profile.speeds,
         },
       });
@@ -758,48 +1145,89 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
     }
   };
 
-  const busy = maia.status === 'downloading' || maia.status === 'loading';
+  const busy = maia.status === "downloading" || maia.status === "loading";
 
   return (
     <div className="stack studio-play-setup">
-      <div className="card card-pad stack studio-play-config" style={{ gap: 16 }}>
+      <div
+        className="card card-pad stack studio-play-config"
+        style={{ gap: 16 }}
+      >
         <div className="studio-play-intro">
-          <div className="studio-mini-kicker">{t('pv.kicker')}</div>
-          <h2>{t('pv.choose')}</h2>
-          <div className="muted">{t('pv.chooseLead')}</div>
+          <div className="studio-mini-kicker">{t("pv.kicker")}</div>
+          <h2>{t("pv.choose")}</h2>
+          <div className="muted">{t("pv.chooseLead")}</div>
         </div>
-        <div className="studio-play-modes" role="group" aria-label={t('pv.gameType')}>
-          <button type="button" className={!isRated ? 'on' : ''} aria-pressed={!isRated}
-            onClick={() => { setRated(false); setTc({ minutes: 0, increment: 0 }); }}>
-            <Icon name="train" size={18}/>
-            <span><b>{t('pv.casual')}</b><small>{t('pv.casualLead')}</small></span>
+        <div
+          className="studio-play-modes"
+          role="group"
+          aria-label={t("pv.gameType")}
+        >
+          <button
+            type="button"
+            className={!isRated ? "on" : ""}
+            aria-pressed={!isRated}
+            onClick={() => {
+              setRated(false);
+              setTc({ minutes: 0, increment: 0 });
+            }}
+          >
+            <Icon name="train" size={18} />
+            <span>
+              <b>{t("pv.casual")}</b>
+              <small>{t("pv.casualLead")}</small>
+            </span>
           </button>
-          <button type="button" className={isRated ? 'on' : ''} aria-pressed={isRated}
+          <button
+            type="button"
+            className={isRated ? "on" : ""}
+            aria-pressed={isRated}
             disabled={start.length !== 0}
-            title={t(start.length ? 'pv.ratedOnlyStart' : 'pv.ratedTitle')}
-            onClick={() => { setRated(true); if (!hasClock(tc)) setTc({ minutes: 10, increment: 5 }); }}>
-            <Icon name="target" size={18}/>
-            <span><b>{t('pv.ratedChallenge')}</b><small>{t('pv.ratedLead')}</small></span>
+            title={t(start.length ? "pv.ratedOnlyStart" : "pv.ratedTitle")}
+            onClick={() => {
+              setRated(true);
+              if (!hasClock(tc)) setTc({ minutes: 10, increment: 5 });
+            }}
+          >
+            <Icon name="target" size={18} />
+            <span>
+              <b>{t("pv.ratedChallenge")}</b>
+              <small>{t("pv.ratedLead")}</small>
+            </span>
           </button>
         </div>
 
         <div className="field">
-          <label>{t('pv.startFrom')}</label>
+          <label>{t("pv.startFrom")}</label>
           <div className="row wrap">
             <span>
               {setup?.label ? (
                 <>
-                  {setup.label} <span className="muted small">({start.length ? t('pv.moveToMove', { n: Math.floor(start.length / 2) + 1, side: t(turnOfKey(start.at(-1)!.to) === 'white' ? 'side.white' : 'side.black') }) : t('pv.startShort')})</span>
+                  {setup.label}{" "}
+                  <span className="muted small">
+                    (
+                    {start.length
+                      ? t("pv.moveToMove", {
+                          n: Math.floor(start.length / 2) + 1,
+                          side: t(
+                            turnOfKey(start.at(-1)!.to) === "white"
+                              ? "side.white"
+                              : "side.black",
+                          ),
+                        })
+                      : t("pv.startShort")}
+                    )
+                  </span>
                 </>
               ) : start.length ? (
                 formatLine(start.map((m) => m.san))
               ) : (
-                t('pv.startPos')
+                t("pv.startPos")
               )}
             </span>
             {start.length > 0 && (
               <button className="btn sm ghost" onClick={() => playFrom([])}>
-                <Icon name="x" size={14} /> {t('pv.fromMove1')}
+                <Icon name="x" size={14} /> {t("pv.fromMove1")}
               </button>
             )}
           </div>
@@ -824,33 +1252,61 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
 
         <div className="field">
           <label htmlFor={strengthId}>
-            {rich('pv.strength', { n: <span className="num">{shownLevel}</span>, name: <span className="muted">({levelName(shownLevel)})</span> })}
+            {rich("pv.strength", {
+              n: <span className="num">{shownLevel}</span>,
+              name: <span className="muted">({levelName(shownLevel)})</span>,
+            })}
           </label>
-          <input id={strengthId} type="range" min={MAIA_MIN} max={MAIA_MAX} step={100} value={shownLevel} onChange={(e) => chooseLevel(Number(e.target.value))} />
+          <input
+            id={strengthId}
+            type="range"
+            min={MAIA_MIN}
+            max={MAIA_MAX}
+            step={100}
+            value={shownLevel}
+            onChange={(e) => chooseLevel(Number(e.target.value))}
+          />
           <div className="range-scale small faint">
             <span>{MAIA_MIN}</span>
             {/* Under the player's own rating on the slider, kept clear of the end labels. */}
             <span
               className="range-mark"
-              style={{ left: `${Math.min(82, Math.max(18, (((isRated ? current.rating : profileRating(profile)) - MAIA_MIN) / (MAIA_MAX - MAIA_MIN)) * 100))}%` }}
+              style={{
+                left: `${Math.min(82, Math.max(18, (((isRated ? current.rating : profileRating(profile)) - MAIA_MIN) / (MAIA_MAX - MAIA_MIN)) * 100))}%`,
+              }}
             >
-              {isRated && category ? t('pv.yourCatRating', { cat: CATEGORY_NAMES[category].toLowerCase(), n: showRating(current) }) : t('pv.yourRatingAbout', { n: profileRating(profile) })}
+              {isRated && category
+                ? t("pv.yourCatRating", {
+                    cat: CATEGORY_NAMES[category].toLowerCase(),
+                    n: showRating(current),
+                  })
+                : t("pv.yourRatingAbout", { n: profileRating(profile) })}
             </span>
             <span>{MAIA_MAX}</span>
           </div>
         </div>
 
         <div className="field">
-          <label>{t('pv.youPlay')}</label>
+          <label>{t("pv.youPlay")}</label>
           <div className="row wrap">
-            <button className={`btn ${color === 'white' ? 'primary' : ''}`} onClick={() => setColor('white')}>
-              ♔ {t('hv.white')}
+            <button
+              className={`btn ${color === "white" ? "primary" : ""}`}
+              onClick={() => setColor("white")}
+            >
+              ♔ {t("hv.white")}
             </button>
-            <button className={`btn ${color === 'random' ? 'primary' : ''}`} onClick={() => setColor('random')} title={t('pv.randomTitle')}>
-              <span className="half-dot" aria-hidden /> {t('pv.random')}
+            <button
+              className={`btn ${color === "random" ? "primary" : ""}`}
+              onClick={() => setColor("random")}
+              title={t("pv.randomTitle")}
+            >
+              <span className="half-dot" aria-hidden /> {t("pv.random")}
             </button>
-            <button className={`btn ${color === 'black' ? 'primary' : ''}`} onClick={() => setColor('black')}>
-              ♚ {t('hv.black')}
+            <button
+              className={`btn ${color === "black" ? "primary" : ""}`}
+              onClick={() => setColor("black")}
+            >
+              ♚ {t("hv.black")}
             </button>
           </div>
         </div>
@@ -860,102 +1316,173 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
         <RatedSetting
           rated={rated}
           canRate={canRate}
-          reason={t(!category ? 'pv.needClock' : 'pv.casualFromPos')}
+          reason={t(!category ? "pv.needClock" : "pv.casualFromPos")}
           current={current}
-          run={run.id === 'first' ? null : run.name}
-          category={category ? CATEGORY_NAMES[category].toLowerCase() : ''}
+          run={run.id === "first" ? null : run.name}
+          category={category ? CATEGORY_NAMES[category].toLowerCase() : ""}
           level={shownLevel}
-          white={color !== 'black'}
+          white={color !== "black"}
           fair={fair}
           onRated={setRated}
           onLevel={setRatedPick}
         />
 
         <div className="field">
-          <label>{t('pv.choices')}</label>
-          <label className={`row ${isRated ? 'disabled' : ''}`} style={{ alignItems: 'flex-start', cursor: isRated ? 'default' : 'pointer' }}>
-            <input type="radio" checked={isRated || mode === 'realistic'} disabled={isRated} onChange={() => setMode('realistic')} style={{ marginTop: 4 }} />
+          <label>{t("pv.choices")}</label>
+          <label
+            className={`row ${isRated ? "disabled" : ""}`}
+            style={{
+              alignItems: "flex-start",
+              cursor: isRated ? "default" : "pointer",
+            }}
+          >
+            <input
+              type="radio"
+              checked={isRated || mode === "realistic"}
+              disabled={isRated}
+              onChange={() => setMode("realistic")}
+              style={{ marginTop: 4 }}
+            />
             <span>
-              <b>{t('pv.realistic')}</b>
-              <div className="help">
-                {t('pv.realisticHelp')}
-              </div>
+              <b>{t("pv.realistic")}</b>
+              <div className="help">{t("pv.realisticHelp")}</div>
             </span>
           </label>
-          <label className={`row ${isRated ? 'disabled' : ''}`} style={{ alignItems: 'flex-start', cursor: isRated ? 'default' : 'pointer' }}>
-            <input type="radio" checked={!isRated && mode === 'repertoire'} disabled={isRated} onChange={() => setMode('repertoire')} style={{ marginTop: 4 }} />
+          <label
+            className={`row ${isRated ? "disabled" : ""}`}
+            style={{
+              alignItems: "flex-start",
+              cursor: isRated ? "default" : "pointer",
+            }}
+          >
+            <input
+              type="radio"
+              checked={!isRated && mode === "repertoire"}
+              disabled={isRated}
+              onChange={() => setMode("repertoire")}
+              style={{ marginTop: 4 }}
+            />
             <span>
-              <b>{t('pv.inside')}</b>
-              <div className="help">
-                {t('pv.insideHelp')}
-              </div>
+              <b>{t("pv.inside")}</b>
+              <div className="help">{t("pv.insideHelp")}</div>
             </span>
           </label>
-          <label className={`row ${isRated ? 'disabled' : ''}`} style={{ alignItems: 'flex-start', cursor: isRated ? 'default' : 'pointer' }}>
-            <input type="radio" checked={!isRated && mode === 'weak'} disabled={isRated} onChange={() => setMode('weak')} style={{ marginTop: 4 }} />
+          <label
+            className={`row ${isRated ? "disabled" : ""}`}
+            style={{
+              alignItems: "flex-start",
+              cursor: isRated ? "default" : "pointer",
+            }}
+          >
+            <input
+              type="radio"
+              checked={!isRated && mode === "weak"}
+              disabled={isRated}
+              onChange={() => setMode("weak")}
+              style={{ marginTop: 4 }}
+            />
             <span>
-              <b>{t('pv.weak')}</b>
-              <div className="help">
-                {t('pv.weakHelp')}
-              </div>
+              <b>{t("pv.weak")}</b>
+              <div className="help">{t("pv.weakHelp")}</div>
             </span>
           </label>
-          {isRated && <div className="help">{t('pv.ratedReal')}</div>}
-          {!getToken() && (
-            <div className="help">{t('pv.tipConnect')}</div>
-          )}
+          {isRated && <div className="help">{t("pv.ratedReal")}</div>}
+          {!getToken() && <div className="help">{t("pv.tipConnect")}</div>}
         </div>
 
         <div className="field">
-          <label>{t('pv.help')}{isRated ? t('pv.notRated') : ''}</label>
-          <label className={`row ${isRated ? 'disabled' : ''}`} style={{ cursor: isRated ? 'default' : 'pointer', fontWeight: 400 }}>
-            <input type="checkbox" checked={coach && !isRated} disabled={isRated} onChange={(e) => setCoach(e.target.checked)} />
-            {t('pv.coach')}
+          <label>
+            {t("pv.help")}
+            {isRated ? t("pv.notRated") : ""}
           </label>
-          <label className={`row ${isRated ? 'disabled' : ''}`} style={{ cursor: isRated ? 'default' : 'pointer', fontWeight: 400 }}>
-            <input type="checkbox" checked={hints && !isRated} disabled={isRated} onChange={(e) => setHints(e.target.checked)} />
-            {t('pv.hints')}
+          <label
+            className={`row ${isRated ? "disabled" : ""}`}
+            style={{ cursor: isRated ? "default" : "pointer", fontWeight: 400 }}
+          >
+            <input
+              type="checkbox"
+              checked={coach && !isRated}
+              disabled={isRated}
+              onChange={(e) => setCoach(e.target.checked)}
+            />
+            {t("pv.coach")}
           </label>
-          <label className={`row ${isRated ? 'disabled' : ''}`} style={{ cursor: isRated ? 'default' : 'pointer', fontWeight: 400 }}>
-            <input type="checkbox" checked={colours && !isRated} disabled={isRated} onChange={(e) => setColours(e.target.checked)} />
-            {t('pv.colours')}
+          <label
+            className={`row ${isRated ? "disabled" : ""}`}
+            style={{ cursor: isRated ? "default" : "pointer", fontWeight: 400 }}
+          >
+            <input
+              type="checkbox"
+              checked={hints && !isRated}
+              disabled={isRated}
+              onChange={(e) => setHints(e.target.checked)}
+            />
+            {t("pv.hints")}
+          </label>
+          <label
+            className={`row ${isRated ? "disabled" : ""}`}
+            style={{ cursor: isRated ? "default" : "pointer", fontWeight: 400 }}
+          >
+            <input
+              type="checkbox"
+              checked={colours && !isRated}
+              disabled={isRated}
+              onChange={(e) => setColours(e.target.checked)}
+            />
+            {t("pv.colours")}
           </label>
         </div>
         <div className="field">
-          <RepScopePicker profileId={profile.id} side={color === 'random' ? undefined : color} label={t('pv.scopeLabel')} />
-          <div className="help">
-            {t('pv.scopeHelp')}
-          </div>
+          <RepScopePicker
+            profileId={profile.id}
+            side={color === "random" ? undefined : color}
+            label={t("pv.scopeLabel")}
+          />
+          <div className="help">{t("pv.scopeHelp")}</div>
         </div>
 
-        {maia.status === 'downloading' && (
+        {maia.status === "downloading" && (
           <div className="stack" style={{ gap: 4 }}>
-            <div className="small muted">{t('pv.downloading', { n: maia.progress })}</div>
+            <div className="small muted">
+              {t("pv.downloading", { n: maia.progress })}
+            </div>
             <div className="progress">
               <div style={{ width: `${maia.progress}%` }} />
             </div>
           </div>
         )}
-        {(error || maia.error) && <div className="notice error small">{error || maia.error}</div>}
+        {(error || maia.error) && (
+          <div className="notice error small">{error || maia.error}</div>
+        )}
 
         <div className="row wrap">
-          <button className="btn primary" disabled={busy || (choosing && !!replies?.length && chosen.length === 0)} onClick={go}>
-            <Icon name="play" size={16} />{' '}
-            {busy ? t('pv.preparing') : downloaded === false ? t('pv.download', { mb: MAIA_DOWNLOAD_MB }) : t('pv.startGame')}
+          <button
+            className="btn primary"
+            disabled={
+              busy || (choosing && !!replies?.length && chosen.length === 0)
+            }
+            onClick={go}
+          >
+            <Icon name="play" size={16} />{" "}
+            {busy
+              ? t("pv.preparing")
+              : downloaded === false
+                ? t("pv.download", { mb: MAIA_DOWNLOAD_MB })
+                : t("pv.startGame")}
           </button>
-          {downloaded === false && <span className="small muted">{t('pv.oneTime')}</span>}
+          {downloaded === false && (
+            <span className="small muted">{t("pv.oneTime")}</span>
+          )}
         </div>
       </div>
       <RatingCard ratings={ratings} preferred={category} />
       <PlayHistory ratings={ratings} />
-      <div className="help">
-        {t('pv.maiaAbout')}
-      </div>
+      <div className="help">{t("pv.maiaAbout")}</div>
     </div>
   );
 }
 
-type Source = MoveSource | 'you' | 'start';
+type Source = MoveSource | "you" | "start";
 
 interface Result {
   text: string;
@@ -963,9 +1490,9 @@ interface Result {
   termination: string;
 }
 
-const winner = (side: Side): GameResult => (side === 'white' ? '1-0' : '0-1');
-const sideName = (side: Side) => t(side === 'white' ? 'pv.white' : 'pv.black');
-const otherSide = (side: Side): Side => (side === 'white' ? 'black' : 'white');
+const winner = (side: Side): GameResult => (side === "white" ? "1-0" : "0-1");
+const sideName = (side: Side) => t(side === "white" ? "pv.white" : "pv.black");
+const otherSide = (side: Side): Side => (side === "white" ? "black" : "white");
 
 function isGameOver(key: string, history: string[]): Result | null {
   const pos = posFromFen(keyToFen(key));
@@ -973,11 +1500,28 @@ function isGameOver(key: string, history: string[]): Result | null {
   if (outcome) {
     if (!outcome.winner)
       return pos.isStalemate()
-        ? { text: t('pv.stalemate'), result: '1/2-1/2', termination: 'Stalemate' }
-        : { text: t('pv.insufficient'), result: '1/2-1/2', termination: 'Insufficient material' };
-    return { text: t('pv.mate', { side: sideName(outcome.winner) }), result: winner(outcome.winner), termination: 'Checkmate' };
+        ? {
+            text: t("pv.stalemate"),
+            result: "1/2-1/2",
+            termination: "Stalemate",
+          }
+        : {
+            text: t("pv.insufficient"),
+            result: "1/2-1/2",
+            termination: "Insufficient material",
+          };
+    return {
+      text: t("pv.mate", { side: sideName(outcome.winner) }),
+      result: winner(outcome.winner),
+      termination: "Checkmate",
+    };
   }
-  if (history.filter((k) => k === key).length >= 3) return { text: t('pv.threefold'), result: '1/2-1/2', termination: 'Threefold repetition' };
+  if (history.filter((k) => k === key).length >= 3)
+    return {
+      text: t("pv.threefold"),
+      result: "1/2-1/2",
+      termination: "Threefold repetition",
+    };
   return null;
 }
 
@@ -985,14 +1529,38 @@ function isGameOver(key: string, history: string[]): Result | null {
 function timeout(key: string, side: Side): Result {
   const pos = posFromFen(keyToFen(key));
   if (pos.hasInsufficientMaterial(otherSide(side)))
-    return { text: t('pv.timeDraw', { side: sideName(side), other: sideName(otherSide(side)) }), result: '1/2-1/2', termination: 'Time forfeit' };
-  return { text: t('pv.onTime', { side: sideName(otherSide(side)) }), result: winner(otherSide(side)), termination: 'Time forfeit' };
+    return {
+      text: t("pv.timeDraw", {
+        side: sideName(side),
+        other: sideName(otherSide(side)),
+      }),
+      result: "1/2-1/2",
+      termination: "Time forfeit",
+    };
+  return {
+    text: t("pv.onTime", { side: sideName(otherSide(side)) }),
+    result: winner(otherSide(side)),
+    termination: "Time forfeit",
+  };
 }
 
 /** One side's clock: big digits, red when low, highlighted while it runs. */
-function ClockFace({ ms, running, low, label }: { ms: number; running: boolean; low: boolean; label: string }) {
+function ClockFace({
+  ms,
+  running,
+  low,
+  label,
+}: {
+  ms: number;
+  running: boolean;
+  low: boolean;
+  label: string;
+}) {
   return (
-    <div className={`clock ${running ? 'running' : ''} ${low ? 'low' : ''}`} aria-label={`${label}: ${showTime(ms)}`}>
+    <div
+      className={`clock ${running ? "running" : ""} ${low ? "low" : ""}`}
+      aria-label={`${label}: ${showTime(ms)}`}
+    >
       {showTime(ms)}
     </div>
   );
@@ -1002,12 +1570,34 @@ const LOW_TIME = 10_000;
 
 /** As on Lichess: the opponent's pieces one side is up (drawn like the board's pieces, in the colour of their owner),
  *  and its material advantage; the number always stays in view. */
-function CapturedPieces({ pieces, color, plus }: { pieces: Captured[]; color: Side; plus: number }) {
+function CapturedPieces({
+  pieces,
+  color,
+  plus,
+}: {
+  pieces: Captured[];
+  color: Side;
+  plus: number;
+}) {
   return (
-    <span className="material" title={pieces.length ? t('pv.up', { pieces: pieces.map((p) => t(`piece.${p}` as MessageKey)).join(', ') }) : undefined}>
+    <span
+      className="material"
+      title={
+        pieces.length
+          ? t("pv.up", {
+              pieces: pieces
+                .map((p) => t(`piece.${p}` as MessageKey))
+                .join(", "),
+            })
+          : undefined
+      }
+    >
       <span className="captured cg-wrap">
         {pieces.map((role, i) =>
-          createElement('piece', { key: i, className: `${role} ${color}${i > 0 && pieces[i - 1] !== role ? ' gap' : ''}` }),
+          createElement("piece", {
+            key: i,
+            className: `${role} ${color}${i > 0 && pieces[i - 1] !== role ? " gap" : ""}`,
+          }),
         )}
       </span>
       {plus > 0 && <span className="material-plus">+{plus}</span>}
@@ -1015,21 +1605,51 @@ function CapturedPieces({ pieces, color, plus }: { pieces: Captured[]; color: Si
   );
 }
 
-function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig; resume?: Resume; onNew: () => void; onRematch: () => void }) {
+function GameSession({
+  config,
+  resume,
+  onNew,
+  onRematch,
+}: {
+  config: GameConfig;
+  resume?: Resume;
+  onNew: () => void;
+  onRematch: () => void;
+}) {
   const profile = useApp(activeProfile)!;
   // Your repertoires for the colour you play: all in play, or the one picked (see repScope.ts).
   const allReps = useApp((s) => s.data.repertoires);
-  const myReps = useMemo(() => scopedReps(allReps, profile.id, config.color, config.scope ?? ALL_IN_PLAY), [allReps, profile.id, config.color, config.scope]);
-  const preparedAt = (key: string) => myReps.flatMap((r) => movesAt(r, key)).filter((m, i, all) => all.findIndex((x) => x.uci === m.uci) === i);
-  const inRep = (from: string, uci: string) => myReps.some((r) => !!findMove(r, from, uci));
+  const myReps = useMemo(
+    () =>
+      scopedReps(
+        allReps,
+        profile.id,
+        config.color,
+        config.scope ?? ALL_IN_PLAY,
+      ),
+    [allReps, profile.id, config.color, config.scope],
+  );
+  const preparedAt = (key: string) =>
+    myReps
+      .flatMap((r) => movesAt(r, key))
+      .filter((m, i, all) => all.findIndex((x) => x.uci === m.uci) === i);
+  const inRep = (from: string, uci: string) =>
+    myReps.some((r) => !!findMove(r, from, uci));
   const { openLine, showToast, openGame } = useApp.getState();
-  const [moves, setMoves] = useState<PlayedMove[]>(resume?.moves ?? config.start);
-  const [sources, setSources] = useState<Source[]>(resume?.sources ?? config.start.map(() => 'start'));
+  const [moves, setMoves] = useState<PlayedMove[]>(
+    resume?.moves ?? config.start,
+  );
+  const [sources, setSources] = useState<Source[]>(
+    resume?.sources ?? config.start.map(() => "start"),
+  );
   const [result, setResult] = useState<Result | null>(null);
   const [thinking, setThinking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
-  const [notice, setNotice] = useState<{ text: React.ReactNode; takeback?: boolean } | null>(null);
+  const [notice, setNotice] = useState<{
+    text: React.ReactNode;
+    takeback?: boolean;
+  } | null>(null);
   const [orientation, setOrientation] = useState<Side>(config.color);
   const alive = useRef(true);
   useEffect(
@@ -1043,11 +1663,23 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
   const tc = config.tc;
   const timed = hasClock(tc);
   const [clock, setClock] = useState<ClockState | null>(() =>
-    resume?.clock ? resumedClock(resume.clock, config.color, resume.savedAt, resume.arrivedAt, Date.now()) : timed ? newClock(tc) : null,
+    resume?.clock
+      ? resumedClock(
+          resume.clock,
+          config.color,
+          resume.savedAt,
+          resume.arrivedAt,
+          Date.now(),
+        )
+      : timed
+        ? newClock(tc)
+        : null,
   );
   const clockRef = useRef(clock);
   clockRef.current = clock;
-  const [moveClocks, setMoveClocks] = useState<(number | null)[]>(() => resume?.moveClocks ?? config.start.map(() => null));
+  const [moveClocks, setMoveClocks] = useState<(number | null)[]>(
+    () => resume?.moveClocks ?? config.start.map(() => null),
+  );
   const [, setTick] = useState(0);
   const lowWarned = useRef(!!clock && clock[config.color] < LOW_TIME);
 
@@ -1062,33 +1694,44 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
   const category = config.rated ? categoryOf(tc) : null;
   const ratingAtStart = useRef(
     category
-      ? ((step) => (step ? { rating: step.before, provisional: step.provisionalBefore } : ratings.byCategory[category]))(ratings.byGame.get(id))
+      ? ((step) =>
+          step
+            ? { rating: step.before, provisional: step.provisionalBefore }
+            : ratings.byCategory[category])(ratings.byGame.get(id))
       : null,
   ).current;
   const ratingStep = config.rated ? ratings.byGame.get(id) : undefined;
   const save = () => {
     const { moves: ms, moveClocks: cs } = record.current;
     // Only games in which you played a move.
-    const mine = ms.slice(config.start.length).some((m) => turnOfKey(m.from) === config.color);
+    const mine = ms
+      .slice(config.start.length)
+      .some((m) => turnOfKey(m.from) === config.color);
     if (!mine) return;
     // A rated game you leave before it ends is lost, as on Lichess.
     const r: Result | null =
       record.current.result ??
-      (config.rated ? { text: t('pv.left'), result: winner(otherSide(config.color)), termination: 'Abandoned' } : null);
+      (config.rated
+        ? {
+            text: t("pv.left"),
+            result: winner(otherSide(config.color)),
+            termination: "Abandoned",
+          }
+        : null);
     const me = { name: profile.name, elo: profileRating(profile) };
-    const maia = { name: 'Maia', elo: config.settings.level };
+    const maia = { name: "Maia", elo: config.settings.level };
     const now = Date.now();
     const game: PlayedGame = {
       id,
       profileId: profile.id,
-      source: 'practice',
-      white: config.color === 'white' ? me.name : maia.name,
-      black: config.color === 'black' ? me.name : maia.name,
-      whiteElo: config.color === 'white' ? me.elo : maia.elo,
-      blackElo: config.color === 'black' ? me.elo : maia.elo,
+      source: "practice",
+      white: config.color === "white" ? me.name : maia.name,
+      black: config.color === "black" ? me.name : maia.name,
+      whiteElo: config.color === "white" ? me.elo : maia.elo,
+      blackElo: config.color === "black" ? me.elo : maia.elo,
       myColor: config.color,
-      result: r?.result ?? '*',
-      termination: r?.termination ?? 'Unfinished',
+      result: r?.result ?? "*",
+      termination: r?.termination ?? "Unfinished",
       playedAt: now,
       speed: timed ? speedFromTimeControl(tcPgn(tc)) : undefined,
       timeControl: timed ? tcPgn(tc) : undefined,
@@ -1100,31 +1743,60 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
       updatedAt: now,
     };
     const games = useGames.getState();
-    if (games.data.games.some((g) => g.id === id)) games.updateGame(id, (g) => ({ ...game, addedAt: g.addedAt, dismissed: g.dismissed }));
+    if (games.data.games.some((g) => g.id === id))
+      games.updateGame(id, (g) => ({
+        ...game,
+        addedAt: g.addedAt,
+        dismissed: g.dismissed,
+      }));
     else games.addGames([game]);
   };
   useEffect(() => {
     if (result) save();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result]);
-  useEffect(() => () => {
-    if (!record.current.result) {
-      save();
-      persist();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(
+    () => () => {
+      if (!record.current.result) {
+        save();
+        persist();
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    },
+    [],
+  );
 
   // A rated game is kept from your first move on, as lost until it ends: closing or reloading the page cannot undo a
   // loss. And it is kept on this device as it stands, so you can come back to it (your clock runs meanwhile).
-  const myMoves = moves.slice(config.start.length).filter((m) => turnOfKey(m.from) === config.color).length;
+  const myMoves = moves
+    .slice(config.start.length)
+    .filter((m) => turnOfKey(m.from) === config.color).length;
   const ratedOn = config.rated && myMoves > 0 && !result;
   const persist = () => {
     if (!config.rated) return;
-    const { moves: ms, result: r, moveClocks: cs, sources: ss } = record.current;
+    const {
+      moves: ms,
+      result: r,
+      moveClocks: cs,
+      sources: ss,
+    } = record.current;
     if (r) return clearCurrent(startedAt);
-    if (!ms.slice(config.start.length).some((m) => turnOfKey(m.from) === config.color)) return;
-    writeCurrent({ profileId: profile.id, startedAt, config, moves: ms, sources: ss, moveClocks: cs, clock: clockRef.current, savedAt: Date.now() });
+    if (
+      !ms
+        .slice(config.start.length)
+        .some((m) => turnOfKey(m.from) === config.color)
+    )
+      return;
+    writeCurrent({
+      profileId: profile.id,
+      startedAt,
+      config,
+      moves: ms,
+      sources: ss,
+      moveClocks: cs,
+      clock: clockRef.current,
+      savedAt: Date.now(),
+    });
   };
   useEffect(() => {
     persist();
@@ -1141,18 +1813,18 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
   }, [ratedOn, myMoves]);
   useEffect(() => {
     if (!ratedOn) return;
-    const onHide = () => document.visibilityState === 'hidden' && keep();
+    const onHide = () => document.visibilityState === "hidden" && keep();
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
-      e.returnValue = ''; // older Safari
+      e.returnValue = ""; // older Safari
     };
-    addEventListener('pagehide', keep);
-    addEventListener('beforeunload', warn);
-    document.addEventListener('visibilitychange', onHide);
+    addEventListener("pagehide", keep);
+    addEventListener("beforeunload", warn);
+    document.addEventListener("visibilitychange", onHide);
     return () => {
-      removeEventListener('pagehide', keep);
-      removeEventListener('beforeunload', warn);
-      document.removeEventListener('visibilitychange', onHide);
+      removeEventListener("pagehide", keep);
+      removeEventListener("beforeunload", warn);
+      document.removeEventListener("visibilitychange", onHide);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ratedOn]);
@@ -1164,20 +1836,23 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
   }, [result]);
 
   useEffect(() => {
-    playSound('GenericNotify');
+    playSound("GenericNotify");
     // The board in full view from the first move on (on a phone the setup may have been scrolled down).
     window.scrollTo({ top: 0 });
     if (resume) {
       const away = Math.max(0, resume.arrivedAt - resume.savedAt);
       const c = clockRef.current;
       // Out of time while away, on the opponent's move (on your own move the clock below notices).
-      if (c && c.running && c.running !== config.color && c[config.color] <= 0) finish(timeout(moves.at(-1)?.to ?? START_KEY, config.color));
+      if (c && c.running && c.running !== config.color && c[config.color] <= 0)
+        finish(timeout(moves.at(-1)?.to ?? START_KEY, config.color));
       else
         setNotice({
           text: (
             <>
-              {t('pv.resumed')}
-              {c?.running && away >= 1000 ? t('pv.ranAway', { time: showTime(away) }) : ''}
+              {t("pv.resumed")}
+              {c?.running && away >= 1000
+                ? t("pv.ranAway", { time: showTime(away) })
+                : ""}
             </>
           ),
         });
@@ -1202,14 +1877,17 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
         return !!c && (c.state !== State.Review || isLeech(c));
       }),
     );
-    if (learning.length) setHint(learning.map((m) => moveArrow(m.uci, config.color)));
+    if (learning.length)
+      setHint(learning.map((m) => moveArrow(m.uci, config.color)));
   };
 
   // Colours: each of your moves judged as you play, from the evaluation before and after it (Lichess cloud, or
   // Stockfish in the browser at depth 14). One at a time, in order, so a later position never cuts an earlier one off.
   const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
   const evalChain = useRef<Promise<unknown>>(Promise.resolve());
-  const evals = useRef(new Map<string, Promise<{ cp: number; best?: string } | null>>());
+  const evals = useRef(
+    new Map<string, Promise<{ cp: number; best?: string } | null>>(),
+  );
   const evalOf = (k: string) => {
     let p = evals.current.get(k);
     if (!p) {
@@ -1218,7 +1896,11 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
         .then((e) => {
           const l = e.lines[0];
           if (!l) return null;
-          return { cp: l.mate !== undefined ? (l.mate > 0 ? 1000 : -1000) : (l.cp ?? 0), best: l.san[0] };
+          return {
+            cp:
+              l.mate !== undefined ? (l.mate > 0 ? 1000 : -1000) : (l.cp ?? 0),
+            best: l.san[0],
+          };
         })
         .catch(() => null);
       evalChain.current = p;
@@ -1235,31 +1917,54 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
   const judgeMove = (ply: number, before: string, m: PlayedMove) => {
     const id = verdictId(ply, m);
     if (inRep(before, m.uci)) {
-      setVerdicts((v) => ({ ...v, [id]: { cls: 'book' } }));
+      setVerdicts((v) => ({ ...v, [id]: { cls: "book" } }));
       return;
     }
     Promise.all([evalOf(before), evalOf(m.to)]).then(([b, a]) => {
       if (!alive.current || !b || !a) return;
-      const loss = Math.max(0, winFor(b.cp, config.color) - winFor(a.cp, config.color));
-      const cls = judge(loss) ?? 'good';
-      setVerdicts((v) => ({ ...v, [id]: { cls, best: cls !== 'good' && b.best !== m.san ? b.best : undefined } }));
+      const loss = Math.max(
+        0,
+        winFor(b.cp, config.color) - winFor(a.cp, config.color),
+      );
+      const cls = judge(loss) ?? "good";
+      setVerdicts((v) => ({
+        ...v,
+        [id]: {
+          cls,
+          best: cls !== "good" && b.best !== m.san ? b.best : undefined,
+        },
+      }));
     });
   };
   // Still inside the repertoire: every move so far is a prepared move.
-  const inBook = useMemo(() => myReps.length > 0 && moves.every((m) => inRep(m.from, m.uci)), [myReps, moves]); // eslint-disable-line react-hooks/exhaustive-deps
+  const inBook = useMemo(
+    () => myReps.length > 0 && moves.every((m) => inRep(m.from, m.uci)),
+    [myReps, moves],
+  ); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const history = useMemo(() => [START_KEY, ...moves.map((m) => m.to)], [moves]);
+  const history = useMemo(
+    () => [START_KEY, ...moves.map((m) => m.to)],
+    [moves],
+  );
 
   const finish = (r: Result) => {
     setResult(r);
     setClock((c) => (c ? stop(c, Date.now()) : c));
     const mine = winner(config.color);
-    playSound(r.result === '1/2-1/2' ? 'Draw' : r.result === mine ? 'Victory' : 'Defeat');
+    playSound(
+      r.result === "1/2-1/2"
+        ? "Draw"
+        : r.result === mine
+          ? "Victory"
+          : "Defeat",
+    );
   };
 
   /** A move by either side: on the board, with its sound, and on the clock. As on Lichess, the clock starts once both
    *  sides have made their first move. */
-  const sessionMoves = useRef(resume ? resume.moves.length - config.start.length : 0);
+  const sessionMoves = useRef(
+    resume ? resume.moves.length - config.start.length : 0,
+  );
   const play = (m: PlayedMove, source: Source) => {
     const mover = turnOfKey(m.from);
     setMoves((ms) => [...ms, m]);
@@ -1267,7 +1972,10 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
     const c = clockRef.current;
     sessionMoves.current++;
     if (c) {
-      const next = sessionMoves.current < 2 ? c : press(c, mover, Date.now(), tc.increment * 1000);
+      const next =
+        sessionMoves.current < 2
+          ? c
+          : press(c, mover, Date.now(), tc.increment * 1000);
       clockRef.current = next;
       setClock(next);
       setMoveClocks((cs) => [...cs, Math.round(next[mover] / 100) / 10]);
@@ -1287,9 +1995,14 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
         finish(timeout(record.current.moves.at(-1)?.to ?? START_KEY, out));
         return;
       }
-      if (c.running === config.color && !lowWarned.current && timeLeft(c, config.color, now) < LOW_TIME && c[config.color] >= LOW_TIME) {
+      if (
+        c.running === config.color &&
+        !lowWarned.current &&
+        timeLeft(c, config.color, now) < LOW_TIME &&
+        c[config.color] >= LOW_TIME
+      ) {
         lowWarned.current = true;
-        playSound('LowTime');
+        playSound("LowTime");
       }
       setTick((x) => x + 1);
     }, 100);
@@ -1309,25 +2022,38 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
     setError(null);
     const started = Date.now();
     // From the chosen position: the opponent's first move as chosen in the setup (a series, or one of the ticked ones).
-    const first = moves.length === config.start.length ? firstReplyOf(config) : null;
+    const first =
+      moves.length === config.start.length ? firstReplyOf(config) : null;
     const firstMove = first ? playSan(key, first) : null;
     (firstMove
-      ? Promise.resolve({ move: firstMove, source: (preparedAt(key).some((p) => p.uci === firstMove.uci) ? 'repertoire' : 'database') as MoveSource })
+      ? Promise.resolve({
+          move: firstMove,
+          source: (preparedAt(key).some((p) => p.uci === firstMove.uci)
+            ? "repertoire"
+            : "database") as MoveSource,
+        })
       : chooseOpponentMove(myReps, key, config.settings)
     )
       .then(async (choice) => {
         // Humans take a moment; so does this opponent (less when its clock runs low).
         const c = clockRef.current;
         const budget = c ? timeLeft(c, turn, Date.now()) / 40 : Infinity;
-        const wait = Math.min(350 + Math.random() * 700, budget) - (Date.now() - started);
+        const wait =
+          Math.min(350 + Math.random() * 700, budget) - (Date.now() - started);
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-        if (cancelled || !alive.current || !choice || record.current.result) return;
-        const leftBook = inBook && !inRep(choice.move.from, choice.move.uci) && preparedAt(key).length > 0;
+        if (cancelled || !alive.current || !choice || record.current.result)
+          return;
+        const leftBook =
+          inBook &&
+          !inRep(choice.move.from, choice.move.uci) &&
+          preparedAt(key).length > 0;
         play(choice.move, choice.source);
         if (firstMove && !inRep(choice.move.from, choice.move.uci)) {
-          setNotice({ text: rich('pv.notPrepFirst', { san: choice.move.san }) });
+          setNotice({
+            text: rich("pv.notPrepFirst", { san: choice.move.san }),
+          });
         } else if (coach && leftBook) {
-          setNotice({ text: t('pv.oppLeft', { san: choice.move.san }) });
+          setNotice({ text: t("pv.oppLeft", { san: choice.move.san }) });
         }
       })
       .catch((e) => !cancelled && setError((e as Error).message))
@@ -1345,14 +2071,19 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
     const prepared = coach && inBook ? preparedAt(key) : [];
     setNotice(
       prepared.length && !prepared.some((p) => p.uci === m.uci)
-        ? { text: rich('pv.youLeft', { moves: prepared.map((p) => p.san).join(t('pv.or')) }), takeback: true }
+        ? {
+            text: rich("pv.youLeft", {
+              moves: prepared.map((p) => p.san).join(t("pv.or")),
+            }),
+            takeback: true,
+          }
         : null,
     );
-    play(m, 'you');
+    play(m, "you");
     if (colours) judgeMove(moves.length, key, m);
   };
 
-  const flaggedOut = result?.termination === 'Time forfeit';
+  const flaggedOut = result?.termination === "Time forfeit";
   const takeBack = () => {
     // Undo your last move (and the reply to it), back to a position where it is your turn. The time used stays used.
     for (let n = moves.length - 1; n >= config.start.length; n--) {
@@ -1362,25 +2093,30 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
       setMoveClocks(moveClocks.slice(0, n));
       setResult(null);
       setNotice(null);
-      setClock((c) => (c && (c.running || result) ? runFor(c, config.color, Date.now()) : c));
+      setClock((c) =>
+        c && (c.running || result) ? runFor(c, config.color, Date.now()) : c,
+      );
       return;
     }
   };
 
   const sans = moves.map((m) => m.san);
-  const resultTag = result?.result ?? '*';
-  const pgn = `[Event "Practice game"]\n[White "${config.color === 'white' ? 'You' : `Maia ${config.settings.level}`}"]\n[Black "${
-    config.color === 'black' ? 'You' : `Maia ${config.settings.level}`
-  }"]\n[Result "${resultTag}"]\n${timed ? `[TimeControl "${tcPgn(tc)}"]\n` : ''}\n${formatLine(sans)} ${resultTag}\n`;
-  const lastMove = useMemo(() => (moves.length ? uciToArrow(moves[moves.length - 1].uci) : null), [moves]);
+  const resultTag = result?.result ?? "*";
+  const pgn = `[Event "Practice game"]\n[White "${config.color === "white" ? "You" : `Maia ${config.settings.level}`}"]\n[Black "${
+    config.color === "black" ? "You" : `Maia ${config.settings.level}`
+  }"]\n[Result "${resultTag}"]\n${timed ? `[TimeControl "${tcPgn(tc)}"]\n` : ""}\n${formatLine(sans)} ${resultTag}\n`;
+  const lastMove = useMemo(
+    () => (moves.length ? uciToArrow(moves[moves.length - 1].uci) : null),
+    [moves],
+  );
 
   const status = result
     ? result.text
     : thinking
-      ? t('pv.thinking', { n: config.settings.level })
+      ? t("pv.thinking", { n: config.settings.level })
       : myTurn
-        ? t('pv.yourMove')
-        : '';
+        ? t("pv.yourMove")
+        : "";
 
   const now = Date.now();
   const botSide = otherSide(config.color);
@@ -1396,15 +2132,21 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
   const material = useMemo(() => materialDiff(key), [key]);
   const taken = { white: material.white, black: material.black };
   const balance = material.score;
-  const ahead = (side: Side) => (side === 'white' ? balance : -balance);
+  const ahead = (side: Side) => (side === "white" ? balance : -balance);
 
   return (
     <div className="train">
       <div className="board-col with-bars">
         <div className="clock-bar">
-          <span className="bar-name small muted">Maia {config.settings.level}</span>
-          <CapturedPieces pieces={taken[botSide]} color={config.color} plus={ahead(botSide)} />
-          {face(botSide, 'Maia')}
+          <span className="bar-name small muted">
+            Maia {config.settings.level}
+          </span>
+          <CapturedPieces
+            pieces={taken[botSide]}
+            color={config.color}
+            plus={ahead(botSide)}
+          />
+          {face(botSide, "Maia")}
         </div>
         <div className="board-area">
           <Board
@@ -1419,12 +2161,17 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
         </div>
         <div className="clock-bar">
           <span className="bar-name small muted">
-            {t('pv.you')}{ratingAtStart ? ` ${showRating(ratingAtStart)}` : ''}
-            {clock ? ` · ${tcLabel(tc)}` : ''}
-            {config.rated ? t('pv.ratedTag') : ''}
+            {t("pv.you")}
+            {ratingAtStart ? ` ${showRating(ratingAtStart)}` : ""}
+            {clock ? ` · ${tcLabel(tc)}` : ""}
+            {config.rated ? t("pv.ratedTag") : ""}
           </span>
-          <CapturedPieces pieces={taken[config.color]} color={botSide} plus={ahead(config.color)} />
-          {face(config.color, t('pv.you'))}
+          <CapturedPieces
+            pieces={taken[config.color]}
+            color={botSide}
+            plus={ahead(config.color)}
+          />
+          {face(config.color, t("pv.you"))}
         </div>
       </div>
       <div className="stack">
@@ -1436,40 +2183,76 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
             <div>
               <b>Maia {config.settings.level}</b>
               <div className="small muted">
-                {t('pv.plays', { level: levelName(config.settings.level), side: t(config.color === 'white' ? 'side.black' : 'side.white'), tc: tcLabel(tc) })}
-                {category ? t('pv.ratedCat', { cat: CATEGORY_NAMES[category].toLowerCase() }) : ''}
+                {t("pv.plays", {
+                  level: levelName(config.settings.level),
+                  side: t(
+                    config.color === "white" ? "side.black" : "side.white",
+                  ),
+                  tc: tcLabel(tc),
+                })}
+                {category
+                  ? t("pv.ratedCat", {
+                      cat: CATEGORY_NAMES[category].toLowerCase(),
+                    })
+                  : ""}
               </div>
             </div>
             <span className="spacer" />
-            {inBook && !config.rated && <span className="badge mine">{t('pv.inRep')}</span>}
+            {inBook && !config.rated && (
+              <span className="badge mine">{t("pv.inRep")}</span>
+            )}
           </div>
           <OpeningLabel keys={history} />
           {config.series && (
             <div className="small muted">
-              {rich('pv.sideline', { i: config.series.index + 1, n: config.series.sans.length, san: <b>{config.series.sans[config.series.index]}</b> })}
+              {rich("pv.sideline", {
+                i: config.series.index + 1,
+                n: config.series.sans.length,
+                san: <b>{config.series.sans[config.series.index]}</b>,
+              })}
             </div>
           )}
-          <div className={`feedback ${result ? 'info' : myTurn ? 'good' : 'info'}`}>{status}</div>
-          {colours && <VerdictLine moves={moves} from={config.start.length} verdicts={verdicts} color={config.color} />}
+          <div
+            className={`feedback ${result ? "info" : myTurn ? "good" : "info"}`}
+          >
+            {status}
+          </div>
+          {colours && (
+            <VerdictLine
+              moves={moves}
+              from={config.start.length}
+              verdicts={verdicts}
+              color={config.color}
+            />
+          )}
           {result && category && ratingStep && (
             <div className="row wrap rating-result">
-              <span className="muted">{t('pv.catRating', { cat: CATEGORY_NAMES[category] })}</span>
+              <span className="muted">
+                {t("pv.catRating", { cat: CATEGORY_NAMES[category] })}
+              </span>
               <span className="num">{Math.round(ratingStep.before)}</span>→
-              <b className="num">{showRating({ rating: ratingStep.after, provisional: ratingStep.provisional })}</b>
+              <b className="num">
+                {showRating({
+                  rating: ratingStep.after,
+                  provisional: ratingStep.provisional,
+                })}
+              </b>
               <RatingDiff before={ratingStep.before} after={ratingStep.after} />
             </div>
           )}
           {config.rated && !result && (
-            <div className="small muted">
-              {t('pv.ratedNote')}
-            </div>
+            <div className="small muted">{t("pv.ratedNote")}</div>
           )}
           {notice && (
             <div className="notice small row wrap">
               <span style={{ flex: 1 }}>{notice.text}</span>
               {notice.takeback && (
-                <button className="btn sm" onClick={takeBack} disabled={flaggedOut}>
-                  {t('pv.takeBack')}
+                <button
+                  className="btn sm"
+                  onClick={takeBack}
+                  disabled={flaggedOut}
+                >
+                  {t("pv.takeBack")}
                 </button>
               )}
             </div>
@@ -1478,82 +2261,133 @@ function GameSession({ config, resume, onNew, onRematch }: { config: GameConfig;
             <div className="notice error small row wrap">
               <span style={{ flex: 1 }}>{error}</span>
               <button className="btn sm" onClick={() => setRetry((r) => r + 1)}>
-                {t('pv.tryAgain')}
+                {t("pv.tryAgain")}
               </button>
             </div>
           )}
-          <MoveList moves={moves} sources={sources} verdicts={colours ? verdicts : undefined} />
+          <MoveList
+            moves={moves}
+            sources={sources}
+            verdicts={colours ? verdicts : undefined}
+          />
           <div className="row wrap">
             {!config.rated && (
-              <button className="btn" onClick={takeBack} disabled={thinking || flaggedOut || moves.length <= config.start.length}>
-                <Icon name="undo" size={16} /> {t('pv.takeBack')}
+              <button
+                className="btn"
+                onClick={takeBack}
+                disabled={
+                  thinking || flaggedOut || moves.length <= config.start.length
+                }
+              >
+                <Icon name="undo" size={16} /> {t("pv.takeBack")}
               </button>
             )}
             {!result ? (
               <button
                 className="btn"
-                onClick={() => finish({ text: t('pv.resigned', { side: sideName(botSide) }), result: winner(botSide), termination: 'Resignation' })}
+                onClick={() =>
+                  finish({
+                    text: t("pv.resigned", { side: sideName(botSide) }),
+                    result: winner(botSide),
+                    termination: "Resignation",
+                  })
+                }
               >
-                <Icon name="flag" size={16} /> {t('pv.resign')}
+                <Icon name="flag" size={16} /> {t("pv.resign")}
               </button>
             ) : (
               <button className="btn primary" onClick={onRematch}>
-                <Icon name="refresh" size={16} />{' '}
+                <Icon name="refresh" size={16} />{" "}
                 {config.series
                   ? config.series.index + 1 < config.series.sans.length
-                    ? t('pv.nextSideline', { san: config.series.sans[config.series.index + 1], i: config.series.index + 2, n: config.series.sans.length })
-                    : t('pv.seriesDone')
-                  : t('pv.again')}
+                    ? t("pv.nextSideline", {
+                        san: config.series.sans[config.series.index + 1],
+                        i: config.series.index + 2,
+                        n: config.series.sans.length,
+                      })
+                    : t("pv.seriesDone")
+                  : t("pv.again")}
               </button>
             )}
-            <button className="btn icon" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} title={t('pv.flip')}>
+            <button
+              className="btn icon"
+              onClick={() =>
+                setOrientation((o) => (o === "white" ? "black" : "white"))
+              }
+              title={t("pv.flip")}
+            >
               <Icon name="flip" />
             </button>
           </div>
           {result && (
             <div className="row wrap">
-              <button className="btn primary sm" onClick={() => openGame(id)} title={t('pv.analyseTitle')}>
-                <Icon name="games" size={14} /> {t('pv.analyse')}
+              <button
+                className="btn primary sm"
+                onClick={() => openGame(id)}
+                title={t("pv.analyseTitle")}
+              >
+                <Icon name="games" size={14} /> {t("pv.analyse")}
               </button>
-              <span className="small muted">{t('pv.saved')}</span>
+              <span className="small muted">{t("pv.saved")}</span>
             </div>
           )}
           {/* During a rated game: no analysis, no copying the game out (only after it ends). */}
           {!(config.rated && !result) && (
-          <div className="row wrap">
-            <button className="btn sm ghost" onClick={() => openLine(moves)} title={t('pv.openBuildTitle')}>
-              <Icon name="board" size={14} /> {t('tr.openBuild')}
-            </button>
-            <button
-              className="btn sm ghost"
-              onClick={() => navigator.clipboard?.writeText(pgn).then(() => showToast(t('pv.copied')), () => showToast(t('pv.noCopy')))}
-            >
-              <Icon name="copy" size={14} /> {t('pv.copy')}
-            </button>
-            <a
-              className="btn sm ghost"
-              href={`https://lichess.org/analysis/pgn/${encodeURIComponent(formatLine(sans).replace(/ /g, '_'))}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Icon name="external" size={14} /> {t('tr.lichess')}
-            </a>
-            <span className="spacer" />
-            <button className="btn sm ghost" onClick={onNew}>
-              {t('pv.newGame')}
-            </button>
-          </div>
+            <div className="row wrap">
+              <button
+                className="btn sm ghost"
+                onClick={() => openLine(moves)}
+                title={t("pv.openBuildTitle")}
+              >
+                <Icon name="board" size={14} /> {t("tr.openBuild")}
+              </button>
+              <button
+                className="btn sm ghost"
+                onClick={() =>
+                  navigator.clipboard?.writeText(pgn).then(
+                    () => showToast(t("pv.copied")),
+                    () => showToast(t("pv.noCopy")),
+                  )
+                }
+              >
+                <Icon name="copy" size={14} /> {t("pv.copy")}
+              </button>
+              <a
+                className="btn sm ghost"
+                href={`https://lichess.org/analysis/pgn/${encodeURIComponent(formatLine(sans).replace(/ /g, "_"))}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Icon name="external" size={14} /> {t("tr.lichess")}
+              </a>
+              <span className="spacer" />
+              <button className="btn sm ghost" onClick={onNew}>
+                {t("pv.newGame")}
+              </button>
+            </div>
           )}
         </div>
         <div className="help">
-          {rich('pv.tags', { book: <span className="badge mine">{t('pv.bookTag')}</span>, db: <span className="badge accent">db</span>, maia: <span className="badge">maia</span> })}
+          {rich("pv.tags", {
+            book: <span className="badge mine">{t("pv.bookTag")}</span>,
+            db: <span className="badge accent">db</span>,
+            maia: <span className="badge">maia</span>,
+          })}
         </div>
       </div>
     </div>
   );
 }
 
-function MoveList({ moves, sources, verdicts }: { moves: PlayedMove[]; sources: Source[]; verdicts?: Record<string, Verdict> }) {
+function MoveList({
+  moves,
+  sources,
+  verdicts,
+}: {
+  moves: PlayedMove[];
+  sources: Source[];
+  verdicts?: Record<string, Verdict>;
+}) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Scroll the list itself to the newest move. (scrollIntoView would scroll the whole page too: on a phone, where the
@@ -1561,20 +2395,47 @@ function MoveList({ moves, sources, verdicts }: { moves: PlayedMove[]; sources: 
     const el = box.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [moves.length]);
-  if (!moves.length) return <div className="small faint" style={{ height: 116 }}>{t('pv.noMoves')}</div>;
+  if (!moves.length)
+    return (
+      <div className="small faint" style={{ height: 116 }}>
+        {t("pv.noMoves")}
+      </div>
+    );
   const tag = (s: Source) =>
-    s === 'repertoire' ? <span className="badge mine">{t('pv.bookTag')}</span> : s === 'database' ? <span className="badge accent">db</span> : s === 'maia' ? <span className="badge">maia</span> : null;
+    s === "repertoire" ? (
+      <span className="badge mine">{t("pv.bookTag")}</span>
+    ) : s === "database" ? (
+      <span className="badge accent">db</span>
+    ) : s === "maia" ? (
+      <span className="badge">maia</span>
+    ) : null;
   return (
     // A fixed height: the panel does not grow (and push what is below it) as the game goes on.
-    <div ref={box} className="move-list" style={{ height: 116, overflow: 'auto', lineHeight: 2 }}>
+    <div
+      ref={box}
+      className="move-list"
+      style={{ height: 116, overflow: "auto", lineHeight: 2 }}
+    >
       {moves.map((m, i) => (
         // inline-block: the list wraps between moves (nowrap spans without spaces would make one endless line).
-        <span key={i} style={{ display: 'inline-block', marginRight: 6, whiteSpace: 'nowrap', opacity: sources[i] === 'start' ? 0.6 : 1 }}>
+        <span
+          key={i}
+          style={{
+            display: "inline-block",
+            marginRight: 6,
+            whiteSpace: "nowrap",
+            opacity: sources[i] === "start" ? 0.6 : 1,
+          }}
+        >
           {i % 2 === 0 && <span className="faint">{i / 2 + 1}. </span>}
           <b>{m.san}</b>
-          {verdicts?.[verdictId(i, m)] && verdicts[verdictId(i, m)].cls !== 'book' && (
-            <i className={`verdict-dot ${verdicts[verdictId(i, m)].cls}`} title={VERDICT_NAMES[verdicts[verdictId(i, m)].cls]} />
-          )}{' '}
+          {verdicts?.[verdictId(i, m)] &&
+            verdicts[verdictId(i, m)].cls !== "book" && (
+              <i
+                className={`verdict-dot ${verdicts[verdictId(i, m)].cls}`}
+                title={VERDICT_NAMES[verdicts[verdictId(i, m)].cls]}
+              />
+            )}{" "}
           {tag(sources[i])}
         </span>
       ))}
@@ -1585,14 +2446,14 @@ function MoveList({ moves, sources, verdicts }: { moves: PlayedMove[]; sources: 
 // ---------------------------------------------------------------------------
 // Colours for your moves while you play.
 
-type VerdictClass = 'book' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
+type VerdictClass = "book" | "good" | "inaccuracy" | "mistake" | "blunder";
 interface Verdict {
   cls: VerdictClass;
   /** The engine's move, when yours lost something. */
   best?: string;
 }
 
-const VERDICT_NAMES = localized<VerdictClass>('vd');
+const VERDICT_NAMES = localized<VerdictClass>("vd");
 
 /** A move in a game, by its place and its squares (a move taken back and played differently is another move). */
 const verdictId = (ply: number, m: PlayedMove) => `${ply}|${m.from}|${m.uci}`;
@@ -1609,13 +2470,24 @@ function firstReplyOf(config: GameConfig): string | null {
 }
 
 /** One line under the status: what your last move was worth (always there, so nothing below moves). */
-function VerdictLine({ moves, from, verdicts, color }: { moves: PlayedMove[]; from: number; verdicts: Record<string, Verdict>; color: Side }) {
+function VerdictLine({
+  moves,
+  from,
+  verdicts,
+  color,
+}: {
+  moves: PlayedMove[];
+  from: number;
+  verdicts: Record<string, Verdict>;
+  color: Side;
+}) {
   // Your last move in this game (the moves it started from are not yours to judge).
   let i = moves.length - 1;
   while (i >= from && turnOfKey(moves[i].from) !== color) i--;
   if (i < from) i = -1;
   const v = i >= 0 ? verdicts[verdictId(i, moves[i])] : undefined;
-  const num = (ply: number) => `${Math.floor(ply / 2) + 1}${ply % 2 ? '…' : '.'}`;
+  const num = (ply: number) =>
+    `${Math.floor(ply / 2) + 1}${ply % 2 ? "…" : "."}`;
   return (
     <div className="verdict-line small">
       {i >= 0 && (
@@ -1623,13 +2495,18 @@ function VerdictLine({ moves, from, verdicts, color }: { moves: PlayedMove[]; fr
           {v ? (
             <>
               <i className={`verdict-dot ${v.cls}`} /> {num(i)}
-              {moves[i].san}: <b className={`verdict-text ${v.cls}`}>{VERDICT_NAMES[v.cls]}</b>
+              {moves[i].san}:{" "}
+              <b className={`verdict-text ${v.cls}`}>{VERDICT_NAMES[v.cls]}</b>
               {v.best && (
-                <span className="muted">{t('pv.wasBetter', { move: `${num(i)}${v.best}` })}</span>
+                <span className="muted">
+                  {t("pv.wasBetter", { move: `${num(i)}${v.best}` })}
+                </span>
               )}
             </>
           ) : (
-            <span className="faint">{t('pv.judging', { move: `${num(i)}${moves[i].san}` })}</span>
+            <span className="faint">
+              {t("pv.judging", { move: `${num(i)}${moves[i].san}` })}
+            </span>
           )}
         </>
       )}

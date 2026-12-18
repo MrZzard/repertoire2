@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Icon } from './Icon';
-import { rich, t, useLang, type MessageKey } from '../lib/i18n';
-import { DrillSession, Stars } from './EndgameDrill';
-import { PuzzleSession } from './EndgamePuzzles';
-import { useEndgameProgress } from './skillsProgress';
-import { LEVEL_LABEL, lessonsFor, puzzleGroups, stages, type Drill, type PuzzleTest, type Section } from '../lib/endgames/curriculum';
-import { useCoursesVersion } from '../lib/courses/courses';
-import { CourseNotes } from './CourseNotes';
+import { useEffect, useMemo, useState } from "react";
+import { useCoursesVersion } from "../lib/courses/courses";
+import {
+  type Drill,
+  LEVEL_LABEL,
+  lessonsFor,
+  type PuzzleTest,
+  puzzleGroups,
+  type Section,
+  stages,
+} from "../lib/endgames/curriculum";
 import {
   BOX_DAYS,
   drillStatus,
   dueDrills,
+  type EndgameProgress,
   formatDue,
   formatMs,
   MASTERED_BOX,
@@ -21,13 +24,25 @@ import {
   testScore,
   weakSpots,
   weakTests,
-  type EndgameProgress,
-} from '../lib/endgames/progress';
-import { DIFFICULTIES, lichessThemeUrl, type PuzzleDifficulty } from '../lib/endgames/puzzles';
+} from "../lib/endgames/progress";
+import {
+  DIFFICULTIES,
+  lichessThemeUrl,
+  type PuzzleDifficulty,
+} from "../lib/endgames/puzzles";
+import { type MessageKey, rich, t, useLang } from "../lib/i18n";
+import { CourseNotes } from "./CourseNotes";
+import { DrillSession, Stars } from "./EndgameDrill";
+import { PuzzleSession } from "./EndgamePuzzles";
+import { Icon } from "./Icon";
+import { useEndgameProgress } from "./skillsProgress";
 
-type Mode = { kind: 'overview' } | { kind: 'drills'; drills: Drill[]; title: string } | { kind: 'puzzles'; test: PuzzleTest; count: number };
+type Mode =
+  | { kind: "overview" }
+  | { kind: "drills"; drills: Drill[]; title: string }
+  | { kind: "puzzles"; test: PuzzleTest; count: number };
 
-const DIFFICULTY_KEY = 'repertoire2-puzzle-difficulty';
+const DIFFICULTY_KEY = "repertoire2-puzzle-difficulty";
 
 function savedDifficulty(): PuzzleDifficulty {
   try {
@@ -36,7 +51,7 @@ function savedDifficulty(): PuzzleDifficulty {
   } catch {
     /* ignore */
   }
-  return 'normal';
+  return "normal";
 }
 
 export function EndgamesView() {
@@ -45,8 +60,9 @@ export function EndgamesView() {
   const courses = useCoursesVersion();
   const STAGES = stages();
   const PUZZLE_GROUPS = puzzleGroups();
-  const [mode, setMode] = useState<Mode>({ kind: 'overview' });
-  const [difficulty, setDifficulty] = useState<PuzzleDifficulty>(savedDifficulty);
+  const [mode, setMode] = useState<Mode>({ kind: "overview" });
+  const [difficulty, setDifficulty] =
+    useState<PuzzleDifficulty>(savedDifficulty);
   const [open, setOpen] = useState<string | null>(null);
   // A session starts at the top of the page, with the board in view.
   // In braces: newer browsers return a promise from scrollTo, and React would take it for a cleanup function.
@@ -61,12 +77,24 @@ export function EndgamesView() {
   const weak = useMemo(() => weakSpots(progress), [progress, courses]);
   const weakT = useMemo(() => weakTests(progress), [progress, courses]);
 
-  const back = () => setMode({ kind: 'overview' });
+  const back = () => setMode({ kind: "overview" });
 
-  if (mode.kind === 'drills') return <DrillSession drills={mode.drills} title={mode.title} onExit={back} />;
-  if (mode.kind === 'puzzles') return <PuzzleSession test={mode.test} count={mode.count} difficulty={difficulty} onExit={back} />;
+  if (mode.kind === "drills")
+    return (
+      <DrillSession drills={mode.drills} title={mode.title} onExit={back} />
+    );
+  if (mode.kind === "puzzles")
+    return (
+      <PuzzleSession
+        test={mode.test}
+        count={mode.count}
+        difficulty={difficulty}
+        onExit={back}
+      />
+    );
 
-  const startDrills = (drills: Drill[], title: string) => drills.length && setMode({ kind: 'drills', drills, title });
+  const startDrills = (drills: Drill[], title: string) =>
+    drills.length && setMode({ kind: "drills", drills, title });
   const chooseDifficulty = (d: PuzzleDifficulty) => {
     setDifficulty(d);
     try {
@@ -80,57 +108,85 @@ export function EndgamesView() {
     <div className="stack eg-overview" style={{ gap: 22 }}>
       <section className="card card-pad stack eg-hero">
         <div className="eg-hero-top">
-          <div className="stack" style={{ gap: 6, flex: '1 1 280px' }}>
-            <div className="studio-overline">{t('egv.score')}</div>
+          <div className="stack" style={{ gap: 6, flex: "1 1 280px" }}>
+            <div className="studio-overline">{t("egv.score")}</div>
             <div className="eg-score">
               <b>{Math.round(sum.mastery * 100)}%</b>
               <span className="muted">
-                {t('egv.summary', { m: sum.mastered, total: sum.total, p: sum.testsPassed, tests: sum.tests })}
+                {t("egv.summary", {
+                  m: sum.mastered,
+                  total: sum.total,
+                  p: sum.testsPassed,
+                  tests: sum.tests,
+                })}
               </span>
             </div>
-            <div className="progress eg-progress" title={t('egv.scoreTitle')}>
+            <div className="progress eg-progress" title={t("egv.scoreTitle")}>
               <div style={{ width: `${sum.mastery * 100}%` }} />
             </div>
           </div>
           <div className="stat-row eg-stats">
-            <div className="stat" title={t('egv.newTitle')}>
+            <div className="stat" title={t("egv.newTitle")}>
               <b>{sum.fresh}</b>
-              <span>{t('egv.new')}</span>
+              <span>{t("egv.new")}</span>
             </div>
-            <div className="stat" title={t('egv.learningTitle')}>
-              <b className={sum.learning ? 'tone-accent' : undefined}>{sum.learning}</b>
-              <span>{t('egv.learning')}</span>
+            <div className="stat" title={t("egv.learningTitle")}>
+              <b className={sum.learning ? "tone-accent" : undefined}>
+                {sum.learning}
+              </b>
+              <span>{t("egv.learning")}</span>
             </div>
-            <div className="stat" title={t('egv.masteredTitle')}>
-              <b className={sum.mastered ? 'tone-mine' : undefined}>{sum.mastered}</b>
-              <span>{t('egv.mastered')}</span>
+            <div className="stat" title={t("egv.masteredTitle")}>
+              <b className={sum.mastered ? "tone-mine" : undefined}>
+                {sum.mastered}
+              </b>
+              <span>{t("egv.mastered")}</span>
             </div>
-            <div className="stat" title={t('egv.dueTitle')}>
-              <b className={sum.due ? 'tone-due' : undefined}>{sum.due}</b>
-              <span>{t('egv.due')}</span>
+            <div className="stat" title={t("egv.dueTitle")}>
+              <b className={sum.due ? "tone-due" : undefined}>{sum.due}</b>
+              <span>{t("egv.due")}</span>
             </div>
           </div>
         </div>
         <div className="row wrap" style={{ gap: 10 }}>
-          <button className={`btn ${due.length ? 'primary' : ''}`} disabled={!due.length} onClick={() => startDrills(due, t('egv.review'))}>
-            <Icon name="train" size={16} /> {due.length ? t('egv.reviewDue', { n: due.length }) : t('egv.nothingDue')}
+          <button
+            className={`btn ${due.length ? "primary" : ""}`}
+            disabled={!due.length}
+            onClick={() => startDrills(due, t("egv.review"))}
+          >
+            <Icon name="train" size={16} />{" "}
+            {due.length
+              ? t("egv.reviewDue", { n: due.length })
+              : t("egv.nothingDue")}
           </button>
           {next && (
-            <button className={`btn wraps ${due.length ? '' : 'primary'}`} onClick={() => startDrills(sectionQueue(next, progress), next.title)}>
-              <Icon name="next" size={16} /> {t('egv.continue', { title: next.title })}
+            <button
+              className={`btn wraps ${due.length ? "" : "primary"}`}
+              onClick={() =>
+                startDrills(sectionQueue(next, progress), next.title)
+              }
+            >
+              <Icon name="next" size={16} />{" "}
+              {t("egv.continue", { title: next.title })}
             </button>
           )}
-          {!next && <span className="badge mine">{t('egv.allMastered')}</span>}
+          {!next && <span className="badge mine">{t("egv.allMastered")}</span>}
         </div>
       </section>
 
       {(weak.length > 0 || weakT.length > 0) && (
         <section className="card card-pad stack">
-          <h2 style={{ fontSize: 17 }}>{t('egv.stillToTrain')}</h2>
+          <h2 style={{ fontSize: 17 }}>{t("egv.stillToTrain")}</h2>
           <div className="eg-weak">
             {weak.map(({ drill, section, misses }) => (
-              <button key={drill.id} className="eg-weak-item" onClick={() => startDrills([drill], drill.title)}>
-                <span className="badge gap">{t('egv.missedN', { n: misses })}</span>
+              <button
+                key={drill.id}
+                className="eg-weak-item"
+                onClick={() => startDrills([drill], drill.title)}
+              >
+                <span className="badge gap">
+                  {t("egv.missedN", { n: misses })}
+                </span>
                 <span>
                   <b>{drill.title}</b>
                   <small>{section.title}</small>
@@ -139,13 +195,22 @@ export function EndgamesView() {
               </button>
             ))}
             {weakT.slice(0, 4).map(({ test, score }) => (
-              <button key={test.theme} className="eg-weak-item" onClick={() => setMode({ kind: 'puzzles', test, count: 10 })}>
+              <button
+                key={test.theme}
+                className="eg-weak-item"
+                onClick={() => setMode({ kind: "puzzles", test, count: 10 })}
+              >
                 <span className="badge due">
                   {score.solved}/{score.played}
                 </span>
                 <span>
                   <b>{test.title}</b>
-                  <small>{t('egv.puzzlesNeed', { need: score.need, size: score.size })}</small>
+                  <small>
+                    {t("egv.puzzlesNeed", {
+                      need: score.need,
+                      size: score.size,
+                    })}
+                  </small>
                 </span>
                 <Icon name="next" size={16} />
               </button>
@@ -171,11 +236,15 @@ export function EndgamesView() {
                 section={section}
                 progress={progress}
                 open={open === section.id}
-                onToggle={() => setOpen(open === section.id ? null : section.id)}
+                onToggle={() =>
+                  setOpen(open === section.id ? null : section.id)
+                }
                 onPractise={(drills) => startDrills(drills, section.title)}
                 onPuzzles={(theme) => {
-                  const test = PUZZLE_GROUPS.flatMap((g) => g.tests).find((x) => x.theme === theme);
-                  if (test) setMode({ kind: 'puzzles', test, count: 10 });
+                  const test = PUZZLE_GROUPS.flatMap((g) => g.tests).find(
+                    (x) => x.theme === theme,
+                  );
+                  if (test) setMode({ kind: "puzzles", test, count: 10 });
                 }}
               />
             ))}
@@ -186,12 +255,18 @@ export function EndgamesView() {
       <section className="stack" style={{ gap: 12 }}>
         <div className="studio-section-heading">
           <div>
-            <h2>{t('egv.patterns', { n: STAGES.length + 1 })}</h2>
-            <span>{t('egv.patternsLead')}</span>
+            <h2>{t("egv.patterns", { n: STAGES.length + 1 })}</h2>
+            <span>{t("egv.patternsLead")}</span>
           </div>
           <label className="row small" style={{ gap: 6 }}>
-            <span className="muted">{t('egv.difficulty')}</span>
-            <select className="input" value={difficulty} onChange={(e) => chooseDifficulty(e.target.value as PuzzleDifficulty)}>
+            <span className="muted">{t("egv.difficulty")}</span>
+            <select
+              className="input"
+              value={difficulty}
+              onChange={(e) =>
+                chooseDifficulty(e.target.value as PuzzleDifficulty)
+              }
+            >
               {DIFFICULTIES.map((d) => (
                 <option key={d.value} value={d.value}>
                   {t(`egp.${d.value}` as MessageKey)}
@@ -211,19 +286,50 @@ export function EndgamesView() {
                 {group.tests.map((test) => {
                   const sc = testScore(test, progress.puzzles[test.theme]);
                   return (
-                    <div key={test.theme} className="eg-test" title={test.about}>
-                      <span className={`eg-dot ${sc.passed ? 'mastered' : sc.played ? 'learning' : 'new'}`} />
+                    <div
+                      key={test.theme}
+                      className="eg-test"
+                      title={test.about}
+                    >
+                      <span
+                        className={`eg-dot ${sc.passed ? "mastered" : sc.played ? "learning" : "new"}`}
+                      />
                       <span className="eg-test-name">{test.title}</span>
                       <span className="small muted eg-test-score">
-                        {sc.passed ? t('egv.passed') : sc.played ? `${sc.solved}/${sc.played}` : '—'}
+                        {sc.passed
+                          ? t("egv.passed")
+                          : sc.played
+                            ? `${sc.solved}/${sc.played}`
+                            : "—"}
                       </span>
-                      <button className="btn sm" onClick={() => setMode({ kind: 'puzzles', test, count: test.size })} title={t('egv.testTitle', { size: test.size, need: sc.need })}>
-                        {t('egv.test', { size: test.size })}
+                      <button
+                        className="btn sm"
+                        onClick={() =>
+                          setMode({ kind: "puzzles", test, count: test.size })
+                        }
+                        title={t("egv.testTitle", {
+                          size: test.size,
+                          need: sc.need,
+                        })}
+                      >
+                        {t("egv.test", { size: test.size })}
                       </button>
-                      <button className="btn sm ghost" onClick={() => setMode({ kind: 'puzzles', test, count: 5 })} title={t('egv.fiveTitle')}>
+                      <button
+                        className="btn sm ghost"
+                        onClick={() =>
+                          setMode({ kind: "puzzles", test, count: 5 })
+                        }
+                        title={t("egv.fiveTitle")}
+                      >
                         5
                       </button>
-                      <a className="btn sm icon ghost" href={lichessThemeUrl(test.theme)} target="_blank" rel="noopener noreferrer" title={t('egv.themeLichess')}>
+                      <a
+                        className="btn sm icon ghost"
+                        href={lichessThemeUrl(test.theme)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={t("egv.themeLichess")}
+                      >
                         <Icon name="external" size={13} />
                       </a>
                     </div>
@@ -237,14 +343,18 @@ export function EndgamesView() {
 
       <details className="card card-pad eg-howto">
         <summary>
-          <b>{t('egv.howTitle')}</b>
+          <b>{t("egv.howTitle")}</b>
         </summary>
         <div className="stack small" style={{ gap: 8, marginTop: 10 }}>
-          <p>{rich('egv.how1')}</p>
-          <p>{rich('egv.how2')}</p>
-          <p>{rich('egv.how3', { days: BOX_DAYS.slice(MASTERED_BOX).join(', ') })}</p>
-          <p>{rich('egv.how4')}</p>
-          <p>{rich('egv.how5')}</p>
+          <p>{rich("egv.how1")}</p>
+          <p>{rich("egv.how2")}</p>
+          <p>
+            {rich("egv.how3", {
+              days: BOX_DAYS.slice(MASTERED_BOX).join(", "),
+            })}
+          </p>
+          <p>{rich("egv.how4")}</p>
+          <p>{rich("egv.how5")}</p>
         </div>
       </details>
     </div>
@@ -270,17 +380,21 @@ function SectionCard({
   const done = mastery >= 1;
   const own = section.drills.filter((d) => !d.course);
   const course = section.drills.filter((d) => d.course);
-  const courseDone = course.filter((d) => drillStatus(progress.drills[d.id]) === 'mastered').length;
+  const courseDone = course.filter(
+    (d) => drillStatus(progress.drills[d.id]) === "mastered",
+  ).length;
   const lessons = lessonsFor(section.id);
   return (
-    <div className={`card card-pad stack eg-section ${done ? 'done' : ''}`}>
-      <div className="row" style={{ alignItems: 'flex-start' }}>
+    <div className={`card card-pad stack eg-section ${done ? "done" : ""}`}>
+      <div className="row" style={{ alignItems: "flex-start" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h3>{section.title}</h3>
-          <span className={`badge eg-level-${section.level}`}>{LEVEL_LABEL[section.level]}</span>
+          <span className={`badge eg-level-${section.level}`}>
+            {LEVEL_LABEL[section.level]}
+          </span>
         </div>
-        <span className="eg-pct" title={t('egv.pctTitle')}>
-          {done ? '✓' : `${Math.round(mastery * 100)}%`}
+        <span className="eg-pct" title={t("egv.pctTitle")}>
+          {done ? "✓" : `${Math.round(mastery * 100)}%`}
         </span>
       </div>
       <div className="progress">
@@ -288,34 +402,57 @@ function SectionCard({
       </div>
       <div className="eg-drills">
         {own.map((d) => (
-          <DrillRow key={d.id} drill={d} progress={progress} onPlay={() => onPractise([d])} />
+          <DrillRow
+            key={d.id}
+            drill={d}
+            progress={progress}
+            onPlay={() => onPractise([d])}
+          />
         ))}
       </div>
       {course.length > 0 && (
         <details className="eg-course-drills" open={!own.length}>
           <summary className="small">
-            <b>{t('egv.fromCourses')}</b>
-            {t('egv.positions', { n: course.length })}
-            {courseDone ? t('egv.nMastered', { n: courseDone }) : ''}
+            <b>{t("egv.fromCourses")}</b>
+            {t("egv.positions", { n: course.length })}
+            {courseDone ? t("egv.nMastered", { n: courseDone }) : ""}
           </summary>
           <div className="eg-drills">
             {course.map((d) => (
-              <DrillRow key={d.id} drill={d} progress={progress} onPlay={() => onPractise([d])} />
+              <DrillRow
+                key={d.id}
+                drill={d}
+                progress={progress}
+                onPlay={() => onPractise([d])}
+              />
             ))}
           </div>
         </details>
       )}
       <div className="row wrap" style={{ gap: 8 }}>
-        <button className={`btn sm ${done ? '' : 'primary'}`} onClick={() => onPractise(sectionQueue(section, progress))}>
-          <Icon name="play" size={13} /> {done ? t('egv.practiseAgain') : t('egv.practise')}
+        <button
+          className={`btn sm ${done ? "" : "primary"}`}
+          onClick={() => onPractise(sectionQueue(section, progress))}
+        >
+          <Icon name="play" size={13} />{" "}
+          {done ? t("egv.practiseAgain") : t("egv.practise")}
         </button>
-        <button className="btn sm ghost" onClick={onToggle} aria-expanded={open}>
-          <Icon name="hint" size={13} /> {open ? t('egv.hideMethod') : t('egv.method')}
-          {lessons.length ? ` (+${lessons.length})` : ''}
+        <button
+          className="btn sm ghost"
+          onClick={onToggle}
+          aria-expanded={open}
+        >
+          <Icon name="hint" size={13} />{" "}
+          {open ? t("egv.hideMethod") : t("egv.method")}
+          {lessons.length ? ` (+${lessons.length})` : ""}
         </button>
         {section.puzzles?.[0] && (
-          <button className="btn sm ghost" onClick={() => onPuzzles(section.puzzles![0])} title={t('egv.puzzlesTitle')}>
-            {t('egv.puzzles')}
+          <button
+            className="btn sm ghost"
+            onClick={() => onPuzzles(section.puzzles![0])}
+            title={t("egv.puzzlesTitle")}
+          >
+            {t("egv.puzzles")}
           </button>
         )}
       </div>
@@ -323,12 +460,25 @@ function SectionCard({
         <div className="stack small eg-method" style={{ gap: 6 }}>
           <div>{section.rule}</div>
           {section.learn.map((l) => (
-            <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer">
+            <a
+              key={l.label}
+              href={l.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Icon name="external" size={12} /> {l.label}
             </a>
           ))}
           {lessons.map((l) => (
-            <CourseNotes key={l.id} title={l.title} source={l.source} fen={l.fen} sans={l.sans ?? []} notes={l.notes} open={false} />
+            <CourseNotes
+              key={l.id}
+              title={l.title}
+              source={l.source}
+              fen={l.fen}
+              sans={l.sans ?? []}
+              notes={l.notes}
+              open={false}
+            />
           ))}
         </div>
       )}
@@ -336,36 +486,50 @@ function SectionCard({
   );
 }
 
-function DrillRow({ drill, progress, onPlay }: { drill: Drill; progress: EndgameProgress; onPlay: () => void }) {
+function DrillRow({
+  drill,
+  progress,
+  onPlay,
+}: {
+  drill: Drill;
+  progress: EndgameProgress;
+  onPlay: () => void;
+}) {
   const r = progress.drills[drill.id];
   const status = drillStatus(r);
   const label =
-    status === 'new'
-      ? t('egv.new')
-      : status === 'due'
+    status === "new"
+      ? t("egv.new")
+      : status === "due"
         ? r && r.box >= MASTERED_BOX
-          ? t('egv.dueUpkeep')
-          : t('egv.practiseAgainL')
-        : status === 'mastered'
-          ? t('egv.masteredDue', { due: formatDue(r!.due) })
-          : t('egv.inARow', { n: r!.box });
+          ? t("egv.dueUpkeep")
+          : t("egv.practiseAgainL")
+        : status === "mastered"
+          ? t("egv.masteredDue", { due: formatDue(r!.due) })
+          : t("egv.inARow", { n: r!.box });
   return (
-    <button className="eg-drill-row" onClick={onPlay} title={t('egv.practiseTitle', { title: drill.title })}>
+    <button
+      className="eg-drill-row"
+      onClick={onPlay}
+      title={t("egv.practiseTitle", { title: drill.title })}
+    >
       <span className={`eg-dot ${status}`} />
       <span className="eg-drill-name">
         {drill.title}
-        {drill.random && <span className="faint">{t('egv.random')}</span>}
-        {drill.verdict && <span className="faint">{t('egv.winOrDraw')}</span>}
+        {drill.random && <span className="faint">{t("egv.random")}</span>}
+        {drill.verdict && <span className="faint">{t("egv.winOrDraw")}</span>}
       </span>
       <span className="eg-boxes" aria-hidden>
         {[0, 1, 2].map((i) => (
-          <i key={i} className={(r?.box ?? 0) > i ? 'on' : ''} />
+          <i key={i} className={(r?.box ?? 0) > i ? "on" : ""} />
         ))}
       </span>
       {r && r.attempts > 0 && <Stars n={r.recent.at(-1) ?? 0} />}
       <span className="small muted eg-drill-state">
         {label}
-        {r?.bestMs && drill.targetSec ? t('egv.best', { time: formatMs(r.bestMs) }) : ''}
+        {r?.bestMs && drill.targetSec
+          ? t("egv.best", { time: formatMs(r.bestMs) })
+          : ""}
       </span>
     </button>
   );

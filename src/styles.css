@@ -1,6 +1,6 @@
-@import '@lichess-org/chessground/assets/chessground.base.css';
-@import '@lichess-org/chessground/assets/chessground.brown.css';
-@import '@lichess-org/chessground/assets/chessground.cburnett.css';
+@import "@lichess-org/chessground/assets/chessground.base.css";
+@import "@lichess-org/chessground/assets/chessground.brown.css";
+@import "@lichess-org/chessground/assets/chessground.cburnett.css";
 
 * {
   box-sizing: border-box;
@@ -16,8 +16,14 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  letter-spacing: -.008em;
+  font:
+    14px / 1.45 Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  letter-spacing: -0.008em;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -38,7 +44,7 @@ h3 {
 
 h1,
 h2 {
-  letter-spacing: -.025em;
+  letter-spacing: -0.025em;
 }
 
 h2 {
@@ -63,11 +69,21 @@ h3 {
 }
 
 /* A number or word in a chess-meaning colour: yours, a gap, due, new (the accent), or plain text. */
-.tone-mine { color: var(--mine); }
-.tone-gap { color: var(--gap); }
-.tone-due { color: var(--due); }
-.tone-accent { color: var(--accent); }
-.tone-text { color: var(--text); }
+.tone-mine {
+  color: var(--mine);
+}
+.tone-gap {
+  color: var(--gap);
+}
+.tone-due {
+  color: var(--due);
+}
+.tone-accent {
+  color: var(--accent);
+}
+.tone-text {
+  color: var(--text);
+}
 
 /* Quiet text. As dark as --muted: anything lighter falls below 4.5:1 contrast. --faint itself is for borders and dots. */
 .faint {
@@ -112,7 +128,9 @@ h3 {
   background: var(--surface);
   cursor: pointer;
   white-space: nowrap;
-  transition: background 0.12s, border-color 0.12s;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
 }
 
 /* A button whose label can be long (it names a course or a step): it wraps onto a second line rather than run past
@@ -434,7 +452,11 @@ main {
 /* ---------- Board ---------- */
 
 :root {
-  --board: min(var(--board-hmax, calc(100vh - 190px)), calc(100vw - 560px), 720px);
+  --board: min(
+    var(--board-hmax, calc(100vh - 190px)),
+    calc(100vw - 560px),
+    720px
+  );
 }
 
 .depth-value {
@@ -941,7 +963,9 @@ cg-container {
 }
 
 .tree-svg .branch-name {
-  font: 600 10.5px system-ui, sans-serif;
+  font:
+    600 10.5px system-ui,
+    sans-serif;
   fill: var(--accent);
   cursor: default;
 }
@@ -976,7 +1000,9 @@ cg-container {
 }
 
 .tree-svg text {
-  font: 600 12.5px system-ui, sans-serif;
+  font:
+    600 12.5px system-ui,
+    sans-serif;
   fill: var(--text);
   pointer-events: none;
 }
@@ -1078,11 +1104,25 @@ cg-container {
 }
 
 /* The tree's legend: one swatch per kind of node, drawn like the node itself. */
-.legend i.key-mine { background: var(--mine-soft); border: 1.5px solid var(--mine); }
-.legend i.key-opp { background: var(--surface); border: 1.5px solid var(--opp); }
-.legend i.key-gap { background: var(--gap-soft); border: 1.5px dashed var(--gap); }
-.legend i.key-transposition { border: 1.5px dashed var(--faint); }
-.legend i.key-due { background: var(--due); border-radius: 50%; }
+.legend i.key-mine {
+  background: var(--mine-soft);
+  border: 1.5px solid var(--mine);
+}
+.legend i.key-opp {
+  background: var(--surface);
+  border: 1.5px solid var(--opp);
+}
+.legend i.key-gap {
+  background: var(--gap-soft);
+  border: 1.5px dashed var(--gap);
+}
+.legend i.key-transposition {
+  border: 1.5px dashed var(--faint);
+}
+.legend i.key-due {
+  background: var(--due);
+  border-radius: 50%;
+}
 
 .mini-board {
   --board: 100%;
@@ -1108,7 +1148,9 @@ cg-container {
   gap: 12px;
   padding: 16px;
   cursor: pointer;
-  transition: transform 0.12s, box-shadow 0.12s;
+  transition:
+    transform 0.12s,
+    box-shadow 0.12s;
 }
 
 .rep-card:hover {
@@ -1327,8 +1369,12 @@ dialog.overlay {
   color: inherit;
   overflow: visible;
 }
-dialog.overlay:not([open]) { display: none; }
-dialog.overlay::backdrop { background: transparent; }
+dialog.overlay:not([open]) {
+  display: none;
+}
+dialog.overlay::backdrop {
+  background: transparent;
+}
 
 .dialog {
   width: min(520px, 100%);
@@ -1533,7 +1579,6 @@ a.btn {
   color: var(--due);
 }
 
-
 /* ---------- PGN import, comments and drawings ---------- */
 
 .comment-text {
@@ -1563,7 +1608,7 @@ a.btn {
   position: relative;
 }
 
-.btn.icon[aria-pressed='true'] {
+.btn.icon[aria-pressed="true"] {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
@@ -1633,7 +1678,7 @@ a.btn {
   box-sizing: border-box;
 }
 
-.btn[aria-pressed='true'] {
+.btn[aria-pressed="true"] {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
@@ -1923,7 +1968,12 @@ a.btn {
    elsewhere so the graph fits under it on a laptop screen. */
 .review {
   /* With the graph (about 150 px) under the board. */
-  --board: min(calc(100vh - 330px), calc(var(--board-hmax, 100vh) - 150px), calc(100vw - 560px), 640px);
+  --board: min(
+    calc(100vh - 330px),
+    calc(var(--board-hmax, 100vh) - 150px),
+    calc(100vw - 560px),
+    640px
+  );
   display: grid;
   grid-template-columns: auto minmax(320px, 460px);
   grid-template-rows: auto 1fr;
@@ -2622,7 +2672,7 @@ a.btn {
   background: var(--accent-soft);
 }
 
-.rep-compare input[type='radio'] {
+.rep-compare input[type="radio"] {
   margin: 0 4px 0 0;
   vertical-align: -2px;
   pointer-events: none;
@@ -2708,7 +2758,11 @@ a.btn {
 
 .board-col.with-bars {
   /* As big as the window allows, with a clock bar above and below it (measured: the board starts 117 px down). */
-  --board: min(calc(var(--board-hmax, calc(100vh - 124px)) - 56px), calc(100vw - 560px), 760px);
+  --board: min(
+    calc(var(--board-hmax, calc(100vh - 124px)) - 56px),
+    calc(100vw - 560px),
+    760px
+  );
 }
 
 .clock-bar {
@@ -2767,7 +2821,11 @@ a.btn {
 
 @media (max-width: 900px) {
   .board-col.with-bars {
-    --board: min(calc(100vw - 58px), 560px, calc(var(--board-hmax, 100vh) - 56px));
+    --board: min(
+      calc(100vw - 58px),
+      560px,
+      calc(var(--board-hmax, 100vh) - 56px)
+    );
   }
 }
 
@@ -3024,8 +3082,8 @@ button.rating-tile:disabled {
   .play-toggle {
     line-height: 26px;
   }
-  input[type='checkbox'],
-  input[type='radio'] {
+  input[type="checkbox"],
+  input[type="radio"] {
     width: 20px;
     height: 20px;
   }
@@ -3037,7 +3095,7 @@ button.rating-tile:disabled {
   .btn.sm::after,
   .chip::after,
   .play-toggle::after {
-    content: '';
+    content: "";
     position: absolute;
     inset: -4px;
   }
@@ -3246,16 +3304,36 @@ html {
   vertical-align: 1px;
   background: var(--faint);
 }
-.verdict-dot.good { background: #2ea043; }
-.verdict-dot.inaccuracy { background: #d4a72c; }
-.verdict-dot.mistake { background: #e8783a; }
-.verdict-dot.blunder { background: #e5484d; }
-.verdict-dot.book { background: var(--mine); }
-.verdict-text.good { color: #2ea043; }
-.verdict-text.inaccuracy { color: #b8901f; }
-.verdict-text.mistake { color: #d4692e; }
-.verdict-text.blunder { color: #e5484d; }
-.verdict-text.book { color: var(--mine); }
+.verdict-dot.good {
+  background: #2ea043;
+}
+.verdict-dot.inaccuracy {
+  background: #d4a72c;
+}
+.verdict-dot.mistake {
+  background: #e8783a;
+}
+.verdict-dot.blunder {
+  background: #e5484d;
+}
+.verdict-dot.book {
+  background: var(--mine);
+}
+.verdict-text.good {
+  color: #2ea043;
+}
+.verdict-text.inaccuracy {
+  color: #b8901f;
+}
+.verdict-text.mistake {
+  color: #d4692e;
+}
+.verdict-text.blunder {
+  color: #e5484d;
+}
+.verdict-text.book {
+  color: var(--mine);
+}
 .verdict-line {
   height: 20px;
   white-space: nowrap;

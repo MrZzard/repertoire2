@@ -1,10 +1,28 @@
 // Repertoire checks: gaps against what people actually play (Lichess database) and
 // move quality (engine).
-import { keyToFen, playSan, turnOfKey, type Side } from './chess';
-import { evaluate, scoreCp, type Evaluation } from './evaluate';
-import { AuthRequiredError, explorerCacheKey, fetchExplorer, peekCache, totalGames, warmCache, type ExplorerResult } from './lichess';
-import { buildTree, deletionImpact, edgeId, isMine, movesAt, ROOT, type EngineFlag, type Repertoire, type TreeNode } from './repertoire';
-import { ExplorerUnavailableError } from './requestPacing';
+import { keyToFen, playSan, type Side, turnOfKey } from "./chess";
+import { type Evaluation, evaluate, scoreCp } from "./evaluate";
+import {
+  AuthRequiredError,
+  type ExplorerResult,
+  explorerCacheKey,
+  fetchExplorer,
+  peekCache,
+  totalGames,
+  warmCache,
+} from "./lichess";
+import {
+  buildTree,
+  deletionImpact,
+  type EngineFlag,
+  edgeId,
+  isMine,
+  movesAt,
+  type Repertoire,
+  ROOT,
+  type TreeNode,
+} from "./repertoire";
+import { ExplorerUnavailableError } from "./requestPacing";
 
 export interface LineRef {
   /** Position the finding is about. */
@@ -84,8 +102,20 @@ export async function findGaps(
   signal: AbortSignal,
   explorer?: Explore,
 ): Promise<GapReport> {
-  const report: GapReport = { gaps: [], lineEnds: [], coverage: 1, positions: 0, lookups: 0, errors: [] };
-  const query = (key: string) => ({ db: 'lichess' as const, fen: keyToFen(key), ratings: opts.ratings, speeds: opts.speeds });
+  const report: GapReport = {
+    gaps: [],
+    lineEnds: [],
+    coverage: 1,
+    positions: 0,
+    lookups: 0,
+    errors: [],
+  };
+  const query = (key: string) => ({
+    db: "lichess" as const,
+    fen: keyToFen(key),
+    ratings: opts.ratings,
+    speeds: opts.speeds,
+  });
   if (!explorer) {
     // Everything this device asked Lichess before (in the last 30 days) comes from the cache in one go, so a new search
     // only waits for positions it has not seen. The walk itself always covers the whole repertoire.
@@ -107,7 +137,11 @@ export async function findGaps(
       if (peekCache(explorerCacheKey(q)) === undefined) report.lookups!++;
       return await fetchExplorer(q);
     } catch (e) {
-      if (e instanceof AuthRequiredError || e instanceof ExplorerUnavailableError) throw e;
+      if (
+        e instanceof AuthRequiredError ||
+        e instanceof ExplorerUnavailableError
+      )
+        throw e;
       report.errors.push((e as Error).message);
       return null;
     }
@@ -116,9 +150,22 @@ export async function findGaps(
   // Positions waiting per half-move: reach summed over the routes that arrive there, and the line of the likeliest one.
   // `via`: the opponent's move that led there on that line.
   type Via = { from: string; uci: string; san: string };
-  type Entry = { reach: number; line: string[]; best: number; routes: number; via?: Via };
+  type Entry = {
+    reach: number;
+    line: string[];
+    best: number;
+    routes: number;
+    via?: Via;
+  };
   const levels = new Map<number, Map<string, Entry>>();
-  const arrive = (ply: number, key: string, reach: number, line: string[], routes = 1, via?: Via) => {
+  const arrive = (
+    ply: number,
+    key: string,
+    reach: number,
+    line: string[],
+    routes = 1,
+    via?: Via,
+  ) => {
     let level = levels.get(ply);
     if (!level) levels.set(ply, (level = new Map()));
     const e = level.get(key);
@@ -136,23 +183,37 @@ export async function findGaps(
   const rare: RareBranch[] = [];
   arrive(0, ROOT, 1, []);
 
-  for (let ply = 0; ply <= opts.maxPly && [...levels.keys()].some((p) => p >= ply); ply++) {
+  for (
+    let ply = 0;
+    ply <= opts.maxPly && [...levels.keys()].some((p) => p >= ply);
+    ply++
+  ) {
     const level = levels.get(ply);
     if (!level) continue;
     levels.delete(ply);
-    for (const [key, { reach, line, routes, via }] of [...level].sort((a, b) => b[1].reach - a[1].reach)) {
-      if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    for (const [key, { reach, line, routes, via }] of [...level].sort(
+      (a, b) => b[1].reach - a[1].reach,
+    )) {
+      if (signal.aborted) throw new DOMException("Aborted", "AbortError");
       // The reverse of a gap: a reply you prepared that you meet too rarely (only the first one on a branch: the walk
       // does not go on below it).
       if (reach < opts.minReach && via && ply <= opts.maxPly) {
-        rare.push({ key, line, ...via, reach, routes, plies: deletionImpact(rep, via.from, via.uci).plies });
+        rare.push({
+          key,
+          line,
+          ...via,
+          reach,
+          routes,
+          plies: deletionImpact(rep, via.from, via.uci).plies,
+        });
         continue;
       }
       if (ply >= opts.maxPly || reach < opts.minReach) continue;
       const prepared = movesAt(rep, key);
 
       if (isMine(rep, key)) {
-        for (const m of prepared) arrive(ply + 1, m.to, reach, [...line, m.san], routes);
+        for (const m of prepared)
+          arrive(ply + 1, m.to, reach, [...line, m.san], routes);
         continue;
       }
 
@@ -176,7 +237,9 @@ export async function findGaps(
               best: reach,
               routes,
               games: total,
-              topMoves: stats.moves.slice(0, 3).map((m) => ({ san: m.san, share: totalGames(m) / total })),
+              topMoves: stats.moves
+                .slice(0, 3)
+                .map((m) => ({ san: m.san, share: totalGames(m) / total })),
             });
         }
         continue;
@@ -185,7 +248,15 @@ export async function findGaps(
       for (const em of stats.moves) {
         const share = totalGames(em) / total;
         const repMove = prepared.find((m) => m.san === em.san);
-        if (repMove) arrive(ply + 1, repMove.to, reach * share, [...line, repMove.san], routes, { from: key, uci: repMove.uci, san: repMove.san });
+        if (repMove)
+          arrive(
+            ply + 1,
+            repMove.to,
+            reach * share,
+            [...line, repMove.san],
+            routes,
+            { from: key, uci: repMove.uci, san: repMove.san },
+          );
         else {
           uncovered += reach * share;
           const id = `${key}|${em.san}`;
@@ -193,20 +264,42 @@ export async function findGaps(
           if (g) {
             g.reach += reach * share;
             g.routes += routes;
-          } else gaps.set(id, { key, line, san: em.san, share, reach: reach * share, best: reach, games: totalGames(em), routes });
+          } else
+            gaps.set(id, {
+              key,
+              line,
+              san: em.san,
+              share,
+              reach: reach * share,
+              best: reach,
+              games: totalGames(em),
+              routes,
+            });
         }
       }
       // Replies you prepared that the database does not list here at all: rarer than anything it shows.
       for (const m of prepared)
-        if (!stats.moves.some((em) => em.san === m.san)) arrive(ply + 1, m.to, 0, [...line, m.san], routes, { from: key, uci: m.uci, san: m.san });
+        if (!stats.moves.some((em) => em.san === m.san))
+          arrive(ply + 1, m.to, 0, [...line, m.san], routes, {
+            from: key,
+            uci: m.uci,
+            san: m.san,
+          });
     }
   }
 
   report.coverage = Math.max(0, 1 - uncovered);
   // Every position walked was reached in at least minReach of your games, so a reply common there counts too.
-  const keep = (g: Gap) => g.reach >= opts.minReach || (opts.localShare !== undefined && g.share >= opts.localShare);
-  report.gaps = [...gaps.values()].filter(keep).map(({ best: _b, ...g }) => g).sort((a, b) => b.reach - a.reach);
-  report.lineEnds = [...ends.values()].map(({ best: _b, ...e }) => e).sort((a, b) => b.reach - a.reach);
+  const keep = (g: Gap) =>
+    g.reach >= opts.minReach ||
+    (opts.localShare !== undefined && g.share >= opts.localShare);
+  report.gaps = [...gaps.values()]
+    .filter(keep)
+    .map(({ best: _b, ...g }) => g)
+    .sort((a, b) => b.reach - a.reach);
+  report.lineEnds = [...ends.values()]
+    .map(({ best: _b, ...e }) => e)
+    .sort((a, b) => b.reach - a.reach);
   // The biggest branches first: where trimming saves the most.
   report.rare = rare.sort((a, b) => b.plies - a.plies || a.reach - b.reach);
   return report;
@@ -242,7 +335,12 @@ export async function engineCheck(
   onProgress: (done: number, total: number, line: string[]) => void,
   signal: AbortSignal,
   known?: Record<string, EngineFlag>,
-): Promise<{ flags: Record<string, EngineFlag>; issues: EngineIssue[]; evaluated: number; reused: number }> {
+): Promise<{
+  flags: Record<string, EngineFlag>;
+  issues: EngineIssue[];
+  evaluated: number;
+  reused: number;
+}> {
   const items: { node: TreeNode; line: string[] }[] = [];
   const walk = (nodes: TreeNode[], line: string[]) => {
     for (const n of nodes) {
@@ -253,24 +351,34 @@ export async function engineCheck(
   };
   walk(buildTree(rep), []);
 
-  const sign = (side: Side) => (side === 'white' ? 1 : -1);
+  const sign = (side: Side) => (side === "white" ? 1 : -1);
   const flags: Record<string, EngineFlag> = {};
   const issues: EngineIssue[] = [];
   let done = 0;
   let reused = 0;
   for (const { node, line } of items) {
-    if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    if (signal.aborted) throw new DOMException("Aborted", "AbortError");
     const id = edgeId(node.from, node.uci);
     const prev = known?.[id];
     if (prev && prev.depth >= opts.localDepth) {
       flags[id] = prev;
-      if (prev.loss >= opts.threshold) issues.push({ key: node.from, line, id: node.id, san: node.san, flag: prev });
+      if (prev.loss >= opts.threshold)
+        issues.push({
+          key: node.from,
+          line,
+          id: node.id,
+          san: node.san,
+          flag: prev,
+        });
       reused++;
       done++;
       continue;
     }
     onProgress(done, items.length, [...line, node.san]);
-    const before = await evaluate(node.from, { multiPv: 3, localDepth: opts.localDepth });
+    const before = await evaluate(node.from, {
+      multiPv: 3,
+      localDepth: opts.localDepth,
+    });
     const best = before.lines[0];
     if (!best) {
       done++;
@@ -282,20 +390,23 @@ export async function engineCheck(
     if (idx >= 0) mine = lineScore(before, idx);
     else {
       const played = playSan(node.from, node.san);
-      const after = played ? await evaluate(played.to, { multiPv: 1, localDepth: opts.localDepth }) : null;
+      const after = played
+        ? await evaluate(played.to, { multiPv: 1, localDepth: opts.localDepth })
+        : null;
       mine = after && after.lines.length ? lineScore(after) : lineScore(before);
       depth = Math.min(depth, after?.depth ?? depth);
     }
     const loss = Math.max(0, (lineScore(before) - mine) * sign(rep.side));
     const flag: EngineFlag = {
       loss: Math.round(loss),
-      bestSan: best.san[0] ?? '',
+      bestSan: best.san[0] ?? "",
       bestCp: best.mate !== undefined ? null : (best.cp ?? null),
       depth,
       at: Date.now(),
     };
     flags[edgeId(node.from, node.uci)] = flag;
-    if (loss >= opts.threshold) issues.push({ key: node.from, line, id: node.id, san: node.san, flag });
+    if (loss >= opts.threshold)
+      issues.push({ key: node.from, line, id: node.id, san: node.san, flag });
     done++;
   }
   onProgress(done, items.length, []);
@@ -303,20 +414,35 @@ export async function engineCheck(
   return { flags, issues, evaluated: items.length - reused, reused };
 }
 
-export function lossLabel(loss: number): { symbol: string; tone: 'ok' | 'dubious' | 'mistake' | 'blunder' } {
-  if (loss >= 200) return { symbol: '??', tone: 'blunder' };
-  if (loss >= 100) return { symbol: '?', tone: 'mistake' };
-  if (loss >= 50) return { symbol: '?!', tone: 'dubious' };
-  return { symbol: '', tone: 'ok' };
+export function lossLabel(loss: number): {
+  symbol: string;
+  tone: "ok" | "dubious" | "mistake" | "blunder";
+} {
+  if (loss >= 200) return { symbol: "??", tone: "blunder" };
+  if (loss >= 100) return { symbol: "?", tone: "mistake" };
+  if (loss >= 50) return { symbol: "?!", tone: "dubious" };
+  return { symbol: "", tone: "ok" };
 }
 
 /** About how often you reach the end of `steps` in your games with `side`: the shares of the opponent's moves along
  *  this move order, from the database answers this device has (null when one is missing). */
-export function reachOfLine(steps: readonly { from: string; san: string }[], side: Side, ratings: number[], speeds: string[]): number | null {
+export function reachOfLine(
+  steps: readonly { from: string; san: string }[],
+  side: Side,
+  ratings: number[],
+  speeds: string[],
+): number | null {
   let reach = 1;
   for (const m of steps) {
     if (turnOfKey(m.from) === side) continue;
-    const stats = peekCache<ExplorerResult>(explorerCacheKey({ db: 'lichess', fen: keyToFen(m.from), ratings, speeds }));
+    const stats = peekCache<ExplorerResult>(
+      explorerCacheKey({
+        db: "lichess",
+        fen: keyToFen(m.from),
+        ratings,
+        speeds,
+      }),
+    );
     const total = stats ? totalGames(stats) : 0;
     const hit = stats?.moves.find((x) => x.san === m.san);
     if (!total || !hit) return null;

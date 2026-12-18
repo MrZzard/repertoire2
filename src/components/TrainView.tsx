@@ -1,5 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { formatLine, lichessAnalysisUrl, moveFromBoard, uciToArrow, type PlayedMove, type Side } from '../lib/chess';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { moveNo } from "../lib/analysis";
+import {
+  formatLine,
+  lichessAnalysisUrl,
+  moveFromBoard,
+  type PlayedMove,
+  type Side,
+  uciToArrow,
+} from "../lib/chess";
+import { useKey, useScrollToTop } from "../lib/hooks";
+import { rich, t, useLang } from "../lib/i18n";
 import {
   edgeId,
   findPath,
@@ -7,43 +17,57 @@ import {
   maxMyMoveNumber,
   movesAt,
   myEdgesInOrder,
-  reachable,
+  type PathStep,
+  type Repertoire,
   ROOT,
+  reachable,
+  type SrsCard,
   setNote,
   setPaused,
   setTrainDepth,
-  type PathStep,
-  type Repertoire,
-  type SrsCard,
-} from '../lib/repertoire';
-import { buildQueue, clearLeech, counts, formatInterval, gradeCard, isLeech, LEECH_CLEAR_STREAK, Rating, resetCards, State, type TrainItem } from '../lib/srs';
-import { activeRep, useApp } from '../lib/store';
-import { saveNow, type SaveResult } from '../lib/sync';
-import { playMoveSound } from '../lib/sound';
-import { useKey, useScrollToTop } from '../lib/hooks';
-import { moveNo } from '../lib/analysis';
-import { tokensToShapes } from '../lib/shapes';
-import { Board, moveArrow, sideCircle, type Shape } from './Board';
-import { Dialog } from './Dialog';
-import { Icon } from './Icon';
-import { LineReviewSession } from './LineReview';
-import { OpeningLabel } from './OpeningLabel';
-import { DeckTabs, MistakesTrain } from './MistakesTrain';
-import { SavedNote, saveMessage } from './SaveIndicator';
-import { Menu } from './Menu';
-import { repTraining } from '../lib/today';
-import { LearnNewMoves, RepSessionSettings, TodayTrain, useTrainPrefs } from './TodayTrain';
-import { PracticeSession } from './PracticeLines';
-import { rich, t, useLang } from '../lib/i18n';
+} from "../lib/repertoire";
+import { tokensToShapes } from "../lib/shapes";
+import { playMoveSound } from "../lib/sound";
+import {
+  buildQueue,
+  clearLeech,
+  counts,
+  formatInterval,
+  gradeCard,
+  isLeech,
+  LEECH_CLEAR_STREAK,
+  Rating,
+  resetCards,
+  State,
+  type TrainItem,
+} from "../lib/srs";
+import { activeRep, useApp } from "../lib/store";
+import { type SaveResult, saveNow } from "../lib/sync";
+import { repTraining } from "../lib/today";
+import { Board, moveArrow, type Shape, sideCircle } from "./Board";
+import { Dialog } from "./Dialog";
+import { Icon } from "./Icon";
+import { LineReviewSession } from "./LineReview";
+import { Menu } from "./Menu";
+import { DeckTabs, MistakesTrain } from "./MistakesTrain";
+import { OpeningLabel } from "./OpeningLabel";
+import { PracticeSession } from "./PracticeLines";
+import { SavedNote, saveMessage } from "./SaveIndicator";
+import {
+  LearnNewMoves,
+  RepSessionSettings,
+  TodayTrain,
+  useTrainPrefs,
+} from "./TodayTrain";
 
-type Mode = 'review' | 'lines' | 'line-review' | 'learn';
+type Mode = "review" | "lines" | "line-review" | "learn";
 
 /** Today's session over everything; one repertoire; or the mistakes from your own games. */
 export function TrainView() {
   const rep = useApp(activeRep);
   const deck = useApp((s) => s.trainDeck);
-  if (deck === 'mistakes') return <MistakesTrain />;
-  if (!rep || deck === 'today') return <TodayTrain />;
+  if (deck === "mistakes") return <MistakesTrain />;
+  if (!rep || deck === "today") return <TodayTrain />;
   return <RepertoireTrain rep={rep} />;
 }
 
@@ -58,9 +82,19 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
   // Freeze the queue when a session starts so grading doesn't reshuffle it.
   const [queue, setQueue] = useState<QItem[]>([]);
 
-  const scopePath = useMemo(() => (scope ? findPath(rep, scope) : []), [rep, scope]);
-  const scopeKeys = useMemo(() => (scope && scopePath ? reachable(rep.positions, scope) : undefined), [rep, scope, scopePath]);
-  const allBranchEdges = useMemo(() => myEdgesInOrder(rep).filter((e) => !scopeKeys || scopeKeys.has(e.from)), [rep, scopeKeys]);
+  const scopePath = useMemo(
+    () => (scope ? findPath(rep, scope) : []),
+    [rep, scope],
+  );
+  const scopeKeys = useMemo(
+    () => (scope && scopePath ? reachable(rep.positions, scope) : undefined),
+    [rep, scope, scopePath],
+  );
+  const allBranchEdges = useMemo(
+    () =>
+      myEdgesInOrder(rep).filter((e) => !scopeKeys || scopeKeys.has(e.from)),
+    [rep, scopeKeys],
+  );
   // Only up to the repertoire's training depth: the deeper moves wait.
   const branchEdges = useMemo(() => {
     const inDepth = inTrainDepth(rep);
@@ -69,11 +103,25 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
   const maxMove = useMemo(() => maxMyMoveNumber(rep), [rep]);
   const updateRep = useApp((s) => s.updateRep);
   const setDepth = (d: number | undefined) =>
-    updateRep(rep.id, (r) => setTrainDepth(r, d && d < maxMove ? d : undefined), 'training depth', { undoable: false });
+    updateRep(
+      rep.id,
+      (r) => setTrainDepth(r, d && d < maxMove ? d : undefined),
+      "training depth",
+      { undoable: false },
+    );
   const [resetting, setResetting] = useState(false);
   const togglePause = () => {
-    updateRep(rep.id, (r) => setPaused(r, !rep.paused), rep.paused ? 'resume training' : 'pause training', { undoable: false });
-    useApp.getState().showToast(t(rep.paused ? 'tv.resumed' : 'tv.paused', { name: rep.name }));
+    updateRep(
+      rep.id,
+      (r) => setPaused(r, !rep.paused),
+      rep.paused ? "resume training" : "pause training",
+      { undoable: false },
+    );
+    useApp
+      .getState()
+      .showToast(
+        t(rep.paused ? "tv.resumed" : "tv.paused", { name: rep.name }),
+      );
   };
 
   // The branch may have disappeared (pruned, or synced from another device).
@@ -82,10 +130,29 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
     if (lost) trainFrom(null);
   }, [lost, trainFrom]);
   if (lost) return null;
-  if (mode === 'review') return <ReviewSession rep={rep} initial={queue} onExit={() => setMode(null)} />;
-  if (mode === 'line-review') return <LineReviewSession rep={rep} items={queue} start={scopePath ?? []} onExit={() => setMode(null)} />;
-  if (mode === 'learn') return <LearnNewMoves repId={rep.id} onExit={() => setMode(null)} />;
-  if (mode === 'lines') return <PracticeSession rep={rep} start={scopePath ?? []} onExit={() => setMode(null)} />;
+  if (mode === "review")
+    return (
+      <ReviewSession rep={rep} initial={queue} onExit={() => setMode(null)} />
+    );
+  if (mode === "line-review")
+    return (
+      <LineReviewSession
+        rep={rep}
+        items={queue}
+        start={scopePath ?? []}
+        onExit={() => setMode(null)}
+      />
+    );
+  if (mode === "learn")
+    return <LearnNewMoves repId={rep.id} onExit={() => setMode(null)} />;
+  if (mode === "lines")
+    return (
+      <PracticeSession
+        rep={rep}
+        start={scopePath ?? []}
+        onExit={() => setMode(null)}
+      />
+    );
 
   const now = Date.now();
   const c = { due: 0, fresh: 0, learned: 0 };
@@ -104,8 +171,13 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
 
   const startReview = () => {
     // Only what is due: new moves come from Learn new moves, as on Today.
-    setQueue(buildQueue(rep, { newLimit: 0, subtreeOf: scopeKeys }).map((i) => ({ ...i, kind: i.isNew ? 'learn' : 'review' })));
-    setMode(wholeLines ? 'line-review' : 'review');
+    setQueue(
+      buildQueue(rep, { newLimit: 0, subtreeOf: scopeKeys }).map((i) => ({
+        ...i,
+        kind: i.isNew ? "learn" : "review",
+      })),
+    );
+    setMode(wholeLines ? "line-review" : "review");
   };
 
   const startDrill = () => {
@@ -113,110 +185,172 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
       branchEdges.map((e) => {
         const id = edgeId(e.from, e.uci);
         const isNew = rep.cards[id]?.state === State.New;
-        return { id, from: e.from, uci: e.uci, san: e.san, isNew, kind: isNew ? 'learn' : 'review' };
+        return {
+          id,
+          from: e.from,
+          uci: e.uci,
+          san: e.san,
+          isNew,
+          kind: isNew ? "learn" : "review",
+        };
       }),
     );
-    setMode('review');
+    setMode("review");
   };
 
-  const learnedAny = allBranchEdges.some((e) => rep.cards[edgeId(e.from, e.uci)]?.state !== State.New);
-  const leeches = allBranchEdges.filter((e) => isLeech(rep.cards[edgeId(e.from, e.uci)]));
+  const learnedAny = allBranchEdges.some(
+    (e) => rep.cards[edgeId(e.from, e.uci)]?.state !== State.New,
+  );
+  const leeches = allBranchEdges.filter((e) =>
+    isLeech(rep.cards[edgeId(e.from, e.uci)]),
+  );
   const startCount = c.due;
   return (
-    <div style={{ maxWidth: 760, margin: '0 auto' }} className="stack">
+    <div style={{ maxWidth: 760, margin: "0 auto" }} className="stack">
       <DeckTabs />
       <div className="card card-pad stack">
         <div className="row wrap">
-          <h2>{t('tv.title', { name: rep.name })}</h2>
+          <h2>{t("tv.title", { name: rep.name })}</h2>
           <span className="spacer" />
           {scope && (
             <button className="btn sm ghost" onClick={() => trainFrom(null)}>
-              <Icon name="x" size={14} /> {t('tv.whole')}
+              <Icon name="x" size={14} /> {t("tv.whole")}
             </button>
           )}
           <Menu
-            label={t('tv.more', { name: rep.name })}
+            label={t("tv.more", { name: rep.name })}
             items={[
               rep.paused
-                ? { label: t('tv.resume'), icon: 'train', onClick: togglePause }
-                : { label: t('tv.pause'), icon: 'pause', onClick: togglePause },
-              ...(scope && total > 0 && !rep.paused ? [{ label: t('tv.drill', { n: total }), icon: 'target' as const, onClick: startDrill }] : []),
-              ...(learnedAny ? [{ label: t(scope ? 'tv.resetBranch' : 'tv.resetAll'), icon: 'undo' as const, danger: true, onClick: () => setResetting(true) }] : []),
+                ? { label: t("tv.resume"), icon: "train", onClick: togglePause }
+                : { label: t("tv.pause"), icon: "pause", onClick: togglePause },
+              ...(scope && total > 0 && !rep.paused
+                ? [
+                    {
+                      label: t("tv.drill", { n: total }),
+                      icon: "target" as const,
+                      onClick: startDrill,
+                    },
+                  ]
+                : []),
+              ...(learnedAny
+                ? [
+                    {
+                      label: t(scope ? "tv.resetBranch" : "tv.resetAll"),
+                      icon: "undo" as const,
+                      danger: true,
+                      onClick: () => setResetting(true),
+                    },
+                  ]
+                : []),
             ]}
           />
         </div>
         {scope && (
           <div className="notice small">
-            {rich('tv.onlyBranch', { line: formatLine((scopePath ?? []).map((p) => p.san)) })}
+            {rich("tv.onlyBranch", {
+              line: formatLine((scopePath ?? []).map((p) => p.san)),
+            })}
           </div>
         )}
         {rep.paused && (
           <div className="notice row wrap" style={{ gap: 8 }}>
-            <span style={{ flex: 1, minWidth: 200 }}>{rich('tv.pausedNotice')}</span>
+            <span style={{ flex: 1, minWidth: 200 }}>
+              {rich("tv.pausedNotice")}
+            </span>
             <button className="btn sm primary" onClick={togglePause}>
-              <Icon name="train" size={14} /> {t('tv.resumeBtn')}
+              <Icon name="train" size={14} /> {t("tv.resumeBtn")}
             </button>
           </div>
         )}
         {total === 0 ? (
           <div className="empty">
             {deeper > 0
-              ? t('tv.emptyDeeper', { depth: depth ?? '' })
+              ? t("tv.emptyDeeper", { depth: depth ?? "" })
               : scope
-                ? t('tv.emptyBranch')
-                : t('tv.empty')}
+                ? t("tv.emptyBranch")
+                : t("tv.empty")}
           </div>
         ) : (
           <>
             <div className="stat-row">
               <div className="stat">
                 <b className="tone-due">{c.due}</b>
-                <span>{t('tr.due')}</span>
+                <span>{t("tr.due")}</span>
               </div>
               <div className="stat">
                 <b className="tone-accent">{c.fresh}</b>
-                <span>{t('tr.new')}</span>
+                <span>{t("tr.new")}</span>
               </div>
               <div className="stat">
                 <b>{c.learned}</b>
-                <span>{t('tr.reviewed')}</span>
+                <span>{t("tr.reviewed")}</span>
               </div>
             </div>
-            <div className="progress" title={t('tv.progressTitle')}>
-              <div style={{ width: `${(c.learned / Math.max(1, total)) * 100}%` }} />
+            <div className="progress" title={t("tv.progressTitle")}>
+              <div
+                style={{ width: `${(c.learned / Math.max(1, total)) * 100}%` }}
+              />
             </div>
-            {!c.due && c.fresh > 0 && <div className="help">{t('tv.nothingDue', { n: c.fresh })}</div>}
+            {!c.due && c.fresh > 0 && (
+              <div className="help">{t("tv.nothingDue", { n: c.fresh })}</div>
+            )}
           </>
         )}
         {allBranchEdges.length > 0 && (
           <div className="train-choices">
             <div className="stack" style={{ gap: 4 }}>
-              <button className="btn primary" disabled={rep.paused || !startCount} onClick={startReview}>
-                <Icon name="train" size={16} /> {t('tr.review', { n: startCount })}
+              <button
+                className="btn primary"
+                disabled={rep.paused || !startCount}
+                onClick={startReview}
+              >
+                <Icon name="train" size={16} />{" "}
+                {t("tr.review", { n: startCount })}
               </button>
-              <span className="small muted">{t('tv.reviewHelp')}</span>
+              <span className="small muted">{t("tv.reviewHelp")}</span>
             </div>
             <div className="stack" style={{ gap: 4 }}>
-              <button className="btn" disabled={rep.paused || !c.fresh} onClick={() => setMode('learn')}>
-                <Icon name="plus" size={16} /> {t('tr.learnNew', { n: c.fresh })}
+              <button
+                className="btn"
+                disabled={rep.paused || !c.fresh}
+                onClick={() => setMode("learn")}
+              >
+                <Icon name="plus" size={16} />{" "}
+                {t("tr.learnNew", { n: c.fresh })}
               </button>
-              <span className="small muted">{t('tv.learnHelp')}</span>
+              <span className="small muted">{t("tv.learnHelp")}</span>
             </div>
             <div className="stack" style={{ gap: 4 }}>
-              <button className="btn" onClick={() => setMode('lines')}>
-                <Icon name="tree" size={16} /> {t(scope ? 'tv.practiceHere' : 'tv.practice')}
+              <button className="btn" onClick={() => setMode("lines")}>
+                <Icon name="tree" size={16} />{" "}
+                {t(scope ? "tv.practiceHere" : "tv.practice")}
               </button>
-              <span className="small muted">{depth ? t('tv.practiceHelpDepth', { depth }) : t('tv.practiceHelp')}</span>
+              <span className="small muted">
+                {depth
+                  ? t("tv.practiceHelpDepth", { depth })
+                  : t("tv.practiceHelp")}
+              </span>
             </div>
           </div>
         )}
         {allBranchEdges.length > 0 && (
           <details className="advanced">
             <summary className="small muted">
-              {t('tv.settingsSummary', { style: t(wholeLines ? 'tv.wholeLines' : 'tv.singleCards'), depth: depth ? t('tv.upTo', { n: depth }) : t('tv.allMoves') })}
+              {t("tv.settingsSummary", {
+                style: t(wholeLines ? "tv.wholeLines" : "tv.singleCards"),
+                depth: depth ? t("tv.upTo", { n: depth }) : t("tv.allMoves"),
+              })}
             </summary>
             <div className="stack" style={{ gap: 12, marginTop: 10 }}>
-              {maxMove > 1 && <DepthSetting depth={depth} maxMove={maxMove} total={total} deeper={deeper} onChange={setDepth} />}
+              {maxMove > 1 && (
+                <DepthSetting
+                  depth={depth}
+                  maxMove={maxMove}
+                  total={total}
+                  deeper={deeper}
+                  onChange={setDepth}
+                />
+              )}
               <RepSessionSettings rep={rep} />
             </div>
           </details>
@@ -224,20 +358,30 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
         {leeches.length > 0 && (
           <details className="advanced">
             <summary className="small muted">
-              {t('tv.leeches', { n: leeches.length })}
+              {t("tv.leeches", { n: leeches.length })}
             </summary>
             <div className="stack" style={{ gap: 6, marginTop: 8 }}>
-              <div className="help">{t('tv.leechHelp')}</div>
+              <div className="help">{t("tv.leechHelp")}</div>
               {leeches.map((e) => {
                 const path = findPath(rep, e.from) ?? [];
                 const card = rep.cards[edgeId(e.from, e.uci)];
                 return (
-                  <div key={edgeId(e.from, e.uci)} className="row wrap small" style={{ gap: 6 }}>
+                  <div
+                    key={edgeId(e.from, e.uci)}
+                    className="row wrap small"
+                    style={{ gap: 6 }}
+                  >
                     <span style={{ flex: 1, minWidth: 180 }}>
-                      {formatLine([...path.map((p) => p.san), e.san])} <span className="muted">{t('tv.missedTimes', { n: card.lapses })}</span>
+                      {formatLine([...path.map((p) => p.san), e.san])}{" "}
+                      <span className="muted">
+                        {t("tv.missedTimes", { n: card.lapses })}
+                      </span>
                     </span>
-                    <button className="btn sm ghost" onClick={() => useApp.getState().openLine(path)}>
-                      <Icon name="board" size={14} /> {t('tr.openBuild')}
+                    <button
+                      className="btn sm ghost"
+                      onClick={() => useApp.getState().openLine(path)}
+                    >
+                      <Icon name="board" size={14} /> {t("tr.openBuild")}
                     </button>
                   </div>
                 );
@@ -246,23 +390,31 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
           </details>
         )}
         {!!depth && total > 0 && c.fresh === 0 && deeper > 0 && (
-          <div className="notice small">{rich('tv.allLearned', { depth })}</div>
+          <div className="notice small">{rich("tv.allLearned", { depth })}</div>
         )}
       </div>
       {resetting && (
         <ResetDialog
           rep={rep}
-          ids={scope ? new Set(allBranchEdges.map((e) => edgeId(e.from, e.uci))) : undefined}
-          branch={scope ? formatLine((scopePath ?? []).map((p) => p.san)) : null}
+          ids={
+            scope
+              ? new Set(allBranchEdges.map((e) => edgeId(e.from, e.uci)))
+              : undefined
+          }
+          branch={
+            scope ? formatLine((scopePath ?? []).map((p) => p.san)) : null
+          }
           onClose={() => setResetting(false)}
         />
       )}
       <details className="card card-pad help">
         <summary>
-          <b className="tone-text">{t('tv.howTitle')}</b>
+          <b className="tone-text">{t("tv.howTitle")}</b>
         </summary>
         <div className="stack" style={{ gap: 6, marginTop: 8 }}>
-          {(['tv.how1', 'tv.how2', 'tv.how3', 'tv.how4', 'tv.how5'] as const).map((k) => (
+          {(
+            ["tv.how1", "tv.how2", "tv.how3", "tv.how4", "tv.how5"] as const
+          ).map((k) => (
             <div key={k}>{rich(k)}</div>
           ))}
         </div>
@@ -272,31 +424,55 @@ function RepertoireTrain({ rep }: { rep: Repertoire }) {
 }
 
 /** Training progress back to the start, for the whole repertoire or one branch. Undoable. */
-function ResetDialog({ rep, ids, branch, onClose }: { rep: Repertoire; ids?: Set<string>; branch: string | null; onClose: () => void }) {
+function ResetDialog({
+  rep,
+  ids,
+  branch,
+  onClose,
+}: {
+  rep: Repertoire;
+  ids?: Set<string>;
+  branch: string | null;
+  onClose: () => void;
+}) {
   useLang();
   const cards = Object.entries(rep.cards).filter(([id]) => !ids || ids.has(id));
   const learned = cards.filter(([, c]) => c.state !== State.New).length;
   const confirm = () => {
     const { updateRep, undoLast, showToast } = useApp.getState();
-    updateRep(rep.id, (r) => resetCards(r, ids), t(branch ? 'undo.resetBranch' : 'undo.resetAll'));
+    updateRep(
+      rep.id,
+      (r) => resetCards(r, ids),
+      t(branch ? "undo.resetBranch" : "undo.resetAll"),
+    );
     onClose();
-    showToast(t(branch ? 'tv.resetToastBranch' : 'tv.resetToast', { n: cards.length }), { label: t('tr.undo'), run: undoLast });
+    showToast(
+      t(branch ? "tv.resetToastBranch" : "tv.resetToast", { n: cards.length }),
+      { label: t("tr.undo"), run: undoLast },
+    );
   };
   return (
-    <Dialog title={branch ? t('tv.resetTitleBranch') : t('tv.resetTitle', { name: rep.name })} onClose={onClose}>
+    <Dialog
+      title={
+        branch
+          ? t("tv.resetTitleBranch")
+          : t("tv.resetTitle", { name: rep.name })
+      }
+      onClose={onClose}
+    >
       <div>
         {branch
-          ? rich('tv.resetBodyBranch', { n: cards.length, branch, learned })
-          : rich('tv.resetBody', { n: cards.length, learned })}
+          ? rich("tv.resetBodyBranch", { n: cards.length, branch, learned })
+          : rich("tv.resetBody", { n: cards.length, learned })}
       </div>
-      <div className="help">{t('tv.resetUndo')}</div>
+      <div className="help">{t("tv.resetUndo")}</div>
       <div className="row wrap">
         <span className="spacer" />
         <button className="btn ghost" autoFocus onClick={onClose}>
-          {t('tr.cancel')}
+          {t("tr.cancel")}
         </button>
         <button className="btn danger solid" onClick={confirm}>
-          {t('tv.reset')}
+          {t("tv.reset")}
         </button>
       </div>
     </Dialog>
@@ -322,40 +498,54 @@ function DepthSetting({
   return (
     <div className="stack" style={{ gap: 4 }}>
       <div className="row wrap" style={{ gap: 6 }}>
-        <span className="muted">{t('tv.trainUpTo')}</span>
-        <button className="btn sm icon" aria-label={t('tv.lessDeep')} title={t('tv.lessDeepTitle')} disabled={shown <= 1} onClick={() => onChange(shown - 1)}>
+        <span className="muted">{t("tv.trainUpTo")}</span>
+        <button
+          className="btn sm icon"
+          aria-label={t("tv.lessDeep")}
+          title={t("tv.lessDeepTitle")}
+          disabled={shown <= 1}
+          onClick={() => onChange(shown - 1)}
+        >
           −
         </button>
-        <b className="num depth-value">{depth ? t('tv.depthMove', { n: depth }) : t('tv.depthEnd')}</b>
-        <button className="btn sm icon" aria-label={t('tv.deeper')} title={t('tv.deeperTitle')} disabled={!depth} onClick={() => onChange(shown + 1)}>
+        <b className="num depth-value">
+          {depth ? t("tv.depthMove", { n: depth }) : t("tv.depthEnd")}
+        </b>
+        <button
+          className="btn sm icon"
+          aria-label={t("tv.deeper")}
+          title={t("tv.deeperTitle")}
+          disabled={!depth}
+          onClick={() => onChange(shown + 1)}
+        >
           +
         </button>
         {depth ? (
           <button className="btn sm ghost" onClick={() => onChange(undefined)}>
-            {t('tv.allMovesBtn')}
+            {t("tv.allMovesBtn")}
           </button>
         ) : null}
       </div>
       <div className="small muted">
         {depth
-          ? t('tv.depthInfo', { total, depth, deeper })
-          : t('tv.depthAll', { max: maxMove })}
+          ? t("tv.depthInfo", { total, depth, deeper })
+          : t("tv.depthAll", { max: maxMove })}
       </div>
     </div>
   );
 }
 
 export interface QItem extends TrainItem {
-  kind: 'learn' | 'review' | 'test' | 'retry';
+  kind: "learn" | "review" | "test" | "retry";
 }
 
 export function useFlash() {
-  const [flash, setFlash] = useState<'' | 'flash-good' | 'flash-bad'>('');
+  const [flash, setFlash] = useState<"" | "flash-good" | "flash-bad">("");
   const t = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const trigger = (f: 'flash-good' | 'flash-bad') => {
+  const trigger = (f: "flash-good" | "flash-bad") => {
     setFlash(f);
     clearTimeout(t.current);
-    t.current = setTimeout(() => setFlash(''), 600);
+    t.current = setTimeout(() => setFlash(""), 600);
   };
   return [flash, trigger] as const;
 }
@@ -367,19 +557,33 @@ export interface SessionScore {
 
 /** A card review. With `onDone` (a part of today's session) it hands over its score when the cards run out instead of
  *  showing its own summary. */
-export function ReviewSession({ rep, initial, onExit, onDone, practice = false }: { rep: Repertoire; initial: QItem[]; practice?: boolean; onExit: () => void; onDone?: (score: SessionScore) => void }) {
+export function ReviewSession({
+  rep,
+  initial,
+  onExit,
+  onDone,
+  practice = false,
+}: {
+  rep: Repertoire;
+  initial: QItem[];
+  practice?: boolean;
+  onExit: () => void;
+  onDone?: (score: SessionScore) => void;
+}) {
   useScrollToTop();
   useLang();
   const updateRep = useApp((s) => s.updateRep);
   const showToast = useApp((s) => s.showToast);
-  const [saved, setSaved] = useState<SaveResult | 'saving' | null>(null);
+  const [saved, setSaved] = useState<SaveResult | "saving" | null>(null);
   // Autosave: cards are stored as you answer them, but the upload to Google Drive waits for the end of the session.
   const unsaved = useRef(false);
   const [queue, setQueue] = useState(initial);
   const [index, setIndex] = useState(0);
   const [pos, setPos] = useState(ROOT);
   const [lastMove, setLastMove] = useState<[string, string] | null>(null);
-  const [phase, setPhase] = useState<'intro' | 'await' | 'also' | 'good' | 'bad' | 'done'>('intro');
+  const [phase, setPhase] = useState<
+    "intro" | "await" | "also" | "good" | "bad" | "done"
+  >("intro");
   const [shapes, setShapes] = useState<Shape[]>([]);
   const [mistake, setMistake] = useState(false);
   // After a mistake you play the move with the arrow, then once more from memory: the card goes on only when you
@@ -401,19 +605,26 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
   const [peek, setPeek] = useState<number | null>(null);
   const [flash, triggerFlash] = useFlash();
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const later = (fn: () => void, ms: number) => timers.current.push(setTimeout(fn, ms));
+  const later = (fn: () => void, ms: number) =>
+    timers.current.push(setTimeout(fn, ms));
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   const item = queue[index];
-  const path = useMemo(() => (item ? (findPath(rep, item.from) ?? []) : []), [item, rep]);
+  const path = useMemo(
+    () => (item ? (findPath(rep, item.from) ?? []) : []),
+    [item, rep],
+  );
   // While a new move is being taught, the author's arrows and circles for this position are shown too.
-  const teaching = item?.kind === 'learn' && phase === 'await';
-  const taught = rep.shapes?.[item?.from ?? ''];
-  const drawn = useMemo(() => (teaching ? (tokensToShapes(taught) as Shape[]) : undefined), [teaching, taught]);
+  const teaching = item?.kind === "learn" && phase === "await";
+  const taught = rep.shapes?.[item?.from ?? ""];
+  const drawn = useMemo(
+    () => (teaching ? (tokensToShapes(taught) as Shape[]) : undefined),
+    [teaching, taught],
+  );
 
   // Session finished: save right away and show the result (or hand over to the next part of today's session).
   useEffect(() => {
-    if (phase !== 'done') return;
+    if (phase !== "done") return;
     if (onDone) {
       if (unsaved.current) {
         unsaved.current = false;
@@ -424,7 +635,7 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
     }
     if (!unsaved.current) return;
     unsaved.current = false;
-    setSaved('saving');
+    setSaved("saving");
     let alive = true;
     saveNow().then((r) => alive && setSaved(r));
     return () => {
@@ -452,7 +663,7 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
   // Set up the position for the current item: show the line, then play the opponent's last move.
   useEffect(() => {
     if (!item) {
-      setPhase('done');
+      setPhase("done");
       return;
     }
     setMistake(false);
@@ -467,20 +678,23 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
     const last = path.at(-1);
     setPos(last ? last.from : ROOT);
     setLastMove(path.length > 1 ? uciToArrow(path[path.length - 2].uci) : null);
-    setPhase('intro');
-    later(() => {
-      setPos(item.from);
-      setLastMove(last ? uciToArrow(last.uci) : null);
-      if (last) playMoveSound(last);
-      setPhase('await');
-      if (item.kind === 'learn') {
-        // A new move comes with everything the author wrote around it: on the opponent's move, the position and yours.
-        const w = authorWords(rep, item, path);
-        setShapes([moveArrow(item.uci, rep.side)]);
-        setMessage(rich('tr.newMove', { san: item.san }));
-        setWords([w.theirs, w.note, w.mine]);
-      }
-    }, last ? 450 : 50);
+    setPhase("intro");
+    later(
+      () => {
+        setPos(item.from);
+        setLastMove(last ? uciToArrow(last.uci) : null);
+        if (last) playMoveSound(last);
+        setPhase("await");
+        if (item.kind === "learn") {
+          // A new move comes with everything the author wrote around it: on the opponent's move, the position and yours.
+          const w = authorWords(rep, item, path);
+          setShapes([moveArrow(item.uci, rep.side)]);
+          setMessage(rich("tr.newMove", { san: item.san }));
+          setWords([w.theirs, w.note, w.mine]);
+        }
+      },
+      last ? 450 : 50,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, item?.id]);
 
@@ -496,7 +710,7 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
         due = next.due;
         return { ...r, cards: { ...r.cards, [item.id]: next } };
       },
-      'training',
+      "training",
       { undoable: false },
     );
     return due;
@@ -505,7 +719,15 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
   const next = () => setIndex((i) => i + 1);
   /** Changes one card outside a review (the frequent-mistakes count). */
   const setCard = (id: string, fn: (c: SrsCard) => SrsCard) =>
-    updateRep(rep.id, (r) => (r.cards[id] ? { ...r, cards: { ...r.cards, [id]: fn(r.cards[id]) } } : r), 'frequent mistakes', { undoable: false });
+    updateRep(
+      rep.id,
+      (r) =>
+        r.cards[id]
+          ? { ...r, cards: { ...r.cards, [id]: fn(r.cards[id]) } }
+          : r,
+      "frequent mistakes",
+      { undoable: false },
+    );
   const proceed = () => {
     setWaiting(false);
     next();
@@ -516,11 +738,11 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
     setPos(item.from);
     setLastMove(path.length ? uciToArrow(path[path.length - 1].uci) : null);
     setShapes(shapes);
-    setPhase('await');
+    setPhase("await");
   };
 
   const onMove = (orig: string, dest: string) => {
-    if (phase !== 'await' || !item || peek !== null) return;
+    if (phase !== "await" || !item || peek !== null) return;
     const m = moveFromBoard(pos, orig, dest);
     if (!m) return;
     const mine = movesAt(rep, item.from);
@@ -530,40 +752,46 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
     setCarried(null);
     if (m.uci !== item.uci && mine.some((x) => x.uci === m.uci)) {
       // Another move of yours: not wrong, but this card asks for its own move, so it stays open.
-      setPhase('also');
-      setMessage(rich(mine.length > 2 ? 'tv.alsoAnother' : 'tv.alsoOther', { san: m.san }));
+      setPhase("also");
+      setMessage(
+        rich(mine.length > 2 ? "tv.alsoAnother" : "tv.alsoOther", {
+          san: m.san,
+        }),
+      );
       const keep = shapes;
       later(() => backToCard(keep), 1100);
       return;
     }
     if (m.uci === item.uci && mistake && !redo) {
       // Played with the arrow: now once more, from memory.
-      triggerFlash('flash-good');
+      triggerFlash("flash-good");
       setShapes([]);
-      setPhase('good');
+      setPhase("good");
       setRedo(true);
-      setMessage(t('tr.onceMoreNoArrow'));
+      setMessage(t("tr.onceMoreNoArrow"));
       later(() => backToCard([]), 900);
       return;
     }
     if (m.uci === item.uci) {
-      triggerFlash('flash-good');
+      triggerFlash("flash-good");
       setShapes([]);
-      setPhase('good');
+      setPhase("good");
       let info: React.ReactNode = null;
-      if (item.kind === 'learn') {
-        setQueue((q) => [...q, { ...item, kind: 'test' }]);
-        info = t('tv.remember');
-      } else if (item.kind === 'retry') {
-        info = t('tv.wellDone');
+      if (item.kind === "learn") {
+        setQueue((q) => [...q, { ...item, kind: "test" }]);
+        info = t("tv.remember");
+      } else if (item.kind === "retry") {
+        info = t("tv.wellDone");
       } else if (mistake) {
-        info = t('tv.goodComesBack');
+        info = t("tv.goodComesBack");
       } else {
         setScore((s) => ({ ...s, good: s.good + 1 }));
         if (practice) {
-          info = t('tv.correct');
+          info = t("tv.correct");
           // Frequent mistakes: count the right answers in a row; after three, offer to take it off the list.
-          const card = useApp.getState().data.repertoires.find((r) => r.id === rep.id)?.cards[item.id];
+          const card = useApp
+            .getState()
+            .data.repertoires.find((r) => r.id === rep.id)?.cards[item.id];
           if (card && isLeech(card) && !hinted) {
             const streak = (card.leechStreak ?? 0) + 1;
             setCard(item.id, (c) => ({ ...c, leechStreak: streak }));
@@ -571,17 +799,17 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
               const id = item.id;
               setMessage(
                 <div className="stack" style={{ gap: 8 }}>
-                  <span>{rich('tv.streak', { n: streak })}</span>
+                  <span>{rich("tv.streak", { n: streak })}</span>
                   <div className="row wrap">
                     <button
                       className="btn sm primary"
                       onClick={() => {
                         setCard(id, (c) => clearLeech(c));
-                        showToast(t('tv.removed'));
+                        showToast(t("tv.removed"));
                         next();
                       }}
                     >
-                      {t('tv.yesRemove')}
+                      {t("tv.yesRemove")}
                     </button>
                     <button
                       className="btn sm"
@@ -590,7 +818,7 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
                         next();
                       }}
                     >
-                      {t('tv.keepPractising')}
+                      {t("tv.keepPractising")}
                     </button>
                   </div>
                 </div>,
@@ -598,11 +826,13 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
               setWords([]);
               return;
             }
-            info = t('tv.streakOf', { n: streak, of: LEECH_CLEAR_STREAK });
+            info = t("tv.streakOf", { n: streak, of: LEECH_CLEAR_STREAK });
           }
         } else {
           const due = grade(hinted ? Rating.Hard : Rating.Good);
-          info = t('tv.nextReview', { interval: formatInterval(due - Date.now()) });
+          info = t("tv.nextReview", {
+            interval: formatInterval(due - Date.now()),
+          });
         }
       }
       const w = authorWords(rep, item, path);
@@ -610,28 +840,41 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
       setWords([w.note, w.mine]);
       // Found it: on to the next card, taking the author's words along (a new move showed them already); after a
       // mistake a little later, to read what it says.
-      const words = item.kind === 'learn' ? [] : [w.note, w.mine].filter((x): x is Words => !!x);
+      const words =
+        item.kind === "learn"
+          ? []
+          : [w.note, w.mine].filter((x): x is Words => !!x);
       if (words.length) setCarried(words);
       later(next, mistake ? 1300 : 700);
     } else {
-      triggerFlash('flash-bad');
-      setPhase('bad');
-      if (!mistake && (item.kind === 'review' || item.kind === 'test')) {
+      triggerFlash("flash-bad");
+      setPhase("bad");
+      if (!mistake && (item.kind === "review" || item.kind === "test")) {
         if (!practice) grade(Rating.Again);
-        else setCard(item.id, (c) => (c.leechStreak ? { ...c, leechStreak: 0 } : c));
+        else
+          setCard(item.id, (c) =>
+            c.leechStreak ? { ...c, leechStreak: 0 } : c,
+          );
         setScore((s) => ({ ...s, bad: s.bad + 1 }));
-        setQueue((q) => [...q, { ...item, kind: 'retry' }]);
-        const card = useApp.getState().data.repertoires.find((r) => r.id === rep.id)?.cards[item.id];
+        setQueue((q) => [...q, { ...item, kind: "retry" }]);
+        const card = useApp
+          .getState()
+          .data.repertoires.find((r) => r.id === rep.id)?.cards[item.id];
         if (isLeech(card)) setLeech(card!.lapses);
       }
       setMistake(true);
       setRedo(false);
-      setMessage(rich('tr.notRep', { san: item.san }));
+      setMessage(rich("tr.notRep", { san: item.san }));
       later(() => backToCard([moveArrow(item.uci, rep.side)]), 650);
     }
   };
 
-  const canHint = phase === 'await' && peek === null && item?.kind !== 'learn' && !hinted && !mistake;
+  const canHint =
+    phase === "await" &&
+    peek === null &&
+    item?.kind !== "learn" &&
+    !hinted &&
+    !mistake;
   const hint = () => {
     if (!item || !canHint) return;
     setHinted(true);
@@ -642,43 +885,48 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
   useKey(
     (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const onButton = (e.target as HTMLElement | null)?.tagName === 'BUTTON';
-      if ((e.key === ' ' || e.key === 'Enter') && waiting) {
+      const onButton = (e.target as HTMLElement | null)?.tagName === "BUTTON";
+      if ((e.key === " " || e.key === "Enter") && waiting) {
         if (onButton) return;
         proceed();
-      } else if (e.key === 'h' || e.key === 'H') hint();
-      else if (e.key === 'ArrowLeft' && phase === 'await' && path.length) setPeek((p) => Math.max(0, (p ?? path.length) - 1));
-      else if (e.key === 'ArrowRight' && peek !== null) setPeek(peek + 1 >= path.length ? null : peek + 1);
+      } else if (e.key === "h" || e.key === "H") hint();
+      else if (e.key === "ArrowLeft" && phase === "await" && path.length)
+        setPeek((p) => Math.max(0, (p ?? path.length) - 1));
+      else if (e.key === "ArrowRight" && peek !== null)
+        setPeek(peek + 1 >= path.length ? null : peek + 1);
       else return;
       e.preventDefault();
     },
     [waiting, phase, peek, path, canHint, item],
   );
 
-  if (phase === 'done' || !item) {
+  if (phase === "done" || !item) {
     if (onDone) return null;
     const c = counts(rep);
     return (
-      <div style={{ maxWidth: 560, margin: '40px auto' }} className="card card-pad stack">
-        <h2>{t('tr.sessionDone')}</h2>
+      <div
+        style={{ maxWidth: 560, margin: "40px auto" }}
+        className="card card-pad stack"
+      >
+        <h2>{t("tr.sessionDone")}</h2>
         <div className="stat-row">
           <div className="stat">
             <b className="tone-mine">{score.good}</b>
-            <span>{t('tr.rightFirst')}</span>
+            <span>{t("tr.rightFirst")}</span>
           </div>
           <div className="stat">
             <b className="tone-gap">{score.bad}</b>
-            <span>{t('tr.wrongSoon')}</span>
+            <span>{t("tr.wrongSoon")}</span>
           </div>
           <div className="stat">
             <b>{c.due}</b>
-            <span>{t('tr.stillDue')}</span>
+            <span>{t("tr.stillDue")}</span>
           </div>
         </div>
         {saved && <SavedNote state={saved} />}
         <div className="row">
           <button className="btn primary" onClick={onExit}>
-            {t('tr.back')}
+            {t("tr.back")}
           </button>
         </div>
       </div>
@@ -693,8 +941,10 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
           className={flash}
           position={peeking ? (peek ? path[peek - 1].to : path[0].from) : pos}
           orientation={rep.side}
-          movable={phase === 'await' && !peeking ? rep.side : null}
-          lastMove={peeking ? (peek ? uciToArrow(path[peek - 1].uci) : null) : lastMove}
+          movable={phase === "await" && !peeking ? rep.side : null}
+          lastMove={
+            peeking ? (peek ? uciToArrow(path[peek - 1].uci) : null) : lastMove
+          }
           shapes={peeking ? [] : shapes}
           drawn={peeking ? undefined : drawn}
           onMove={onMove}
@@ -704,53 +954,70 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
         <div className="card card-pad stack">
           <div className="row">
             <span className="big-count">{queue.length - index}</span>
-            <span className="muted">{t('tr.toGo')}</span>
+            <span className="muted">{t("tr.toGo")}</span>
             <span className="spacer" />
-            <span className="badge mine">{t('tr.right', { n: score.good })}</span>
-            <span className="badge gap">{t('tr.wrong', { n: score.bad })}</span>
+            <span className="badge mine">
+              {t("tr.right", { n: score.good })}
+            </span>
+            <span className="badge gap">{t("tr.wrong", { n: score.bad })}</span>
           </div>
           <div className="progress">
-            <div style={{ width: `${(index / Math.max(1, queue.length)) * 100}%` }} />
+            <div
+              style={{ width: `${(index / Math.max(1, queue.length)) * 100}%` }}
+            />
           </div>
-          <div className="small muted train-context">{tailOf(path.map((p) => p.san)) || t('tr.start')}</div>
+          <div className="small muted train-context">
+            {tailOf(path.map((p) => p.san)) || t("tr.start")}
+          </div>
           <OpeningLabel keys={path.map((p) => p.to)} reserve />
-          <div className={`feedback ${phase === 'good' ? 'good' : phase === 'bad' || (mistake && phase !== 'also') ? 'bad' : 'info'}`}>
-            {peeking ? (
-              t('tv.lookingBack', { move: peek ? `${moveNo(path[peek - 1].ply)}${path[peek - 1].san}` : t('tv.theStart') })
-            ) : (
-              (message ?? t(item.kind === 'retry' ? 'tv.onceMoreQ' : 'tv.whatQ'))
-            )}
+          <div
+            className={`feedback ${phase === "good" ? "good" : phase === "bad" || (mistake && phase !== "also") ? "bad" : "info"}`}
+          >
+            {peeking
+              ? t("tv.lookingBack", {
+                  move: peek
+                    ? `${moveNo(path[peek - 1].ply)}${path[peek - 1].san}`
+                    : t("tv.theStart"),
+                })
+              : (message ??
+                t(item.kind === "retry" ? "tv.onceMoreQ" : "tv.whatQ"))}
           </div>
           <div className="row">
             {waiting ? (
               <button className="btn primary" onClick={proceed}>
-                {t('tr.continue')} <Icon name="next" size={16} />
+                {t("tr.continue")} <Icon name="next" size={16} />
               </button>
             ) : (
               <button className="btn" onClick={hint} disabled={!canHint}>
-                <Icon name="hint" size={16} /> {t('tr.hint')}
+                <Icon name="hint" size={16} /> {t("tr.hint")}
               </button>
             )}
             <span className="spacer" />
             <button className="btn ghost" onClick={stop}>
-              {t('tr.stop')}
+              {t("tr.stop")}
             </button>
           </div>
-          <PositionLinks line={path} positionKey={item.from} orientation={rep.side} />
+          <PositionLinks
+            line={path}
+            positionKey={item.from}
+            orientation={rep.side}
+          />
           {/* Everything that varies in length comes last, so nothing above it moves. */}
-          {leech > 0 && !peeking && <LeechHelp rep={rep} item={item} path={path} lapses={leech} />}
+          {leech > 0 && !peeking && (
+            <LeechHelp rep={rep} item={item} path={path} lapses={leech} />
+          )}
           {!peeking && <AuthorText words={words} />}
-          {carried && !peeking && phase !== 'good' && (
+          {carried && !peeking && phase !== "good" && (
             <div className="carried">
-              <span className="small faint">{t('tr.fromLast')}</span>
+              <span className="small faint">{t("tr.fromLast")}</span>
               <AuthorText words={carried} />
             </div>
           )}
         </div>
         <div className="help">
-          {t(practice ? 'tv.helpPractice' : 'tv.helpGrades')}
-          {t('tv.help')}
-          <span className="desktop-only">{t('tv.keys')}</span>
+          {t(practice ? "tv.helpPractice" : "tv.helpGrades")}
+          {t("tv.help")}
+          <span className="desktop-only">{t("tv.keys")}</span>
         </div>
       </div>
     </div>
@@ -758,20 +1025,30 @@ export function ReviewSession({ rep, initial, onExit, onDone, practice = false }
 }
 
 /** A card you keep missing: three other ways than more of the same reviews. */
-function LeechHelp({ rep, item, path, lapses }: { rep: Repertoire; item: TrainItem; path: PathStep[]; lapses: number }) {
+function LeechHelp({
+  rep,
+  item,
+  path,
+  lapses,
+}: {
+  rep: Repertoire;
+  item: TrainItem;
+  path: PathStep[];
+  lapses: number;
+}) {
   useLang();
   const [writing, setWriting] = useState(false);
-  const [text, setText] = useState(rep.notes[item.from] ?? '');
+  const [text, setText] = useState(rep.notes[item.from] ?? "");
   const [saved, setSaved] = useState(false);
   const { openLine, playFrom, updateRep } = useApp.getState();
   const save = () => {
-    updateRep(rep.id, (r) => setNote(r, item.from, text), t('undo.note'));
+    updateRep(rep.id, (r) => setNote(r, item.from, text), t("undo.note"));
     setSaved(true);
     setWriting(false);
   };
   return (
     <div className="notice small stack leech" style={{ gap: 8 }}>
-      <div>{rich('tv.leechMissed', { san: item.san, n: lapses })}</div>
+      <div>{rich("tv.leechMissed", { san: item.san, n: lapses })}</div>
       {writing ? (
         <div className="stack" style={{ gap: 6 }}>
           <textarea
@@ -779,32 +1056,52 @@ function LeechHelp({ rep, item, path, lapses }: { rep: Repertoire; item: TrainIt
             rows={3}
             autoFocus
             value={text}
-            placeholder={t('tv.notePlaceholder', { san: item.san })}
+            placeholder={t("tv.notePlaceholder", { san: item.san })}
             onChange={(e) => setText(e.target.value)}
           />
           <div className="row" style={{ gap: 6 }}>
             <button className="btn sm primary" onClick={save}>
-              {t('tv.saveNote')}
+              {t("tv.saveNote")}
             </button>
             <button className="btn sm ghost" onClick={() => setWriting(false)}>
-              {t('tr.cancel')}
+              {t("tr.cancel")}
             </button>
           </div>
         </div>
       ) : (
         <div className="row wrap" style={{ gap: 6 }}>
-          <button className="btn sm" onClick={() => setWriting(true)} title={t('tv.noteTitle')}>
-            <Icon name="comment" size={14} /> {t(saved ? 'tv.noteSaved' : rep.notes[item.from] ? 'tv.editNote' : 'tv.addNote')}
+          <button
+            className="btn sm"
+            onClick={() => setWriting(true)}
+            title={t("tv.noteTitle")}
+          >
+            <Icon name="comment" size={14} />{" "}
+            {t(
+              saved
+                ? "tv.noteSaved"
+                : rep.notes[item.from]
+                  ? "tv.editNote"
+                  : "tv.addNote",
+            )}
           </button>
           <button
             className="btn sm"
-            onClick={() => playFrom(path, { color: rep.side, label: t('tv.playLabel', { san: item.san }) })}
-            title={t('tv.playVsMaiaTitle')}
+            onClick={() =>
+              playFrom(path, {
+                color: rep.side,
+                label: t("tv.playLabel", { san: item.san }),
+              })
+            }
+            title={t("tv.playVsMaiaTitle")}
           >
-            <Icon name="play" size={14} /> {t('tv.playVsMaia')}
+            <Icon name="play" size={14} /> {t("tv.playVsMaia")}
           </button>
-          <button className="btn sm" onClick={() => openLine(path)} title={t('tv.simplifyTitle')}>
-            <Icon name="board" size={14} /> {t('tv.simplify')}
+          <button
+            className="btn sm"
+            onClick={() => openLine(path)}
+            title={t("tv.simplifyTitle")}
+          >
+            <Icon name="board" size={14} /> {t("tv.simplify")}
           </button>
         </div>
       )}
@@ -814,22 +1111,38 @@ function LeechHelp({ rep, item, path, lapses }: { rep: Repertoire; item: TrainIt
 
 /** The position on the board, elsewhere: on the build board (this ends the session; progress so far is saved)
  *  or on the Lichess analysis board in a new tab (the session goes on). */
-export function PositionLinks({ line, positionKey, orientation, build = true }: { line: PlayedMove[]; positionKey: string; orientation: Side; build?: boolean }) {
+export function PositionLinks({
+  line,
+  positionKey,
+  orientation,
+  build = true,
+}: {
+  line: PlayedMove[];
+  positionKey: string;
+  orientation: Side;
+  build?: boolean;
+}) {
   useLang();
   const openLine = useApp((s) => s.openLine);
   return (
     <div className="row wrap" style={{ gap: 6 }}>
-      {build && <button className="btn sm ghost" onClick={() => openLine(line)} title={t('tr.openBuildTitle')}>
-        <Icon name="board" size={14} /> {t('tr.openBuild')}
-      </button>}
+      {build && (
+        <button
+          className="btn sm ghost"
+          onClick={() => openLine(line)}
+          title={t("tr.openBuildTitle")}
+        >
+          <Icon name="board" size={14} /> {t("tr.openBuild")}
+        </button>
+      )}
       <a
         className="btn sm ghost"
         href={lichessAnalysisUrl(positionKey, orientation, line.length)}
         target="_blank"
         rel="noreferrer"
-        title={t('tr.lichessTitle')}
+        title={t("tr.lichessTitle")}
       >
-        <Icon name="external" size={14} /> {t('tr.lichess')}
+        <Icon name="external" size={14} /> {t("tr.lichess")}
       </a>
     </div>
   );
@@ -838,7 +1151,7 @@ export function PositionLinks({ line, positionKey, orientation, build = true }: 
 /** The last moves of a line ("… 7.Bb3 d6 8.c3"), so it fits on one line and the panel keeps its height. */
 export function tailOf(sans: readonly string[], keep = 8): string {
   const start = Math.max(0, sans.length - keep);
-  return (start ? '… ' : '') + formatLine(sans.slice(start), start);
+  return (start ? "… " : "") + formatLine(sans.slice(start), start);
 }
 
 function comment(rep: Repertoire, item: TrainItem): string | undefined {
@@ -852,15 +1165,28 @@ interface Words {
 
 /** What the author wrote around a card: the comment on the opponent's move before it, the note on the position, and
  *  the comment on your move. */
-function authorWords(rep: Repertoire, item: TrainItem, path: PathStep[]): { theirs?: Words; note?: Words; mine?: Words } {
+function authorWords(
+  rep: Repertoire,
+  item: TrainItem,
+  path: PathStep[],
+): { theirs?: Words; note?: Words; mine?: Words } {
   const last = path.at(-1);
-  const theirs = last ? movesAt(rep, last.from).find((m) => m.uci === last.uci)?.comment?.trim() : undefined;
+  const theirs = last
+    ? movesAt(rep, last.from)
+        .find((m) => m.uci === last.uci)
+        ?.comment?.trim()
+    : undefined;
   const note = rep.notes[item.from]?.trim();
   const mine = comment(rep, item)?.trim();
   return {
-    theirs: theirs && last ? { label: `${moveNo(last.ply)}${last.san}`, text: theirs } : undefined,
-    note: note ? { label: t('tr.note'), text: note } : undefined,
-    mine: mine ? { label: `${moveNo(path.length)}${item.san}`, text: mine } : undefined,
+    theirs:
+      theirs && last
+        ? { label: `${moveNo(last.ply)}${last.san}`, text: theirs }
+        : undefined,
+    note: note ? { label: t("tr.note"), text: note } : undefined,
+    mine: mine
+      ? { label: `${moveNo(path.length)}${item.san}`, text: mine }
+      : undefined,
   };
 }
 

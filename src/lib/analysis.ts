@@ -10,13 +10,13 @@
 // - Phases: Lichess' "Divider": the middlegame starts when at most 10 pieces (not counting kings and pawns) are
 //   left or a back rank has thinned out; the endgame when at most 6 are left.
 // Chess.com's "Miss" is added: a mistake right after the opponent's mistake, which gives the chance back.
-import type { Side } from './chess';
-import { localized, t } from './i18n';
+import type { Side } from "./chess";
+import { localized, t } from "./i18n";
 
 /** Bump to re-analyse games analysed by an older version of this code. */
 export const ANALYSIS_VERSION = 1;
 
-export type MomentKind = 'blunder' | 'mistake' | 'miss' | 'inaccuracy';
+export type MomentKind = "blunder" | "mistake" | "miss" | "inaccuracy";
 
 export interface KeyMoment {
   /** Index of the move in the game (0 = White's first move). */
@@ -47,7 +47,7 @@ export interface GameAnalysis {
   /** The engine's move in the position before each move (UCI), where known. */
   best: (string | null)[];
   /** 'lichess': the evaluations came with the game from Lichess (its server analysis). */
-  from: 'local' | 'lichess';
+  from: "local" | "lichess";
   depth: number;
   moments: KeyMoment[];
   /** Rating Maia was asked about (absent when Maia was not available). */
@@ -55,11 +55,15 @@ export interface GameAnalysis {
   analysedAt: number;
 }
 
-export type Judgment = 'inaccuracy' | 'mistake' | 'blunder';
+export type Judgment = "inaccuracy" | "mistake" | "blunder";
 
-export const JUDGMENT_NAMES = localized<Judgment | MomentKind>('jd');
+export const JUDGMENT_NAMES = localized<Judgment | MomentKind>("jd");
 
-export const JUDGMENT_SYMBOLS: Record<Judgment, string> = { inaccuracy: '?!', mistake: '?', blunder: '??' };
+export const JUDGMENT_SYMBOLS: Record<Judgment, string> = {
+  inaccuracy: "?!",
+  mistake: "?",
+  blunder: "??",
+};
 
 export const MATE = 10000;
 
@@ -72,21 +76,22 @@ export function winPct(cp: number): number {
 /** Win% for `side`. */
 export function winFor(cp: number, side: Side): number {
   const w = winPct(cp);
-  return side === 'white' ? w : 100 - w;
+  return side === "white" ? w : 100 - w;
 }
 
 /** "+1.25", "−0.40", "#3", "#−2" for an encoded evaluation. */
 export function formatEval(v: number): string {
   if (Math.abs(v) > MATE - 1000) {
     const n = Math.round((MATE - Math.abs(v)) / 10);
-    return `#${v < 0 ? '−' : ''}${n}`;
+    return `#${v < 0 ? "−" : ""}${n}`;
   }
   const p = v / 100;
-  return `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(1)}`;
+  return `${p > 0 ? "+" : p < 0 ? "−" : ""}${Math.abs(p).toFixed(1)}`;
 }
 
 /** Who plays the move at index `ply` (games start from the normal starting position). */
-export const moverOf = (ply: number): Side => (ply % 2 === 0 ? 'white' : 'black');
+export const moverOf = (ply: number): Side =>
+  ply % 2 === 0 ? "white" : "black";
 
 /** Win% the move at `ply` lost for the side that played it (0 if it did not get worse). */
 export function lossAt(evals: readonly number[], ply: number): number {
@@ -95,16 +100,18 @@ export function lossAt(evals: readonly number[], ply: number): number {
 }
 
 export function judge(loss: number): Judgment | null {
-  if (loss >= 15) return 'blunder';
-  if (loss >= 10) return 'mistake';
-  if (loss >= 5) return 'inaccuracy';
+  if (loss >= 15) return "blunder";
+  if (loss >= 10) return "mistake";
+  if (loss >= 5) return "inaccuracy";
   return null;
 }
 
 /** Accuracy of one move from the Win% before and after it (mover's view). */
 export function moveAccuracy(before: number, after: number): number {
   if (after >= before) return 100;
-  const raw = 103.1668100711649 * Math.exp(-0.04354415386753951 * (before - after)) - 3.166924740191411;
+  const raw =
+    103.1668100711649 * Math.exp(-0.04354415386753951 * (before - after)) -
+    3.166924740191411;
   return Math.max(0, Math.min(100, raw + 1));
 }
 
@@ -114,14 +121,20 @@ function stdDev(xs: number[]): number {
 }
 
 /** Lichess' game accuracy for `side`, optionally only over the moves `include` accepts. Null without moves. */
-export function accuracy(evals: readonly number[], side: Side, include: (ply: number) => boolean = () => true): number | null {
+export function accuracy(
+  evals: readonly number[],
+  side: Side,
+  include: (ply: number) => boolean = () => true,
+): number | null {
   const wins = evals.map(winPct);
   const moves = wins.length - 1;
   if (moves < 1) return null;
   const size = Math.max(2, Math.min(8, Math.floor(wins.length / 10)));
   const windows: number[][] = [];
-  for (let i = 0; i < size - 2 && windows.length < moves; i++) windows.push(wins.slice(0, size));
-  for (let i = 0; i + size <= wins.length && windows.length < moves; i++) windows.push(wins.slice(i, i + size));
+  for (let i = 0; i < size - 2 && windows.length < moves; i++)
+    windows.push(wins.slice(0, size));
+  for (let i = 0; i + size <= wins.length && windows.length < moves; i++)
+    windows.push(wins.slice(i, i + size));
   while (windows.length < moves) windows.push(wins.slice(-size));
   const weights = windows.map((w) => Math.max(0.5, Math.min(12, stdDev(w))));
 
@@ -131,8 +144,8 @@ export function accuracy(evals: readonly number[], side: Side, include: (ply: nu
   let n = 0;
   for (let ply = 0; ply < moves; ply++) {
     if (moverOf(ply) !== side || !include(ply)) continue;
-    const before = side === 'white' ? wins[ply] : 100 - wins[ply];
-    const after = side === 'white' ? wins[ply + 1] : 100 - wins[ply + 1];
+    const before = side === "white" ? wins[ply] : 100 - wins[ply];
+    const after = side === "white" ? wins[ply + 1] : 100 - wins[ply + 1];
     const acc = moveAccuracy(before, after);
     weighted += acc * weights[ply];
     weightSum += weights[ply];
@@ -146,38 +159,46 @@ export function accuracy(evals: readonly number[], side: Side, include: (ply: nu
 // ---------------------------------------------------------------------------
 // Phases
 
-export type Phase = 'opening' | 'middlegame' | 'endgame';
+export type Phase = "opening" | "middlegame" | "endgame";
 
-export const PHASES: Phase[] = ['opening', 'middlegame', 'endgame'];
+export const PHASES: Phase[] = ["opening", "middlegame", "endgame"];
 /** The names of the phases, in the app's language. */
-export const PHASE_NAMES = localized<Phase>('phase');
+export const PHASE_NAMES = localized<Phase>("phase");
 
 function boardOf(key: string): string[] {
-  const rows = key.split(' ')[0].split('/');
-  return rows.map((r) => r.replace(/\d/g, (d) => '.'.repeat(Number(d))));
+  const rows = key.split(" ")[0].split("/");
+  return rows.map((r) => r.replace(/\d/g, (d) => ".".repeat(Number(d))));
 }
 
 function piecesLeft(rows: string[]): number {
   let n = 0;
-  for (const r of rows) for (const c of r) if ('nbrqNBRQ'.includes(c)) n++;
+  for (const r of rows) for (const c of r) if ("nbrqNBRQ".includes(c)) n++;
   return n;
 }
 
 function backRankSparse(rows: string[]): boolean {
-  const white = [...rows[7]].filter((c) => c !== '.' && c === c.toUpperCase()).length;
-  const black = [...rows[0]].filter((c) => c !== '.' && c === c.toLowerCase()).length;
+  const white = [...rows[7]].filter(
+    (c) => c !== "." && c === c.toUpperCase(),
+  ).length;
+  const black = [...rows[0]].filter(
+    (c) => c !== "." && c === c.toLowerCase(),
+  ).length;
   return white < 4 || black < 4;
 }
 
 /** Index of the first position of the middlegame and of the endgame (positions.length when never reached). */
-export function divide(positionKeys: readonly string[]): { middlegame: number; endgame: number } {
+export function divide(positionKeys: readonly string[]): {
+  middlegame: number;
+  endgame: number;
+} {
   const n = positionKeys.length;
   let middlegame = n;
   let endgame = n;
   for (let i = 0; i < n; i++) {
     const rows = boardOf(positionKeys[i]);
     const left = piecesLeft(rows);
-    if (middlegame === n && (left <= 10 || backRankSparse(rows))) middlegame = i;
+    if (middlegame === n && (left <= 10 || backRankSparse(rows)))
+      middlegame = i;
     if (middlegame !== n && left <= 6) {
       endgame = i;
       break;
@@ -186,8 +207,15 @@ export function divide(positionKeys: readonly string[]): { middlegame: number; e
   return { middlegame, endgame };
 }
 
-export function phaseOf(ply: number, d: { middlegame: number; endgame: number }): Phase {
-  return ply >= d.endgame ? 'endgame' : ply >= d.middlegame ? 'middlegame' : 'opening';
+export function phaseOf(
+  ply: number,
+  d: { middlegame: number; endgame: number },
+): Phase {
+  return ply >= d.endgame
+    ? "endgame"
+    : ply >= d.middlegame
+      ? "middlegame"
+      : "opening";
 }
 
 // ---------------------------------------------------------------------------
@@ -221,14 +249,18 @@ export function verdicts(evals: readonly number[]): MoveVerdict[] {
   return out;
 }
 
-export function summarize(evals: readonly number[], d: { middlegame: number; endgame: number }, side: Side): SideSummary {
+export function summarize(
+  evals: readonly number[],
+  d: { middlegame: number; endgame: number },
+  side: Side,
+): SideSummary {
   const v = verdicts(evals);
   const s: SideSummary = {
     accuracy: accuracy(evals, side),
     byPhase: {
-      opening: accuracy(evals, side, (p) => phaseOf(p, d) === 'opening'),
-      middlegame: accuracy(evals, side, (p) => phaseOf(p, d) === 'middlegame'),
-      endgame: accuracy(evals, side, (p) => phaseOf(p, d) === 'endgame'),
+      opening: accuracy(evals, side, (p) => phaseOf(p, d) === "opening"),
+      middlegame: accuracy(evals, side, (p) => phaseOf(p, d) === "middlegame"),
+      endgame: accuracy(evals, side, (p) => phaseOf(p, d) === "endgame"),
     },
     inaccuracies: 0,
     mistakes: 0,
@@ -238,15 +270,20 @@ export function summarize(evals: readonly number[], d: { middlegame: number; end
   v.forEach((m, ply) => {
     if (moverOf(ply) !== side) return;
     if (m.miss) s.misses++;
-    else if (m.judgment === 'inaccuracy') s.inaccuracies++;
-    else if (m.judgment === 'mistake') s.mistakes++;
-    else if (m.judgment === 'blunder') s.blunders++;
+    else if (m.judgment === "inaccuracy") s.inaccuracies++;
+    else if (m.judgment === "mistake") s.mistakes++;
+    else if (m.judgment === "blunder") s.blunders++;
   });
   return s;
 }
 
 /** The moves worth a closer look: your mistakes and blunders (misses included), at most `max`, biggest first. */
-export function candidateMoments(evals: readonly number[], side: Side, threshold = 10, max = 8): number[] {
+export function candidateMoments(
+  evals: readonly number[],
+  side: Side,
+  threshold = 10,
+  max = 8,
+): number[] {
   const plies: { ply: number; loss: number }[] = [];
   for (let ply = 0; ply + 1 < evals.length; ply++) {
     if (moverOf(ply) !== side) continue;
@@ -262,9 +299,9 @@ export function candidateMoments(evals: readonly number[], side: Side, threshold
 
 export function momentKind(evals: readonly number[], ply: number): MomentKind {
   const v = verdicts(evals);
-  if (v[ply]?.miss) return 'miss';
+  if (v[ply]?.miss) return "miss";
   const loss = v[ply]?.loss ?? 0;
-  return loss >= 15 ? 'blunder' : loss >= 10 ? 'mistake' : 'inaccuracy';
+  return loss >= 15 ? "blunder" : loss >= 10 ? "mistake" : "inaccuracy";
 }
 
 /** Worth a closer look: a mistake or blunder, or a smaller slip that let a clearly better position (70%+ to win)
@@ -290,37 +327,89 @@ export function moveNo(ply: number): string {
   return ply % 2 === 0 ? `${n}.` : `${n}…`;
 }
 
-const pct = (x: number) => (x >= 0.995 ? '99%' : x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`);
+const pct = (x: number) =>
+  x >= 0.995 ? "99%" : x < 0.01 ? "<1%" : `${Math.round(x * 100)}%`;
 
 /** A few sentences on what happened at a moment, in plain words. */
 export function explainMoment(
-  m: Pick<KeyMoment, 'ply' | 'kind' | 'best' | 'line' | 'bestEval' | 'playedEval' | 'reply' | 'threat' | 'maia'>,
+  m: Pick<
+    KeyMoment,
+    | "ply"
+    | "kind"
+    | "best"
+    | "line"
+    | "bestEval"
+    | "playedEval"
+    | "reply"
+    | "threat"
+    | "maia"
+  >,
   ctx: { played: string; previous?: string; rating?: number },
 ): string[] {
   const out: string[] = [];
   const no = moveNo(m.ply);
   const best = m.best[0];
   const swing = `${formatEval(m.bestEval)} → ${formatEval(m.playedEval)}`;
-  if (m.kind === 'miss' && ctx.previous) {
-    out.push(t('ex.miss', { prev: `${moveNo(m.ply - 1)}${ctx.previous}`, best: `${no}${best}`, played: `${no}${ctx.played}`, swing }));
+  if (m.kind === "miss" && ctx.previous) {
+    out.push(
+      t("ex.miss", {
+        prev: `${moveNo(m.ply - 1)}${ctx.previous}`,
+        best: `${no}${best}`,
+        played: `${no}${ctx.played}`,
+        swing,
+      }),
+    );
   } else if (m.threat?.length) {
     // A capture or check is a threat; a quiet move is a plan (like …f6 closing a file).
     const forcing = /[x+#]/.test(m.threat[0]);
-    out.push(t(forcing ? 'ex.threat' : 'ex.plan', { threat: `${moveNo(m.ply + 1)}${m.threat[0]}`, played: `${no}${ctx.played}`, swing, best: `${no}${best}` }));
+    out.push(
+      t(forcing ? "ex.threat" : "ex.plan", {
+        threat: `${moveNo(m.ply + 1)}${m.threat[0]}`,
+        played: `${no}${ctx.played}`,
+        swing,
+        best: `${no}${best}`,
+      }),
+    );
   } else {
-    out.push(t(m.kind === 'blunder' ? 'ex.blunder' : m.kind === 'inaccuracy' ? 'ex.inaccuracy' : 'ex.mistake', { played: `${no}${ctx.played}`, swing, best: `${no}${best}` }));
+    out.push(
+      t(
+        m.kind === "blunder"
+          ? "ex.blunder"
+          : m.kind === "inaccuracy"
+            ? "ex.inaccuracy"
+            : "ex.mistake",
+        { played: `${no}${ctx.played}`, swing, best: `${no}${best}` },
+      ),
+    );
   }
-  if (m.reply?.length && !m.threat?.length) out.push(t('ex.reply', { played: ctx.played, reply: `${moveNo(m.ply + 1)}${m.reply.slice(0, 3).join(' ')}` }));
-  if (m.best.length > 1) out.push(t('ex.fineToo', { moves: m.best.slice(1).join(t('ex.and')), n: m.best.length - 1 }));
+  if (m.reply?.length && !m.threat?.length)
+    out.push(
+      t("ex.reply", {
+        played: ctx.played,
+        reply: `${moveNo(m.ply + 1)}${m.reply.slice(0, 3).join(" ")}`,
+      }),
+    );
+  if (m.best.length > 1)
+    out.push(
+      t("ex.fineToo", {
+        moves: m.best.slice(1).join(t("ex.and")),
+        n: m.best.length - 1,
+      }),
+    );
   if (m.maia && ctx.rating) {
     const share = pct(m.maia.best);
     const rating = Math.round(ctx.rating / 50) * 50;
     out.push(
       m.maia.best >= LEARNABLE
-        ? t('ex.learnable', { share, rating, best })
+        ? t("ex.learnable", { share, rating, best })
         : m.threat?.length
-          ? t('ex.seeThreat', { share, rating, best, threat: `${moveNo(m.ply + 1)}${m.threat[0]}` })
-          : t('ex.engine', { share, rating, best }),
+          ? t("ex.seeThreat", {
+              share,
+              rating,
+              best,
+              threat: `${moveNo(m.ply + 1)}${m.threat[0]}`,
+            })
+          : t("ex.engine", { share, rating, best }),
     );
   }
   return out;

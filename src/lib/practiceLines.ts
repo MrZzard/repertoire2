@@ -6,7 +6,7 @@
 // your own games, otherwise each prepared reply equally often); your own moves count fully. A position reached by
 // several move orders goes on from the most frequent one; each other move order gets a line of its own that runs
 // through the transposition to an end, so every move of the repertoire is in at least one line.
-import { isMine, movesAt, type Repertoire } from './repertoire';
+import { isMine, movesAt, type Repertoire } from "./repertoire";
 
 export interface LineStep {
   from: string;
@@ -37,7 +37,11 @@ export type ShareOf = (key: string, san: string) => number | undefined;
 const RARE = 0.001;
 
 /** The factor of each move at `key`: 1 for your moves, the opponent's share for theirs. */
-function factors(rep: Repertoire, key: string, shareOf: ShareOf): { f: Map<string, number>; known: boolean } {
+function factors(
+  rep: Repertoire,
+  key: string,
+  shareOf: ShareOf,
+): { f: Map<string, number>; known: boolean } {
   const moves = movesAt(rep, key);
   const f = new Map<string, number>();
   if (isMine(rep, key)) {
@@ -73,7 +77,11 @@ interface BestWay {
 /** The most frequent way to every position reachable from `start` (moves only make a line rarer, so the first time a
  *  position comes off the queue is its best way; equal ones keep the order they were found in, so the shortest move
  *  order wins a tie). */
-function bestWays(rep: Repertoire, start: string, factorsAt: FactorsAt): Map<string, BestWay> {
+function bestWays(
+  rep: Repertoire,
+  start: string,
+  factorsAt: FactorsAt,
+): Map<string, BestWay> {
   const best = new Map<string, BestWay>([[start, { reach: 1 }]]);
   const done = new Set<string>();
   const heap = new Heap();
@@ -88,7 +96,19 @@ function bestWays(rep: Repertoire, start: string, factorsAt: FactorsAt): Map<str
       const r = reach * f.get(m.uci)!;
       const had = best.get(m.to);
       if (!had || r > had.reach) {
-        best.set(m.to, { reach: r, parent: { from: key, step: { from: key, to: m.to, uci: m.uci, san: m.san, comment: m.comment } } });
+        best.set(m.to, {
+          reach: r,
+          parent: {
+            from: key,
+            step: {
+              from: key,
+              to: m.to,
+              uci: m.uci,
+              san: m.san,
+              comment: m.comment,
+            },
+          },
+        });
         heap.push(r, m.to);
       }
     }
@@ -97,11 +117,24 @@ function bestWays(rep: Repertoire, start: string, factorsAt: FactorsAt): Map<str
 }
 
 /** About which share of your games reach each position from `start`, by its most frequent move order. */
-export function positionReach(rep: Repertoire, start: string, shareOf: ShareOf): Map<string, number> {
-  return new Map([...bestWays(rep, start, memoFactors(rep, shareOf))].map(([key, w]) => [key, w.reach]));
+export function positionReach(
+  rep: Repertoire,
+  start: string,
+  shareOf: ShareOf,
+): Map<string, number> {
+  return new Map(
+    [...bestWays(rep, start, memoFactors(rep, shareOf))].map(([key, w]) => [
+      key,
+      w.reach,
+    ]),
+  );
 }
 
-export function practiceLines(rep: Repertoire, start: string, shareOf: ShareOf): PracticeLine[] {
+export function practiceLines(
+  rep: Repertoire,
+  start: string,
+  shareOf: ShareOf,
+): PracticeLine[] {
   const factorsAt = memoFactors(rep, shareOf);
   const best = bestWays(rep, start, factorsAt);
 
@@ -109,7 +142,8 @@ export function practiceLines(rep: Repertoire, start: string, shareOf: ShareOf):
     const p = best.get(to)?.parent;
     return !!p && p.from === from && p.step.uci === uci;
   };
-  const treeChildren = (key: string) => movesAt(rep, key).filter((m) => isTree(key, m.uci, m.to));
+  const treeChildren = (key: string) =>
+    movesAt(rep, key).filter((m) => isTree(key, m.uci, m.to));
 
   const measure = (steps: LineStep[]) => {
     let reach = 1;
@@ -126,9 +160,16 @@ export function practiceLines(rep: Repertoire, start: string, shareOf: ShareOf):
   const walk = (key: string, path: LineStep[], onPath: Set<string>) => {
     const moves = movesAt(rep, key);
     // An end; a position whose moves all transpose elsewhere is covered by the lines through those transpositions.
-    if (!moves.length && path.length) lines.push({ steps: path, ...measure(path) });
+    if (!moves.length && path.length)
+      lines.push({ steps: path, ...measure(path) });
     for (const m of moves) {
-      const step: LineStep = { from: key, to: m.to, uci: m.uci, san: m.san, comment: m.comment };
+      const step: LineStep = {
+        from: key,
+        to: m.to,
+        uci: m.uci,
+        san: m.san,
+        comment: m.comment,
+      };
       if (isTree(key, m.uci, m.to)) {
         walk(m.to, [...path, step], new Set(onPath).add(m.to));
         continue;
@@ -143,7 +184,13 @@ export function practiceLines(rep: Repertoire, start: string, shareOf: ShareOf):
           .map((c) => ({ c, r: best.get(c.to)!.reach }))
           .sort((a, b) => b.r - a.r)[0]?.c;
         if (!next || seen.has(next.to)) break;
-        steps.push({ from: at, to: next.to, uci: next.uci, san: next.san, comment: next.comment });
+        steps.push({
+          from: at,
+          to: next.to,
+          uci: next.uci,
+          san: next.san,
+          comment: next.comment,
+        });
         seen.add(next.to);
         at = next.to;
       }
@@ -153,7 +200,10 @@ export function practiceLines(rep: Repertoire, start: string, shareOf: ShareOf):
   walk(start, [], new Set([start]));
 
   // Most frequent first; equally frequent lines stay in the order of the tree.
-  return lines.map((l, i) => ({ l, i })).sort((a, b) => b.l.reach - a.l.reach || a.i - b.i).map((x) => x.l);
+  return lines
+    .map((l, i) => ({ l, i }))
+    .sort((a, b) => b.l.reach - a.l.reach || a.i - b.i)
+    .map((x) => x.l);
 }
 
 /** A max-heap of positions by reach; equal ones come out in the order they went in. */

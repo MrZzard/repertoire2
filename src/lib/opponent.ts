@@ -1,14 +1,14 @@
 // The practice opponent. Like Noctie: in the opening it plays what real people at
 // its level play (Lichess database, or your prepared lines), and once out of book a
 // human-like network (Maia-3) takes over.
-import { keyToFen, playSan, playUci, type PlayedMove } from './chess';
-import { fetchExplorer, getToken, RATING_BUCKETS, totalGames } from './lichess';
-import { sampleMove } from './maiaEncoding';
-import { maiaPredict } from './maia';
-import { movesAt, type Repertoire } from './repertoire';
-import { weakSpotWeights } from './weakSpots';
+import { keyToFen, type PlayedMove, playSan, playUci } from "./chess";
+import { fetchExplorer, getToken, RATING_BUCKETS, totalGames } from "./lichess";
+import { maiaPredict } from "./maia";
+import { sampleMove } from "./maiaEncoding";
+import { movesAt, type Repertoire } from "./repertoire";
+import { weakSpotWeights } from "./weakSpots";
 
-export type MoveSource = 'repertoire' | 'database' | 'maia';
+export type MoveSource = "repertoire" | "database" | "maia";
 
 export interface OpponentSettings {
   /** Opponent strength (Maia rating and database rating group). */
@@ -18,7 +18,7 @@ export interface OpponentSettings {
   /** 'repertoire': stick to your prepared lines while they last.
    *  'weak': the same, but towards the lines you know least well (due, missed, still new).
    *  'realistic': play what people at this level actually play (may leave your prep). */
-  mode: 'repertoire' | 'weak' | 'realistic';
+  mode: "repertoire" | "weak" | "realistic";
   speeds: string[];
 }
 
@@ -38,7 +38,10 @@ export function bucketFor(level: number): number {
   return b;
 }
 
-function weighted<T>(items: { item: T; w: number }[], rand = Math.random): T | null {
+function weighted<T>(
+  items: { item: T; w: number }[],
+  rand = Math.random,
+): T | null {
   const total = items.reduce((a, b) => a + b.w, 0);
   if (!items.length || total <= 0) return items[0]?.item ?? null;
   let r = rand() * total;
@@ -52,28 +55,39 @@ function weighted<T>(items: { item: T; w: number }[], rand = Math.random): T | n
 async function databaseStats(key: string, s: OpponentSettings) {
   if (!getToken()) return null;
   try {
-    return await fetchExplorer({ db: 'lichess', fen: keyToFen(key), ratings: [bucketFor(s.level)], speeds: s.speeds });
+    return await fetchExplorer({
+      db: "lichess",
+      fen: keyToFen(key),
+      ratings: [bucketFor(s.level)],
+      speeds: s.speeds,
+    });
   } catch {
     return null;
   }
 }
 
 /** `reps`: your repertoires for the colour you play (the opponent's replies in them are its "prepared lines"). */
-export async function chooseOpponentMove(reps: readonly Repertoire[], key: string, s: OpponentSettings): Promise<OpponentMove | null> {
-  const prepared = reps.flatMap((r) => movesAt(r, key)).filter((m, i, all) => all.findIndex((x) => x.uci === m.uci) === i);
+export async function chooseOpponentMove(
+  reps: readonly Repertoire[],
+  key: string,
+  s: OpponentSettings,
+): Promise<OpponentMove | null> {
+  const prepared = reps
+    .flatMap((r) => movesAt(r, key))
+    .filter((m, i, all) => all.findIndex((x) => x.uci === m.uci) === i);
   const stats = await databaseStats(key, s);
   const total = stats ? totalGames(stats) : 0;
 
   // 1. Your prepared lines, weighted by how often people play them — and, aiming at your weak spots, by how little
   //    you know what follows.
-  if ((s.mode === 'repertoire' || s.mode === 'weak') && prepared.length) {
+  if ((s.mode === "repertoire" || s.mode === "weak") && prepared.length) {
     const popularity = prepared.map((m) => {
       const hit = stats?.moves.find((x) => x.san === m.san);
       return total ? Math.max(1, hit ? totalGames(hit) : 0) : 1;
     });
     const sum = popularity.reduce((a, b) => a + b, 0);
     const w =
-      s.mode === 'weak'
+      s.mode === "weak"
         ? weakSpotWeights(
             reps,
             prepared.map((m, i) => ({ to: m.to, share: popularity[i] / sum })),
@@ -81,14 +95,16 @@ export async function chooseOpponentMove(reps: readonly Repertoire[], key: strin
         : popularity;
     const pick = weighted(prepared.map((m, i) => ({ item: m, w: w[i] })))!;
     const move = playSan(key, pick.san);
-    if (move) return { move, source: 'repertoire' };
+    if (move) return { move, source: "repertoire" };
   }
 
   // 2. Real games at this level.
   if (stats && total >= MIN_GAMES && stats.moves.length) {
-    const pick = weighted(stats.moves.map((m) => ({ item: m, w: totalGames(m) })))!;
+    const pick = weighted(
+      stats.moves.map((m) => ({ item: m, w: totalGames(m) })),
+    )!;
     const move = playSan(key, pick.san);
-    if (move) return { move, source: 'database', p: totalGames(pick) / total };
+    if (move) return { move, source: "database", p: totalGames(pick) / total };
   }
 
   // 3. Maia.
@@ -96,5 +112,5 @@ export async function chooseOpponentMove(reps: readonly Repertoire[], key: strin
   const pick = sampleMove(moves);
   if (!pick) return null;
   const move = playUci(key, pick.uci);
-  return move ? { move, source: 'maia', p: pick.p } : null;
+  return move ? { move, source: "maia", p: pick.p } : null;
 }

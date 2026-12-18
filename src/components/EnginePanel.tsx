@@ -1,12 +1,21 @@
-import { formatScore, whiteShare } from '../lib/engine';
-import type { Evaluation } from '../lib/evaluate';
-import { t, useLang } from '../lib/i18n';
+import { formatScore, whiteShare } from "../lib/engine";
+import type { Evaluation } from "../lib/evaluate";
+import { t, useLang } from "../lib/i18n";
 
-export function EvalBar({ evaluation, flipped }: { evaluation: Evaluation | null; flipped: boolean }) {
+export function EvalBar({
+  evaluation,
+  flipped,
+}: {
+  evaluation: Evaluation | null;
+  flipped: boolean;
+}) {
   const best = evaluation?.lines[0];
   const share = whiteShare(best);
   return (
-    <div className={`eval-bar ${flipped ? 'flipped' : ''}`} title={best ? formatScore(best) : ''}>
+    <div
+      className={`eval-bar ${flipped ? "flipped" : ""}`}
+      title={best ? formatScore(best) : ""}
+    >
       <div className="fill" style={{ height: `${share * 100}%` }} />
       <div className="mid" />
     </div>
@@ -22,36 +31,60 @@ interface Props {
   startPly: number;
 }
 
-export function EnginePanel({ evaluation, enabled, onToggle, onPlay, onHover, startPly }: Props) {
+export function EnginePanel({
+  evaluation,
+  enabled,
+  onToggle,
+  onPlay,
+  onHover,
+  startPly,
+}: Props) {
   useLang();
   return (
     <div className="stack" style={{ gap: 8 }}>
       <div className="row">
-        <label className="row" style={{ gap: 6, cursor: 'pointer' }}>
+        <label className="row" style={{ gap: 6, cursor: "pointer" }}>
           <input type="checkbox" checked={enabled} onChange={onToggle} />
-          {t('en.engine')}
+          {t("en.engine")}
         </label>
         <span className="spacer" />
         {enabled && evaluation && (
           <span className="faint small">
-            {t(evaluation.source === 'cloud' ? 'en.cloud' : 'en.local')} · {t('en.depth', { n: evaluation.depth })}
+            {t(evaluation.source === "cloud" ? "en.cloud" : "en.local")} ·{" "}
+            {t("en.depth", { n: evaluation.depth })}
           </span>
         )}
-        {enabled && !evaluation && <span className="faint small">{t('en.thinking')}</span>}
+        {enabled && !evaluation && (
+          <span className="faint small">{t("en.thinking")}</span>
+        )}
       </div>
       {enabled && evaluation && (
         <div>
           {evaluation.lines.map((l, i) => (
-            <div className="engine-line" key={i} onMouseEnter={() => onHover(l.uci[0] ?? null)} onMouseLeave={() => onHover(null)}>
+            <div
+              className="engine-line"
+              key={i}
+              onMouseEnter={() => onHover(l.uci[0] ?? null)}
+              onMouseLeave={() => onHover(null)}
+            >
               <span className="engine-score">{formatScore(l)}</span>
               <span className="engine-pv">
                 {l.san.map((san, j) => {
                   const ply = startPly + j;
-                  const num = ply % 2 === 0 ? `${ply / 2 + 1}. ` : j === 0 ? `${Math.floor(ply / 2) + 1}… ` : '';
+                  const num =
+                    ply % 2 === 0
+                      ? `${ply / 2 + 1}. `
+                      : j === 0
+                        ? `${Math.floor(ply / 2) + 1}… `
+                        : "";
                   return (
                     <span key={j}>
                       {num}
-                      {j === 0 ? <b onClick={() => onPlay(san)}>{san}</b> : san}{' '}
+                      {j === 0 ? (
+                        <b onClick={() => onPlay(san)}>{san}</b>
+                      ) : (
+                        san
+                      )}{" "}
                     </span>
                   );
                 })}
@@ -60,11 +93,7 @@ export function EnginePanel({ evaluation, enabled, onToggle, onPlay, onHover, st
           ))}
         </div>
       )}
-      {!enabled && (
-        <div className="help">
-          {t('en.help')}
-        </div>
-      )}
+      {!enabled && <div className="help">{t("en.help")}</div>}
     </div>
   );
 }

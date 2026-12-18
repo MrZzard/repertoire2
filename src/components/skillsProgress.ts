@@ -1,6 +1,6 @@
-import { EMPTY_PROGRESS, type EndgameProgress } from '../lib/endgames/progress';
-import { activeProfile, useApp } from '../lib/store';
-import type { TacticsProgress } from '../lib/tactics/progress';
+import { EMPTY_PROGRESS, type EndgameProgress } from "../lib/endgames/progress";
+import { activeProfile, useApp } from "../lib/store";
+import type { TacticsProgress } from "../lib/tactics/progress";
 
 // The active player's Skills progress, which the Overview shows too. Kept apart from the Skills view so the Overview
 // does not bring that view's code into the first load (#7).
