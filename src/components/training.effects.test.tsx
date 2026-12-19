@@ -490,6 +490,40 @@ describe("TRAIN-TESTS: Frequent mistakes", { tags: ["acceptance"] }, () => {
     expect(screen.getByRole("heading").textContent).toBe("Session complete 🎉");
     expect(text()).toContain("1found");
   });
+
+  it("TRAIN-TESTS: a retried card shows the card as the store has it now, not as it was queued", async () => {
+    await drill(mistake());
+    await advance(500);
+    await youPlay("e1", "e2");
+    const [graded] = useApp.getState().data.mistakes ?? [];
+    expect(graded?.card.reps).toBe(1);
+    act(() =>
+      useApp.setState((s) => ({
+        data: {
+          ...s.data,
+          mistakes: [
+            { ...graded, games: [{ id: "g2", label: "Blitz vs Ana", ply: 3 }] },
+          ],
+        },
+      })),
+    );
+    await advance(800);
+    await youPlay("g1", "f3");
+    act(() => screen.getByRole("button", { name: /Next/ }).click());
+    await advance(500);
+    expect(text()).toContain("Blitz vs Ana");
+  });
+
+  it("TRAIN-TESTS: a card removed from the store mid-session is still shown, and the session finishes", async () => {
+    await drill(mistake());
+    act(() => useApp.setState((s) => ({ data: { ...s.data, mistakes: [] } })));
+    await advance(500);
+    expect(shown()).toBe(keyAfter(["e4", "e5"]));
+    await youPlay("g1", "f3");
+    act(() => screen.getByRole("button", { name: /Next/ }).click());
+    await advance(0);
+    expect(screen.getByRole("heading").textContent).toBe("Session complete 🎉");
+  });
 });
 
 describe("TRAIN-TESTS: Today", { tags: ["acceptance"] }, () => {
