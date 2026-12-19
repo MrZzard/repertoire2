@@ -251,13 +251,25 @@ h3 {
   text-align: start;
 }
 
-.btn:hover:not(:disabled) {
-  background: var(--surface-2);
-}
-
 .btn:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* Buttons in a given place. They come before the hover rule, which is more specific and wins over them anyway. */
+.toast .btn {
+  background: transparent;
+  color: var(--bg);
+  border-color: color-mix(in srgb, var(--bg) 40%, transparent);
+}
+
+.about > .btn,
+.train-choices .btn {
+  align-self: flex-start;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-2);
 }
 
 .btn.primary {
@@ -540,16 +552,6 @@ select optgroup {
   gap: 6px;
 }
 
-.nav button:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-.nav button.on {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
 main {
   flex: 1;
   padding: 20px;
@@ -580,7 +582,9 @@ cg-container {
   container-type: inline-size;
 }
 
-.cg-wrap coords {
+/* chessground's <coords class="ranks|files"> and their <coord class="coord-light|coord-dark">, selected by class:
+   each selector is at least as specific as the chessground.base.css rule it overrides, which comes earlier. */
+.cg-wrap cg-container > :is(.ranks, .files) {
   font-family: inherit;
   font-size: clamp(10px, 2.4cqw, 14px);
   font-weight: 600;
@@ -590,8 +594,8 @@ cg-container {
   z-index: 3;
 }
 
-.cg-wrap coords.ranks,
-.cg-wrap coords.ranks.left {
+.cg-wrap cg-container > .ranks,
+.cg-wrap cg-container > .ranks.left {
   top: 0;
   left: 0;
   width: auto;
@@ -599,7 +603,7 @@ cg-container {
   align-items: flex-start;
 }
 
-.cg-wrap coords.files {
+.cg-wrap cg-container > .files {
   left: 0;
   bottom: 0;
   width: 100%;
@@ -608,18 +612,18 @@ cg-container {
   text-transform: none;
 }
 
-.cg-wrap coords coord {
+.cg-wrap cg-container > :is(.ranks, .files) > :is(.coord-light, .coord-dark) {
   flex: 1 1 0;
   min-width: 0;
   min-height: 0;
 }
 
-.cg-wrap coords.ranks coord {
+.cg-wrap cg-container > .ranks > :is(.coord-light, .coord-dark) {
   transform: none;
   padding: 0.25em 0 0 0.3em;
 }
 
-.cg-wrap coords.files coord {
+.cg-wrap cg-container > .files > :is(.coord-light, .coord-dark) {
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
@@ -907,29 +911,6 @@ cg-container {
   cursor: pointer;
 }
 
-.explorer-table tr.clickable:hover td {
-  background: var(--surface-2);
-}
-
-/* Moves in the repertoire and gaps are tinted across the whole row, a lighter shade of their badge, so the badge
-   still reads inside it. */
-.explorer-table tr.in-rep td {
-  background: color-mix(in srgb, var(--mine-soft) 60%, transparent);
-}
-
-.explorer-table tr.is-gap td {
-  background: color-mix(in srgb, var(--gap-soft) 60%, transparent);
-}
-
-/* Hovered, a marked row deepens its own tint rather than taking the plain hover colour, so it stays marked. */
-.explorer-table tr.clickable.in-rep:hover td {
-  background: var(--mine-soft);
-}
-
-.explorer-table tr.clickable.is-gap:hover td {
-  background: var(--gap-soft);
-}
-
 .explorer-table .san {
   font-weight: 700;
   white-space: nowrap;
@@ -1148,6 +1129,16 @@ cg-container {
   outline-offset: -2px;
 }
 
+.tree-svg .gap-node rect {
+  fill: var(--gap-soft);
+  stroke: var(--gap);
+  stroke-dasharray: 3 3;
+}
+
+.tree-svg .gap-node text {
+  fill: var(--gap);
+}
+
 .tree-svg .node rect {
   stroke-width: 1.5;
 }
@@ -1177,16 +1168,6 @@ cg-container {
 
 .tree-svg .node:hover rect {
   filter: brightness(0.95);
-}
-
-.tree-svg .gap-node rect {
-  fill: var(--gap-soft);
-  stroke: var(--gap);
-  stroke-dasharray: 3 3;
-}
-
-.tree-svg .gap-node text {
-  fill: var(--gap);
 }
 
 .tree-svg .gap-edge {
@@ -1275,6 +1256,7 @@ cg-container {
 }
 
 .rep-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1545,12 +1527,6 @@ dialog.overlay::backdrop {
   background: var(--text);
   color: var(--bg);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
-}
-
-.toast .btn {
-  background: transparent;
-  color: var(--bg);
-  border-color: color-mix(in srgb, var(--bg) 40%, transparent);
 }
 
 .kbd {
@@ -1908,10 +1884,6 @@ a.btn {
   gap: 18px;
 }
 
-.about > .btn {
-  align-self: flex-start;
-}
-
 .about-head {
   display: flex;
   gap: 14px;
@@ -2197,15 +2169,15 @@ a.btn {
   white-space: nowrap;
 }
 
-.acc-table th:first-child,
-.acc-table td:first-child {
-  text-align: left;
-}
-
 .acc-table td {
   text-align: right;
   padding: 3px 6px;
   border-top: 1px solid var(--border);
+}
+
+.acc-table th:first-child,
+.acc-table td:first-child {
+  text-align: left;
 }
 
 .review-moves {
@@ -2370,6 +2342,18 @@ a.btn {
 .deck-tabs button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* The main nav's hovered and current buttons (the nav's buttons are styled further up), placed after the tab bars'
+   less specific button rules. */
+.nav button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.nav button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .card-list {
@@ -2816,12 +2800,39 @@ a.btn {
   cursor: pointer;
 }
 
-.rep-compare tbody tr:hover td {
+/* Only the body has td cells (the head's are th), so these need no tbody. */
+.rep-compare tr:hover td {
   background: var(--surface-2);
 }
 
-.rep-compare tbody tr.on td {
+.rep-compare tr.on td {
   background: var(--accent-soft);
+}
+
+/* The explorer's row tints (its table is styled further up): the most specific cell rules, so they come after the
+   other tables' cell rules. */
+
+/* Moves in the repertoire and gaps are tinted across the whole row, a lighter shade of their badge, so the badge
+   still reads inside it. */
+.explorer-table tr.in-rep td {
+  background: color-mix(in srgb, var(--mine-soft) 60%, transparent);
+}
+
+.explorer-table tr.is-gap td {
+  background: color-mix(in srgb, var(--gap-soft) 60%, transparent);
+}
+
+.explorer-table tr.clickable:hover td {
+  background: var(--surface-2);
+}
+
+/* Hovered, a marked row deepens its own tint rather than taking the plain hover colour, so it stays marked. */
+.explorer-table tr.clickable.in-rep:hover td {
+  background: var(--mine-soft);
+}
+
+.explorer-table tr.clickable.is-gap:hover td {
+  background: var(--gap-soft);
 }
 
 .rep-compare input[type="radio"] {
@@ -2856,10 +2867,6 @@ a.btn {
     padding: 3px 4px;
     font-size: 12px;
   }
-}
-
-.rep-card {
-  position: relative;
 }
 
 /* A handle at the top of the card, like on a sheet you can pull. */
@@ -3003,7 +3010,7 @@ a.btn {
 }
 
 /* Captured pieces, drawn with the board's own piece images (chessground's .cg-wrap piece rules), small and overlapping
-   per kind, like on chess.com and Lichess. */
+   per kind, like on chess.com and Lichess. Every child of .captured is a <piece>, selected by structure. */
 /* The pieces may be cut off at the end on a narrow screen; the +N next to them never is. */
 .material {
   display: flex;
@@ -3021,7 +3028,7 @@ a.btn {
   overflow: hidden;
 }
 
-.captured.cg-wrap piece {
+.captured.cg-wrap > * {
   position: static;
   display: inline-block;
   flex: none;
@@ -3034,11 +3041,11 @@ a.btn {
 }
 
 /* The overlap only between pieces: the last one ends at the edge, not 8px beyond it (where it was cut off). */
-.captured.cg-wrap piece:last-child {
+.captured.cg-wrap > :last-child {
   margin-right: 0;
 }
 
-.captured.cg-wrap piece.gap {
+.captured.cg-wrap > .gap {
   margin-left: 10px;
 }
 
@@ -3119,15 +3126,15 @@ button.rating-tile {
   padding: 6px 8px;
   cursor: pointer;
 }
+button.rating-tile:disabled {
+  cursor: default;
+}
 button.rating-tile:hover:not(:disabled) {
   background: var(--surface-2);
 }
 button.rating-tile.on {
   border-color: var(--accent);
   background: var(--accent-soft, var(--surface-2));
-}
-button.rating-tile:disabled {
-  cursor: default;
 }
 .rating-chart .band {
   fill: var(--accent);
@@ -3173,15 +3180,15 @@ button.rating-tile:disabled {
 
 /* Phones: the material difference a little smaller, so even a big one fits next to the name and the clock. */
 @media (max-width: 520px) {
-  .captured.cg-wrap piece {
+  .captured.cg-wrap > * {
     width: 18px;
     height: 18px;
     margin-right: -9px;
   }
-  .captured.cg-wrap piece:last-child {
+  .captured.cg-wrap > :last-child {
     margin-right: 0;
   }
-  .captured.cg-wrap piece.gap {
+  .captured.cg-wrap > .gap {
     margin-left: 6px;
   }
   .material-plus {
@@ -3196,7 +3203,7 @@ button.rating-tile:disabled {
 
 @media (hover: none) and (pointer: coarse) {
   .desktop-only {
-    display: none !important;
+    display: none;
   }
   .touch-only {
     display: revert;
@@ -3280,13 +3287,13 @@ button.rating-tile:disabled {
   list-style-position: inside;
 }
 
-.acc-fold[open] > summary {
-  margin-bottom: 8px;
-}
-
 details.advanced > summary {
   cursor: pointer;
   width: fit-content;
+}
+
+.acc-fold[open] > summary {
+  margin-bottom: 8px;
 }
 
 /* A ⋯ menu of actions. */
@@ -3348,8 +3355,13 @@ details.advanced > summary {
   border-radius: 6px;
 }
 
+/* The author's comments (AuthorText in TrainView.tsx): a little below what they follow, closer inside .carried. */
+.author-text {
+  margin-top: 6px;
+}
+
 .carried .author-text {
-  margin-top: 2px !important;
+  margin-top: 2px;
 }
 
 /* Today's session. */
@@ -3443,10 +3455,6 @@ html {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 12px;
-}
-
-.train-choices .btn {
-  align-self: flex-start;
 }
 
 /* Play: the colour of each of your moves (good, inaccuracy, mistake, blunder), in the move list and on one line under

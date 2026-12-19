@@ -1,0 +1,158 @@
+/*
+ * Warm Studio workspace: Build.
+ * Loaded after workspace.css (main.tsx); App.tsx gives each view its own .studio-workspace-<view> root,
+ * so the rules of one screen never match another screen's elements.
+ */
+
+/* ---------- Build: the board is the main instrument; the panels are calm and easy to scan ---------- */
+
+.studio-workspace-build .build {
+  gap: 24px;
+  align-items: start;
+  min-width: 0;
+}
+/* The board column holds the whole board card: the board, the eval bar (14px) and its gap (8px),
+   and the card's padding (2 × 10px) and border (2 × 1px). Sized to the board alone, the board spills out of its card. */
+.studio-workspace-build {
+  --board-card: calc(var(--board) + 44px);
+}
+.studio-workspace-build .board-controls {
+  padding: 8px;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  flex-wrap: wrap;
+  width: 100%;
+}
+.studio-workspace-build .board-controls .btn {
+  min-width: 34px;
+}
+.studio-workspace-build .side-panel {
+  gap: 17px;
+}
+.studio-workspace-build .side-panel > .card {
+  overflow: visible;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+}
+.studio-workspace-build .pos-head {
+  background: linear-gradient(140deg, var(--surface), var(--surface-2));
+  border-radius: 17px 17px 0 0;
+}
+.studio-workspace-build .opening-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.studio-workspace-build .tabs {
+  border-radius: 11px;
+  background: var(--surface-2);
+  padding: 4px;
+}
+.studio-workspace-build .tabs button {
+  border-radius: 8px;
+}
+.studio-workspace-build .tabs button.on {
+  background: var(--surface);
+  box-shadow: 0 2px 5px rgba(33, 39, 28, 0.07);
+}
+.studio-workspace-build .rep-move {
+  border-radius: 10px;
+}
+.studio-workspace-build .rep-move:hover {
+  background: var(--accent-soft);
+}
+.studio-workspace-build .line-bar {
+  border-radius: 12px;
+}
+.studio-workspace-build .line-move.current {
+  font-weight: 750;
+}
+@media (min-width: 1101px) {
+  .studio-workspace-build {
+    --board: clamp(
+      min(330px, var(--board-hmax, 330px)),
+      min(var(--board-hmax, calc(100vh - 240px)), calc(100vw - 248px - 550px)),
+      680px
+    );
+  }
+  .studio-workspace-build .build {
+    grid-template-columns: minmax(0, var(--board-card)) minmax(335px, 1fr);
+  }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .studio-workspace-build {
+    --board: min(
+      var(--board-hmax, calc(100vh - 245px)),
+      calc(100vw - 470px),
+      560px
+    );
+  }
+  .studio-workspace-build .build {
+    grid-template-columns: minmax(0, var(--board-card)) minmax(300px, 1fr);
+    gap: 14px;
+  }
+}
+@media (max-width: 900px) {
+  .studio-workspace-build .build {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio-workspace-build .board-controls {
+    max-width: 100%;
+  }
+}
+/* Phones: move badges, engine status and Lichess filters wrap inside their own cards. */
+@media (max-width: 700px) {
+  .studio-workspace-build .build,
+  .studio-workspace-build .side-panel,
+  .studio-workspace-build .side-panel > .card,
+  .studio-workspace-build .side-panel .section,
+  .studio-workspace-build .side-panel .stack,
+  .studio-workspace-build .side-panel .rep-moves,
+  .studio-workspace-build .side-panel .rep-move {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .studio-workspace-build .side-panel .row,
+  .studio-workspace-build .side-panel .rep-move {
+    flex-wrap: wrap;
+    row-gap: 7px;
+  }
+  .studio-workspace-build .side-panel .rep-move {
+    width: 100%;
+    padding: 7px;
+    column-gap: 6px;
+  }
+  .studio-workspace-build .rep-move .san {
+    min-width: 0;
+  }
+  .studio-workspace-build .side-panel .row > .btn {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .studio-workspace-build .side-panel .row .btn .muted {
+    display: inline-block;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .studio-workspace-build .side-panel .faint.small {
+    overflow-wrap: anywhere;
+  }
+  .studio-workspace-build .side-panel .explorer-table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+}
+@media (max-width: 480px) {
+  .studio-workspace-build .side-panel > .card {
+    border-radius: 13px;
+  }
+}

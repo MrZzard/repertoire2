@@ -166,79 +166,7 @@
   }
 }
 
-/* ---------- Brand: the original lockup on wide light screens, the knight and name elsewhere ---------- */
-
-.topbar .studio-brand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  min-width: 0;
-  overflow: hidden;
-  font-family: Georgia, "Times New Roman", serif;
-}
-.topbar .studio-brand-original {
-  display: none;
-  width: min(100%, 226px);
-  height: auto;
-  max-height: 74px;
-  object-fit: contain;
-}
-.topbar .studio-brand-compact {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-}
-.topbar .studio-brand-knight {
-  display: block;
-  width: 42px;
-  height: 42px;
-  flex: none;
-  object-fit: contain;
-}
-.topbar .studio-brand .studio-brand-compact span {
-  display: inline;
-  font-size: 22px;
-  line-height: 1;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  color: var(--text);
-}
-.topbar .studio-knight-dark {
-  display: none;
-}
-:root[data-theme="dark"] .topbar .studio-knight-light {
-  display: none;
-}
-:root[data-theme="dark"] .topbar .studio-knight-dark {
-  display: block;
-}
-@media (min-width: 1101px) {
-  :root:not([data-theme="dark"]) .topbar .studio-brand-original {
-    display: block;
-  }
-  :root:not([data-theme="dark"]) .topbar .studio-brand-compact {
-    display: none;
-  }
-}
-@media (max-width: 1100px) {
-  .topbar .studio-brand-knight {
-    width: 32px;
-    height: 32px;
-  }
-  .topbar .studio-brand .studio-brand-compact span {
-    font-size: 19px;
-  }
-}
-@media (max-width: 700px) {
-  .topbar .studio-brand {
-    flex: none;
-  }
-  .topbar .studio-brand .studio-brand-compact span {
-    display: none;
-  }
-}
+/* The brand in the header is styled at the end of this file. */
 
 /* The logo inside a page (About, first run): on a light plate in dark mode, where it would vanish. */
 .studio-inline-brand {
@@ -276,13 +204,6 @@
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-}
-.studio-appearance-toggle button:hover {
-  color: var(--text);
-}
-.studio-appearance-toggle button.on {
-  background: var(--accent);
-  color: var(--on-accent);
 }
 @media (max-width: 600px) {
   .studio-appearance-toggle {
@@ -419,43 +340,7 @@
 .studio-dashboard-flow > * {
   min-width: 0;
 }
-.studio-dashboard-flow > .studio-training-hero {
-  grid-column: 1 / -1;
-}
-.studio-dashboard-flow > .studio-continue-card {
-  grid-column: 1;
-  grid-row: auto;
-}
-.studio-dashboard-flow > .studio-progress-card {
-  grid-column: 2;
-  grid-row: auto;
-}
-.studio-dashboard-flow > .studio-kpi-row {
-  grid-column: 1 / -1;
-}
-.studio-dashboard-flow > .studio-featured-card {
-  grid-column: 1 / -1;
-}
-@media (max-width: 1100px) {
-  .studio-dashboard-flow {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .studio-dashboard-flow > .studio-featured-card {
-    display: none;
-  }
-}
-@media (max-width: 850px) {
-  .studio-dashboard-flow {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
-  }
-  .studio-dashboard-flow > .studio-training-hero,
-  .studio-dashboard-flow > .studio-continue-card,
-  .studio-dashboard-flow > .studio-progress-card,
-  .studio-dashboard-flow > .studio-kpi-row {
-    grid-column: 1;
-  }
-}
+/* Where each card sits in this grid is set further down, after the cards' own rules. */
 
 /* Today's training: the one lifted hero of Home, moss green in both themes. */
 .studio-training-hero {
@@ -519,17 +404,6 @@
   transition:
     background 0.17s ease,
     transform 0.17s ease;
-}
-.studio-home-training-actions > button:enabled:hover {
-  transform: translateY(-1px);
-}
-.studio-home-training-actions > button:disabled {
-  opacity: 0.65;
-  cursor: default;
-}
-.studio-home-training-actions button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
 }
 .studio-training-button {
   position: relative;
@@ -732,13 +606,6 @@
   background: var(--surface-2);
   color: var(--text);
   cursor: pointer;
-}
-.studio-preview-nav button:hover:not(:disabled) {
-  background: var(--accent-soft);
-}
-.studio-preview-nav button:disabled {
-  opacity: 0.38;
-  cursor: default;
 }
 .studio-preview-nav .studio-preview-play {
   width: 46px;
@@ -1080,6 +947,82 @@
   flex: none;
 }
 
+/* The dashboard grid (set up further up): where each card sits. After the cards' own rules, which are less
+   specific. */
+.studio-dashboard-flow > .studio-training-hero {
+  grid-column: 1 / -1;
+}
+.studio-dashboard-flow > .studio-continue-card {
+  grid-column: 1;
+  grid-row: auto;
+}
+.studio-dashboard-flow > .studio-progress-card {
+  grid-column: 2;
+  grid-row: auto;
+}
+.studio-dashboard-flow > .studio-kpi-row {
+  grid-column: 1 / -1;
+}
+.studio-dashboard-flow > .studio-featured-card {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1100px) {
+  .studio-dashboard-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .studio-dashboard-flow > .studio-featured-card {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  .studio-dashboard-flow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .studio-dashboard-flow > .studio-training-hero,
+  .studio-dashboard-flow > .studio-continue-card,
+  .studio-dashboard-flow > .studio-progress-card,
+  .studio-dashboard-flow > .studio-kpi-row {
+    grid-column: 1;
+  }
+}
+
+/* ---------- About ---------- */
+/* Before Home's repertoire library, whose heading rules are more specific than About's h2. */
+
+.studio-about {
+  max-width: 1070px;
+  margin-inline: auto;
+}
+.studio-about .card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+}
+.studio-about .about-head {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 19px;
+  box-shadow: var(--shadow);
+}
+.studio-about .about-head h1 {
+  font:
+    700 clamp(27px, 3vw, 40px) / 1.15 Georgia,
+    serif;
+}
+.studio-about .card > .section {
+  padding: clamp(19px, 2.7vw, 30px);
+}
+.studio-about h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(20px, 2.2vw, 27px);
+  letter-spacing: -0.025em;
+}
+
+/* ---------- Home: the repertoire library ---------- */
+
 /* The repertoire library: one card per repertoire. */
 .studio-home .studio-section-heading {
   margin-top: 8px;
@@ -1091,9 +1034,6 @@
 .studio-home .studio-section-heading span {
   display: block;
   margin-top: 5px;
-}
-.studio-home .studio-section-heading .btn {
-  flex: none;
 }
 .studio-repertoire-grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 335px), 1fr));
@@ -1161,6 +1101,10 @@
 .studio-repertoire-actions .btn {
   border-radius: 9px;
 }
+/* The heading's button, after the cards' less specific button rule. */
+.studio-home .studio-section-heading .btn {
+  flex: none;
+}
 
 /* Two separate choices per repertoire: used in your games, and trained with spaced repetition. */
 .studio-rep-use {
@@ -1197,11 +1141,6 @@
   background: var(--surface);
   box-shadow: 0 1px 5px rgba(28, 43, 30, 0.11);
 }
-.studio-purpose-group button:focus-visible,
-.studio-srs-switch:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
 .studio-srs-switch {
   display: inline-flex;
   align-items: center;
@@ -1213,6 +1152,10 @@
   border-radius: 9px;
   color: var(--muted);
   background: var(--surface-2);
+}
+.studio-srs-switch:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .studio-srs-switch:has(input:checked) {
   color: var(--accent);
@@ -1256,39 +1199,6 @@
   .studio-purpose-group button {
     padding: 7px 9px;
   }
-}
-
-/* ---------- About ---------- */
-
-.studio-about {
-  max-width: 1070px;
-  margin-inline: auto;
-}
-.studio-about .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  box-shadow: var(--shadow);
-}
-.studio-about .about-head {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  padding: 19px;
-  box-shadow: var(--shadow);
-}
-.studio-about .about-head h1 {
-  font:
-    700 clamp(27px, 3vw, 40px) / 1.15 Georgia,
-    serif;
-}
-.studio-about .card > .section {
-  padding: clamp(19px, 2.7vw, 30px);
-}
-.studio-about h2 {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(20px, 2.2vw, 27px);
-  letter-spacing: -0.025em;
 }
 
 /* ---------- First run ---------- */
@@ -1348,5 +1258,115 @@
   /* Still waits a moment before it shows, without the fade. */
   .view-loading {
     animation-duration: 0s;
+  }
+}
+
+/* ---------- Button states ---------- */
+/* The hovered, current, disabled and focused states of the button groups above (header appearance pill, today's
+   training, the line preview, the repertoire cards' choices). They sit together here, after every group's plain
+   button rule, and in order of specificity, so each one comes after the less specific rules it overrides. */
+
+.studio-appearance-toggle button:hover {
+  color: var(--text);
+}
+.studio-appearance-toggle button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.studio-home-training-actions > button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.studio-home-training-actions button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.studio-preview-nav button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.studio-purpose-group button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.studio-home-training-actions > button:enabled:hover {
+  transform: translateY(-1px);
+}
+.studio-preview-nav button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+/* ---------- Brand: the original lockup on wide light screens, the knight and name elsewhere ---------- */
+/* Last in the file: the name's rule is more specific than every other span rule here. */
+
+.topbar .studio-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  overflow: hidden;
+  font-family: Georgia, "Times New Roman", serif;
+}
+.topbar .studio-brand-original {
+  display: none;
+  width: min(100%, 226px);
+  height: auto;
+  max-height: 74px;
+  object-fit: contain;
+}
+.topbar .studio-brand-compact {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.topbar .studio-brand-knight {
+  display: block;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  object-fit: contain;
+}
+.topbar .studio-brand .studio-brand-compact span {
+  display: inline;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--text);
+}
+.topbar .studio-knight-dark {
+  display: none;
+}
+:root[data-theme="dark"] .topbar .studio-knight-light {
+  display: none;
+}
+:root[data-theme="dark"] .topbar .studio-knight-dark {
+  display: block;
+}
+@media (min-width: 1101px) {
+  :root:not([data-theme="dark"]) .topbar .studio-brand-original {
+    display: block;
+  }
+  :root:not([data-theme="dark"]) .topbar .studio-brand-compact {
+    display: none;
+  }
+}
+@media (max-width: 1100px) {
+  .topbar .studio-brand-knight {
+    width: 32px;
+    height: 32px;
+  }
+  .topbar .studio-brand .studio-brand-compact span {
+    font-size: 19px;
+  }
+}
+@media (max-width: 700px) {
+  .topbar .studio-brand {
+    flex: none;
+  }
+  .topbar .studio-brand .studio-brand-compact span {
+    display: none;
   }
 }

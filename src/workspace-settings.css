@@ -1,0 +1,205 @@
+/*
+ * Warm Studio workspace: Settings, and the import from Repertoire 1 it opens.
+ * Loaded after workspace.css (main.tsx); App.tsx gives each view its own .studio-workspace-<view> root,
+ * so the rules of one screen never match another screen's elements.
+ */
+
+/* ---------- Settings: jump links, room to breathe, and grouping ---------- */
+
+.studio-settings-layout {
+  width: 100%;
+  max-width: 1190px;
+  margin-inline: auto;
+  min-width: 0;
+}
+.studio-settings-layout > .card,
+.studio-settings-layout > div[id="studio-settings-sync"] > .card {
+  overflow: hidden;
+}
+.studio-settings-layout > :is(.card, div[id]) {
+  scroll-margin-top: 90px;
+}
+.studio-settings-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 10px;
+  box-shadow: var(--shadow);
+}
+.studio-settings-jumps button {
+  border: 0;
+  border-radius: 999px;
+  padding: 11px 14px;
+  min-height: 40px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 650;
+  font-size: 12px;
+  cursor: pointer;
+}
+.studio-settings-jumps button:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.studio-settings-layout .input {
+  border-radius: 9px;
+  max-width: 100%;
+}
+.studio-settings-layout .section {
+  padding: clamp(14px, 2vw, 23px);
+}
+.studio-settings-layout .profile-editor {
+  border-radius: 12px;
+}
+.studio-settings-layout .help {
+  max-width: 85ch;
+}
+.studio-settings-layout .section .row.wrap {
+  gap: 9px;
+}
+@media (max-width: 700px) {
+  .studio-settings-jumps {
+    gap: 6px;
+  }
+  .studio-settings-jumps button {
+    padding: 9px 11px;
+  }
+}
+
+/* Import from Repertoire 1: a preview and your consent first; the old app is never written to. */
+.dialog:has(.studio-legacy-import) {
+  width: min(660px, 100%);
+  border-radius: 21px;
+  padding: clamp(16px, 3vw, 27px);
+}
+.dialog:has(.studio-legacy-import) > h2 {
+  font:
+    700 clamp(23px, 2.6vw, 31px) / 1.15 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.03em;
+}
+.studio-legacy-import > p {
+  margin: 0;
+  line-height: 1.55;
+}
+.studio-legacy-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.studio-legacy-counts > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: var(--surface-2);
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.studio-legacy-counts strong {
+  font:
+    700 30px / 1 Georgia,
+    serif;
+  color: var(--text);
+}
+.studio-legacy-counts span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.studio-legacy-list {
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  max-height: 255px;
+  overflow-y: auto;
+}
+.studio-legacy-history {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.studio-legacy-history input {
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.studio-legacy-history span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.studio-legacy-history small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.studio-legacy-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.studio-legacy-item:last-child {
+  border-bottom: none;
+}
+.studio-legacy-item > span:first-child {
+  font-size: 23px;
+  color: var(--accent);
+}
+.studio-legacy-item > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.studio-legacy-item b {
+  display: block;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.studio-legacy-item small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+.studio-legacy-item .badge {
+  flex: none;
+}
+.studio-legacy-settings {
+  border-radius: 17px;
+}
+.studio-legacy-settings .section > h2 {
+  font:
+    700 22px Georgia,
+    serif;
+}
+/* Settings: each card's heading section, after the general .section and h2 rules above. */
+.studio-settings-layout > .card > .section:first-child {
+  background: linear-gradient(105deg, var(--surface), var(--surface-2));
+  border-bottom: 1px solid var(--border);
+}
+.studio-settings-layout > .card > .section:first-child h2 {
+  font-size: 22px;
+}
+@media (max-width: 650px) {
+  .studio-legacy-counts > div {
+    padding: 11px;
+  }
+  .studio-legacy-counts strong {
+    font-size: 25px;
+  }
+  .studio-legacy-item {
+    gap: 6px;
+    padding: 10px 8px;
+  }
+  .studio-legacy-item small {
+    font-size: 12px;
+  }
+}

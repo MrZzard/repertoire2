@@ -1,0 +1,296 @@
+/*
+ * Warm Studio workspace: Train.
+ * Loaded after workspace.css (main.tsx); App.tsx gives each view its own .studio-workspace-<view> root,
+ * so the rules of one screen never match another screen's elements.
+ */
+
+/* ---------- Train: the position first, with a strong but quiet session card ---------- */
+
+/* Everything stays inside the window width, without hiding overflow on the page. */
+.studio-workspace-train,
+.studio-workspace-train > .stack,
+.studio-workspace-train .today-card,
+.studio-workspace-train .train,
+.studio-workspace-train .train-panel,
+.studio-workspace-train .train-panel > .card,
+.studio-workspace-train .board-area,
+.studio-workspace-train .today-bar,
+.studio-workspace-train .studio-continuous-learn {
+  min-width: 0;
+  max-width: 100%;
+}
+.studio-workspace-train > .stack,
+.studio-workspace-train .studio-continuous-learn {
+  width: 100%;
+}
+.studio-workspace-train .today-card,
+.studio-workspace-train .train-panel > .card,
+.studio-workspace-train .train-choices,
+.studio-workspace-train .stack > .card {
+  border-radius: 17px;
+}
+.studio-workspace-train .today-card {
+  padding: 26px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.studio-workspace-train .today-card h2,
+.studio-workspace-train .stack > .card h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.025em;
+}
+.studio-workspace-train .today-card > .row,
+.studio-workspace-train .train-panel .row {
+  min-width: 0;
+  max-width: 100%;
+}
+.studio-workspace-train .today-card > .row {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.studio-workspace-train .deck-tabs {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 1 auto;
+  align-self: stretch;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.studio-workspace-train .deck-tabs > button {
+  flex: 0 0 auto;
+}
+.studio-workspace-train .train-choices {
+  gap: 12px;
+}
+.studio-workspace-train .train-choices > div {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface-2);
+}
+.studio-workspace-train .train-choices > div:hover {
+  border-color: var(--accent);
+}
+.studio-workspace-train .train {
+  gap: 21px;
+  align-items: start;
+}
+.studio-workspace-train .train-panel > .card {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.studio-workspace-train .train-panel .big-count {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 38px;
+}
+.studio-workspace-train .train-panel .feedback {
+  border-radius: 12px;
+  min-height: 82px;
+  line-height: 1.5;
+}
+.studio-workspace-train .train-panel .feedback.info {
+  background: var(--accent-soft);
+}
+.studio-workspace-train .train-panel .progress {
+  height: 8px;
+}
+.studio-workspace-train .train-panel .btn.primary,
+.studio-workspace-train .today-card .btn.primary {
+  border-radius: 999px;
+}
+/* The two ways into a repertoire's training, and the review breakdown. */
+.studio-train-entry-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+.studio-train-action {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 21px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.studio-frequent-mistakes {
+  grid-column: 1 / -1;
+}
+.studio-frequent-mistakes .btn {
+  align-self: flex-start;
+  max-width: 100%;
+  white-space: normal;
+}
+.studio-train-action h3 {
+  font:
+    700 24px / 1.12 Georgia,
+    "Times New Roman",
+    serif;
+  letter-spacing: -0.025em;
+}
+.studio-train-action p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+  font-size: 13px;
+  flex: 1;
+}
+.studio-train-action .field {
+  min-width: 0;
+  width: 100%;
+}
+.studio-train-action select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.studio-train-action .btn {
+  min-height: 44px;
+  border-radius: 99px;
+}
+.studio-review-breakdown {
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 13px;
+}
+.studio-review-breakdown summary {
+  cursor: pointer;
+}
+.studio-review-breakdown .today-list {
+  margin-top: 10px;
+}
+.studio-learning-rest {
+  margin-inline: auto;
+  max-width: 610px;
+  width: 100%;
+}
+.studio-continuous-learn .today-bar {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 1101px) {
+  .studio-workspace-train {
+    --board: clamp(
+      min(335px, var(--board-hmax, 335px)),
+      min(var(--board-hmax, calc(100vh - 245px)), calc(100vw - 248px - 515px)),
+      665px
+    );
+  }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .studio-workspace-train {
+    --board: min(
+      var(--board-hmax, calc(100vh - 240px)),
+      calc(100vw - 500px),
+      560px
+    );
+  }
+}
+@media (max-width: 900px) {
+  .studio-workspace-train .train {
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+  }
+  .studio-workspace-train .train-panel {
+    width: 100%;
+  }
+  .studio-workspace-train .train > .board-area {
+    justify-self: center;
+    max-width: 100%;
+  }
+  .studio-workspace-train .train-panel > .card {
+    width: 100%;
+  }
+  .studio-workspace-train .today-card {
+    padding: 18px;
+  }
+}
+@media (max-width: 700px) {
+  .studio-train-entry-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio-train-action {
+    padding: 17px;
+  }
+  .studio-workspace-train .studio-workspace-header {
+    min-width: 0;
+  }
+  .studio-workspace-train .studio-workspace-heading,
+  .studio-workspace-train .studio-workspace-meta {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .studio-workspace-train .today-card {
+    width: 100%;
+    padding: 15px;
+  }
+  .studio-workspace-train .today-card h2 {
+    font-size: 23px;
+  }
+  .studio-workspace-train .today-card .small,
+  .studio-workspace-train .train-panel .small {
+    overflow-wrap: anywhere;
+  }
+  .studio-workspace-train .train-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio-workspace-train .train-choices > div {
+    min-width: 0;
+  }
+  .studio-workspace-train .train .board-area {
+    padding: 4px;
+    width: max-content;
+  }
+  .studio-workspace-train .train .board-wrap {
+    width: min(calc(100dvw - 48px), 560px, var(--board-hmax, 100vh));
+    height: auto;
+    aspect-ratio: 1;
+    flex: none;
+  }
+  .studio-workspace-train .train .board-wrap .cg-wrap {
+    width: 100%;
+    height: 100%;
+  }
+  .studio-workspace-train .train-panel {
+    min-height: 0;
+  }
+  .studio-workspace-train .train-panel > .card {
+    padding: 15px;
+  }
+  .studio-workspace-train .train-panel .feedback {
+    overflow-wrap: anywhere;
+  }
+  .studio-workspace-train .train-panel .row {
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .studio-workspace-train .train-panel .row > .spacer {
+    flex: 1;
+  }
+  .studio-workspace-train .today-bar {
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .studio-workspace-train .studio-workspace-chip {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+@media (max-width: 360px) {
+  .studio-workspace-train .train .board-wrap {
+    width: min(calc(100dvw - 42px), var(--board-hmax, 100vh));
+  }
+  .studio-workspace-train .train .feedback {
+    padding: 11px;
+  }
+  .studio-workspace-train .train-panel > .card {
+    padding: 11px;
+  }
+}

@@ -1,0 +1,12 @@
+/*
+ * Reduced motion for every workspace screen: loaded after all of them (main.tsx), so it wins over their transitions.
+ */
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-workspace .btn,
+  .studio-workspace .rep-move,
+  .studio-play-modes > button,
+  .studio-games-library .game-row {
+    transition: none;
+  }
+}

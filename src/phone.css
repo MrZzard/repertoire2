@@ -5,6 +5,11 @@
    this file holds the sizes that the desktop rules set and the phone has to raise. Loaded last, so it wins ties. */
 
 @media (max-width: 600px) {
+  /* A <small> or a relative size shrinks its parent's text, down to 12px at the least. */
+  small,
+  .tc-round {
+    font-size: max(12px, 0.8333em);
+  }
   /* Text: the desktop's 9–11.5px labels, notes and kickers rise to 12px. */
   .badge,
   .avatar,
@@ -33,6 +38,8 @@
   .studio-progress-by-rep > div:first-child,
   .studio-progress-by-rep b,
   .studio-continue-item small,
+  .studio-games-kpis span,
+  .studio-legacy-counts span,
   .studio-home .rep-card .stat span,
   .studio-repertoire-label,
   .studio-purpose-group button,
@@ -42,15 +49,8 @@
   .studio-workspace-count,
   .studio-back-home,
   .studio-mini-kicker,
-  .studio-games-kpis span,
-  .studio-legacy-counts span,
   .studio-legacy-history small {
     font-size: 12px;
-  }
-  /* A <small> or a relative size shrinks its parent's text, down to 12px at the least. */
-  small,
-  .tc-round {
-    font-size: max(12px, 0.8333em);
   }
   /* Wide-tracked capitals take less tracking, so the larger labels still fit their column. */
   .studio-workspace-eyebrow,
