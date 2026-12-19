@@ -8,6 +8,7 @@ import { setLang } from "../lib/i18n";
 import { loadShareOf } from "../lib/lineShares";
 import type { MistakeCard } from "../lib/mistakes";
 import { addLine, newRepertoire, type Repertoire } from "../lib/repertoire";
+import { playMoveSound } from "../lib/sound";
 import { buildQueue, gradeCard, newCard, syncCards } from "../lib/srs";
 import { type AppData, EMPTY_DATA, useApp } from "../lib/store";
 import { saveNow } from "../lib/sync";
@@ -191,16 +192,20 @@ describe("TRAIN-TESTS: Review in whole lines", { tags: ["acceptance"] }, () => {
     onDone?: (s: { good: number; bad: number }) => void,
   ) => {
     keep(rep);
-    render(
+    const items = buildQueue(rep, { newLimit: 99 });
+    const session = () => (
       <LineReviewSession
         rep={rep}
-        items={buildQueue(rep, { newLimit: 99 })}
+        items={items}
         start={[]}
         onExit={() => {}}
         onDone={onDone}
-      />,
+      />
     );
+    const { rerender } = render(session());
     await advance(0);
+    /** The screen rendered again, with new props. */
+    return () => rerender(session());
   };
   /** The line played through: your two moves, the opponent's reply after its delay. */
   const playLine = async () => {
@@ -226,6 +231,16 @@ describe("TRAIN-TESTS: Review in whole lines", { tags: ["acceptance"] }, () => {
     await advance(1);
     expect(shown()).toBe(keyAfter(["e4", "e5"]));
     expect(text()).toContain("New move: play Nf3");
+  });
+
+  it("TRAIN-TESTS: leaving during the opponent's delay leaves no timer to play its move", async () => {
+    await review();
+    await youPlay("e2", "e4");
+    await advance(200);
+    cleanup();
+    vi.mocked(playMoveSound).mockClear();
+    await advance(1000);
+    expect(playMoveSound).not.toHaveBeenCalled();
   });
 
   it("TRAIN-TESTS: at the end of a line, the next one after 900 ms: the new moves once more, without help", async () => {
@@ -265,6 +280,19 @@ describe("TRAIN-TESTS: Review in whole lines", { tags: ["acceptance"] }, () => {
     expect(screen.getByRole("heading").textContent).toBe("Session complete 🎉");
     expect(text()).toContain("2lines");
   });
+
+  it("TRAIN-TESTS: rendered again after the end, the score is still handed over once", async () => {
+    const onDone = vi.fn();
+    const again = await review(onDone);
+    await playLine();
+    await advance(900);
+    await playLine();
+    await advance(900);
+    again();
+    await advance(0);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(saveNow).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("TRAIN-TESTS: Review by cards", { tags: ["acceptance"] }, () => {
@@ -277,15 +305,18 @@ describe("TRAIN-TESTS: Review by cards", { tags: ["acceptance"] }, () => {
     onDone?: (s: { good: number; bad: number }) => void,
   ) => {
     keep(rep);
-    render(
+    const session = () => (
       <ReviewSession
         rep={rep}
         initial={initial}
         onExit={() => {}}
         onDone={onDone}
-      />,
+      />
     );
+    const { rerender } = render(session());
     await advance(0);
+    /** The screen rendered again, with new props. */
+    return () => rerender(session());
   };
 
   it("TRAIN-TESTS: a card from the start is asked after 50 ms, a new move with its arrow", async () => {
@@ -344,6 +375,18 @@ describe("TRAIN-TESTS: Review by cards", { tags: ["acceptance"] }, () => {
     expect(saveNow).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("heading").textContent).toBe("Session complete 🎉");
   });
+
+  it("TRAIN-TESTS: rendered again after the end, the score is still handed over once", async () => {
+    const onDone = vi.fn();
+    const again = await reviewCards(cards("review").slice(1), onDone);
+    await advance(450);
+    await youPlay("g1", "f3");
+    await advance(700);
+    again();
+    await advance(0);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(saveNow).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("TRAIN-TESTS: Frequent mistakes", { tags: ["acceptance"] }, () => {
@@ -378,9 +421,19 @@ describe("TRAIN-TESTS: Frequent mistakes", { tags: ["acceptance"] }, () => {
         mistakes: [card],
       },
     });
-    render(
-      <MistakeSession initial={[card]} onExit={() => {}} onDone={onDone} />,
+    const session = () => (
+      <MistakeSession initial={[card]} onExit={() => {}} onDone={onDone} />
     );
+    const { rerender } = render(session());
+    await advance(0);
+    /** The screen rendered again, with new props. */
+    return () => rerender(session());
+  };
+  /** The card answered right, then on to the next one: the end, with one card. */
+  const youPlayAndGoOn = async () => {
+    await advance(500);
+    await youPlay("g1", "f3");
+    act(() => screen.getByRole("button", { name: /Next/ }).click());
     await advance(0);
   };
 
@@ -412,15 +465,30 @@ describe("TRAIN-TESTS: Frequent mistakes", { tags: ["acceptance"] }, () => {
   it("TRAIN-TESTS: at the end of today's part, the score is handed over once and saved", async () => {
     const onDone = vi.fn();
     await drill(mistake(), onDone);
-    await advance(500);
-    await youPlay("g1", "f3");
-    act(() => screen.getByRole("button", { name: /Next/ }).click());
-    await advance(0);
+    await youPlayAndGoOn();
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledWith({ good: 1, bad: 0 });
     expect(saveNow).toHaveBeenCalledTimes(1);
     await advance(5000);
     expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("TRAIN-TESTS: rendered again after the end, the score is still handed over once", async () => {
+    const onDone = vi.fn();
+    const again = await drill(mistake(), onDone);
+    await youPlayAndGoOn();
+    again();
+    await advance(0);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(saveNow).toHaveBeenCalledTimes(1);
+  });
+
+  it("TRAIN-TESTS: at the end of a session on its own, it saves and shows the result", async () => {
+    await drill(mistake());
+    await youPlayAndGoOn();
+    expect(saveNow).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading").textContent).toBe("Session complete 🎉");
+    expect(text()).toContain("1found");
   });
 });
 

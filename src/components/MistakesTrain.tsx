@@ -333,16 +333,17 @@ export function MistakeSession({
   const hasRep = useApp((s) =>
     s.data.repertoires.some((r) => r.profileId === s.data.activeProfileId),
   );
+  // Each entry keeps the card it was queued with, for when the store no longer has it.
   const [queue, setQueue] = useState(
-    initial.map((c) => ({ id: c.id, retry: false })),
+    initial.map((card) => ({ card, retry: false })),
   );
   const [index, setIndex] = useState(0);
   const cards = useMyMistakes();
   const item = queue[index];
-  const card = item
-    ? (cards.find((c) => c.id === item.id) ??
-      initial.find((c) => c.id === item.id))
-    : undefined;
+  /** The entry's card as the store has it now (grading changes it). */
+  const cardOf = (entry: (typeof queue)[number]) =>
+    cards.find((c) => c.id === entry.card.id) ?? entry.card;
+  const card = item && cardOf(item);
   const [pos, setPos] = useState(START_KEY);
   const [lastMove, setLastMove] = useState<[string, string] | null>(null);
   // threat: first say what the opponent threatens (cards of overlooked threats); checking: the engine looks at your move.
@@ -382,10 +383,11 @@ export function MistakeSession({
 
   const showCard = useEffectEvent(
     (item: (typeof queue)[number] | undefined) => {
-      if (!item || !card) {
+      if (!item) {
         setPhase("done");
         return;
       }
+      const card = cardOf(item);
       setGraded(false);
       setHinted(false);
       setTried(null);
@@ -491,7 +493,7 @@ export function MistakeSession({
     if (due !== null) {
       if (threatOk === false) {
         setScore((s) => ({ ...s, bad: s.bad + 1 }));
-        setQueue((q) => [...q, { id: card.id, retry: true }]);
+        setQueue((q) => [...q, { card, retry: true }]);
       } else setScore((s) => ({ ...s, good: s.good + 1 }));
     }
     setTried(san);
@@ -506,7 +508,7 @@ export function MistakeSession({
     // Saw the threat but not the answer: partly right.
     if (grade(threatOk ? Rating.Hard : Rating.Again) !== null) {
       setScore((s) => ({ ...s, bad: s.bad + 1 }));
-      setQueue((q) => [...q, { id: card.id, retry: true }]);
+      setQueue((q) => [...q, { card, retry: true }]);
     }
     setPhase("wrong");
     later(() => backToPosition(threatOk === false ? threatArrow() : []), 800);
@@ -568,7 +570,7 @@ export function MistakeSession({
     }
     if (grade(Rating.Again) !== null) {
       setScore((s) => ({ ...s, bad: s.bad + 1 }));
-      setQueue((q) => [...q, { id: card.id, retry: true }]);
+      setQueue((q) => [...q, { card, retry: true }]);
     }
     const best = playSan(card.key, card.best[0]);
     if (best) {
