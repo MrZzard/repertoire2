@@ -23,6 +23,11 @@ afterEach(() => {
 });
 
 describe("BEHAVIOUR-KEPT: App", { tags: ["acceptance"] }, () => {
+  it("BEHAVIOUR-KEPT: opening the app scrolls to the top", () => {
+    render(<App />);
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 });
+  });
+
   it("BEHAVIOUR-KEPT: a screen change scrolls to the top", () => {
     render(<App />);
     vi.mocked(window.scrollTo).mockClear();
