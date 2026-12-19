@@ -1,5 +1,6 @@
 import { formatLine } from "../lib/chess";
 import { rich, t } from "../lib/i18n";
+import { keyedTexts } from "../lib/listKeys";
 import { Icon } from "./Icon";
 
 /** The book line and the author's text of a position from your own course, shown after you have played it. */
@@ -32,9 +33,13 @@ export function CourseNotes({
       )}
       {notes.length > 0 && (
         <div className="stack" style={{ gap: 6 }}>
-          {notes.map((n) => (
-            <p key={n} className="small" style={{ margin: 0, lineHeight: 1.5 }}>
-              {n}
+          {keyedTexts(notes).map(({ key, text }) => (
+            <p
+              key={key}
+              className="small"
+              style={{ margin: 0, lineHeight: 1.5 }}
+            >
+              {text}
             </p>
           ))}
         </div>

@@ -65,7 +65,7 @@ export function EnginePanel({
             <button
               type="button"
               className="plain-btn engine-line"
-              key={l.uci.join(" ")}
+              key={l.rank}
               onClick={() => l.san[0] && onPlay(l.san[0])}
               onMouseEnter={() => onHover(l.uci[0] ?? null)}
               onMouseLeave={() => onHover(null)}

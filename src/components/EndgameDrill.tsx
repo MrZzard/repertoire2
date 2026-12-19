@@ -114,9 +114,9 @@ export function DrillSession({
           </div>
         </div>
         <div className="eg-result-list">
-          {/* A drill can come back in one set: a result's place in the run is what tells it apart. */}
-          {[...results.entries()].map(([run, r]) => (
-            <div key={run} className="row">
+          {/* A drill can come back in one set: its place in the queue tells the results apart. */}
+          {results.map((r) => (
+            <div key={r.index} className="row">
               <Stars n={r.stars} />
               <span>{r.drill.title}</span>
               <span className="spacer" />

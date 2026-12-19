@@ -46,6 +46,7 @@ import {
 import { useKey, useScrollToTop } from "../lib/hooks";
 import { rich, t, useLang } from "../lib/i18n";
 import { positionKeys, prepCheck } from "../lib/insights";
+import { keyedTexts } from "../lib/listKeys";
 import { cardFromMoment, mistakeId } from "../lib/mistakes";
 import { CATEGORY_NAMES, showRating } from "../lib/rating";
 import { movesAt } from "../lib/repertoire";
@@ -708,12 +709,14 @@ export function GameReview({ game }: { game: PlayedGame }) {
                 bestEval: moment.bestEval,
               })}
             />
-            {explainMoment(moment, {
-              played: line[moment.ply].san,
-              previous: line[moment.ply - 1]?.san,
-              rating,
-            }).map((text) => (
-              <div key={text} className="small">
+            {keyedTexts(
+              explainMoment(moment, {
+                played: line[moment.ply].san,
+                previous: line[moment.ply - 1]?.san,
+                rating,
+              }),
+            ).map(({ key, text }) => (
+              <div key={key} className="small">
                 {text}
               </div>
             ))}

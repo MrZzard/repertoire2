@@ -29,6 +29,7 @@ import {
   type CustomSet,
   cycleOrder,
   dueReviews,
+  finishedCycles,
   interleave,
   learnNeed,
   type ModuleState,
@@ -1275,15 +1276,14 @@ function WoodRow({
   const target = wood ? woodTarget(wood) : null;
   return (
     <div className="stack" style={{ gap: 6 }}>
-      {/* A finished cycle is told apart by its number. */}
-      {[...(wood?.done ?? []).entries()].map(([i, c]) => (
-        <div key={i} className="row small" style={{ gap: 8 }}>
+      {finishedCycles(wood).map((c) => (
+        <div key={c.n} className="row small" style={{ gap: 8 }}>
           <span
             className={`eg-dot ${c.correct / c.total >= PHASES.woodpecker.pass ? "mastered" : "learning"}`}
           />
           <span>
             {t("tt.cycleRow", {
-              n: i + 1,
+              n: c.n,
               p: Math.round((c.correct / c.total) * 100),
               time: fmt(c.ms),
             })}

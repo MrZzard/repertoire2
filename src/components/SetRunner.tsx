@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { focusOnMount } from "../lib/focus";
 import { t } from "../lib/i18n";
+import { keyedTexts } from "../lib/listKeys";
 import { useApp } from "../lib/store";
 import type { TPuzzle } from "../lib/tactics/lichess";
 import { Icon } from "./Icon";
@@ -128,8 +129,8 @@ export function SetRunner({
             </div>
           )}
         </div>
-        {summary.lines.map((l) => (
-          <div key={l} className="feedback info">
+        {keyedTexts(summary.lines).map(({ key, text: l }) => (
+          <div key={key} className="feedback info">
             {l}
           </div>
         ))}

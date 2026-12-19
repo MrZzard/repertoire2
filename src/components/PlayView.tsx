@@ -1937,7 +1937,7 @@ function GameSession({
     if (colours && myTurn && !result) void evalOf(key);
   }, [colours, myTurn, result, evalOf, key]);
   const judgeMove = (ply: number, before: string, m: PlayedMove) => {
-    const id = verdictId(ply, m);
+    const id = moveKey(ply, m);
     if (inRep(before, m.uci)) {
       setVerdicts((v) => ({ ...v, [id]: { cls: "book" } }));
       return;
@@ -2491,7 +2491,7 @@ function MoveList({
       {moves.map((m, i) => (
         // inline-block: the list wraps between moves (nowrap spans without spaces would make one endless line).
         <span
-          key={verdictId(i, m)}
+          key={moveKey(i, m)}
           ref={i === moves.length - 1 ? scrollListToEnd : undefined}
           style={{
             display: "inline-block",
@@ -2502,11 +2502,11 @@ function MoveList({
         >
           {i % 2 === 0 && <span className="faint">{i / 2 + 1}. </span>}
           <b>{m.san}</b>
-          {verdicts?.[verdictId(i, m)] &&
-            verdicts[verdictId(i, m)].cls !== "book" && (
+          {verdicts?.[moveKey(i, m)] &&
+            verdicts[moveKey(i, m)].cls !== "book" && (
               <i
-                className={`verdict-dot ${verdicts[verdictId(i, m)].cls}`}
-                title={VERDICT_NAMES[verdicts[verdictId(i, m)].cls]}
+                className={`verdict-dot ${verdicts[moveKey(i, m)].cls}`}
+                title={VERDICT_NAMES[verdicts[moveKey(i, m)].cls]}
               />
             )}{" "}
           {tag(sources[i])}
@@ -2527,9 +2527,6 @@ interface Verdict {
 }
 
 const VERDICT_NAMES = localized<VerdictClass>("vd");
-
-/** A move in a game, by its place and its squares (a move taken back and played differently is another move). */
-const verdictId = moveKey;
 
 /** The first move of the opponent from the chosen position: the next one of a series, or one of the ticked ones. */
 function firstReplyOf(config: GameConfig): string | null {
@@ -2561,7 +2558,7 @@ function VerdictLine({
   let i = moves.length - 1;
   while (i >= from && turnOfKey(moves[i].from) !== color) i--;
   if (i < from) i = -1;
-  const v = i >= 0 ? verdicts[verdictId(i, moves[i])] : undefined;
+  const v = i >= 0 ? verdicts[moveKey(i, moves[i])] : undefined;
   const num = (ply: number) =>
     `${Math.floor(ply / 2) + 1}${ply % 2 ? "…" : "."}`;
   return (

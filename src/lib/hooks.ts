@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { keyToFen } from "./chess";
 import { engine } from "./engine";
-import { cloudEvaluation, type Evaluation, pvToSan } from "./evaluate";
+import { cloudEvaluation, type Evaluation, fromEngine } from "./evaluate";
 import { type ExplorerDb, type ExplorerResult, fetchExplorer } from "./lichess";
 
 export interface Async<T> {
@@ -77,15 +77,7 @@ export function useEvaluation(
       engine
         .analyse(keyToFen(key), { multiPv, depth }, (lines) => {
           if (!alive) return;
-          setEvaluation({
-            source: "local",
-            depth: lines[0]?.depth ?? 0,
-            lines: lines.map((l) => ({
-              cp: l.cp,
-              mate: l.mate,
-              ...pvToSan(key, l.pv),
-            })),
-          });
+          setEvaluation(fromEngine(key, lines, lines[0]?.depth ?? 0));
         })
         .catch(() => {});
     }, 200);
