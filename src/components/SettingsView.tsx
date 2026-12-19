@@ -1093,8 +1093,8 @@ function ProfileEditor({
           />
         </div>
       </div>
-      <div className="field">
-        <label className="small">{t("st.ratingGroups")}</label>
+      <fieldset className="field">
+        <legend className="small">{t("st.ratingGroups")}</legend>
         <div className="filter-row">
           {RATING_BUCKETS.map((r) => (
             <Chip
@@ -1110,9 +1110,9 @@ function ProfileEditor({
             </Chip>
           ))}
         </div>
-      </div>
-      <div className="field">
-        <label className="small">{t("st.timeControls")}</label>
+      </fieldset>
+      <fieldset className="field">
+        <legend className="small">{t("st.timeControls")}</legend>
         <div className="filter-row">
           {SPEEDS.map((s) => (
             <Chip
@@ -1124,7 +1124,7 @@ function ProfileEditor({
             </Chip>
           ))}
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }

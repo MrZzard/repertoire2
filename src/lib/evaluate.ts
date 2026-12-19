@@ -5,6 +5,8 @@ import { type EngineLine, engine } from "./engine";
 import { fetchCloudEval } from "./lichess";
 
 export interface EvalLine {
+  /** Place among the engine's best lines, 1 for the best (multipv): it names the line while its moves change. */
+  rank: number;
   cp?: number; // White's point of view
   mate?: number;
   uci: string[]; // principal variation
@@ -35,7 +37,7 @@ export function pvToSan(
   return { uci, san };
 }
 
-function fromEngine(
+export function fromEngine(
   key: string,
   lines: EngineLine[],
   depth: number,
@@ -44,6 +46,7 @@ function fromEngine(
     source: "local",
     depth,
     lines: lines.map((l) => ({
+      rank: l.multipv,
       cp: l.cp,
       mate: l.mate,
       ...pvToSan(key, l.pv),
@@ -60,7 +63,9 @@ export async function cloudEvaluation(
   return {
     source: "cloud",
     depth: cloud.depth,
-    lines: cloud.pvs.map((pv) => ({
+    // The cloud sends its lines best first.
+    lines: cloud.pvs.map((pv, i) => ({
+      rank: i + 1,
       cp: pv.cp,
       mate: pv.mate,
       ...pvToSan(key, pv.moves.split(" ")),

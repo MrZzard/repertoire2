@@ -10,6 +10,7 @@ import {
   turnOfKey,
   uciToArrow,
 } from "../lib/chess";
+import { focusOnMount } from "../lib/focus";
 import { useKey } from "../lib/hooks";
 import { t } from "../lib/i18n";
 import { playMoveSound, playSound } from "../lib/sound";
@@ -630,7 +631,7 @@ function OnePuzzle({
                 type="button"
                 className="btn primary"
                 onClick={onNext}
-                autoFocus
+                ref={focusOnMount}
               >
                 {last ? t("pr.finish") : t("pr.next")}{" "}
                 <Icon name="next" size={14} />

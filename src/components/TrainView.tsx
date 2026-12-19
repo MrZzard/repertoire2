@@ -8,6 +8,7 @@ import {
   type Side,
   uciToArrow,
 } from "../lib/chess";
+import { focusOnMount } from "../lib/focus";
 import { useKey, useScrollToTop, useTimers } from "../lib/hooks";
 import { rich, t, useLang } from "../lib/i18n";
 import {
@@ -483,7 +484,12 @@ function ResetDialog({
       <div className="help">{t("tv.resetUndo")}</div>
       <div className="row wrap">
         <span className="spacer" />
-        <button type="button" className="btn ghost" autoFocus onClick={onClose}>
+        <button
+          type="button"
+          className="btn ghost"
+          ref={focusOnMount}
+          onClick={onClose}
+        >
           {t("tr.cancel")}
         </button>
         <button type="button" className="btn danger solid" onClick={confirm}>
@@ -1081,7 +1087,7 @@ function LeechHelp({
           <textarea
             className="input"
             rows={3}
-            autoFocus
+            ref={focusOnMount}
             value={text}
             placeholder={t("tv.notePlaceholder", { san: item.san })}
             onChange={(e) => setText(e.target.value)}

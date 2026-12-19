@@ -728,7 +728,8 @@ function TrendCard({ i, games }: { i: Insights; games: PlayedGame[] }) {
             : undefined
         }
       >
-        <svg width={width} height={H}>
+        {/* The slider around the chart carries its name and value; the drawing adds nothing for a screen reader. */}
+        <svg width={width} height={H} aria-hidden="true">
           {ticks.map((v) => (
             <g key={v}>
               <line

@@ -18,6 +18,7 @@ import { isGoodToo } from "../lib/checkMove";
 import {
   lichessAnalysisUrl,
   moveFromBoard,
+  moveKey,
   playSan,
   playUci,
   type Side,
@@ -45,6 +46,7 @@ import {
 import { useKey, useScrollToTop } from "../lib/hooks";
 import { rich, t, useLang } from "../lib/i18n";
 import { positionKeys, prepCheck } from "../lib/insights";
+import { keyedTexts } from "../lib/listKeys";
 import { cardFromMoment, mistakeId } from "../lib/mistakes";
 import { CATEGORY_NAMES, showRating } from "../lib/rating";
 import { movesAt } from "../lib/repertoire";
@@ -707,12 +709,14 @@ export function GameReview({ game }: { game: PlayedGame }) {
                 bestEval: moment.bestEval,
               })}
             />
-            {explainMoment(moment, {
-              played: line[moment.ply].san,
-              previous: line[moment.ply - 1]?.san,
-              rating,
-            }).map((text, i) => (
-              <div key={i} className="small">
+            {keyedTexts(
+              explainMoment(moment, {
+                played: line[moment.ply].san,
+                previous: line[moment.ply - 1]?.san,
+                rating,
+              }),
+            ).map(({ key, text }) => (
+              <div key={key} className="small">
                 {text}
               </div>
             ))}
@@ -876,7 +880,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
             {line.map((m, i) => (
               <button
                 type="button"
-                key={i}
+                key={moveKey(i, m)}
                 className={`plain-btn rm ${pos === i + 1 ? "on" : ""} ${moments.some((x) => x.ply === i) ? "moment" : ""}`}
                 aria-current={pos === i + 1 ? "step" : undefined}
                 onClick={() => go(i + 1)}

@@ -7,6 +7,11 @@ export const tree = {
     es: "Inicio",
     nl: "Begin",
   },
+  "tv2.aria": {
+    en: "Repertoire tree",
+    es: "Árbol del repertorio",
+    nl: "Repertoireboom",
+  },
   "tv2.pruneTitle": {
     en: "Prune branch {move}?",
     es: "¿Podar la rama {move}?",

@@ -13,6 +13,7 @@ import {
   formatLine,
   keyToFen,
   moveFromBoard,
+  moveKey,
   type PlayedMove,
   playSan,
   posFromFen,
@@ -38,6 +39,7 @@ import {
 } from "../lib/clock";
 import { engine } from "../lib/engine";
 import { evaluate } from "../lib/evaluate";
+import { focusOnMount } from "../lib/focus";
 import {
   formatDate,
   type GameResult,
@@ -363,8 +365,8 @@ function TimeSetting({
   onChange: (tc: TimeControl) => void;
 }) {
   return (
-    <div className="field">
-      <label>
+    <fieldset className="field">
+      <legend>
         {rich("pv.time", {
           tc: (
             <span className="num">
@@ -374,7 +376,7 @@ function TimeSetting({
             </span>
           ),
         })}
-      </label>
+      </legend>
       <ChipChoice
         className="row wrap"
         style={{ gap: 6 }}
@@ -422,7 +424,7 @@ function TimeSetting({
         </label>
       </div>
       <div className="help">{t("pv.timeHelp")}</div>
-    </div>
+    </fieldset>
   );
 }
 
@@ -728,6 +730,7 @@ function NewRunDialog({
   const { updateProfile, showToast } = useApp.getState();
   const [name, setName] = useState("");
   const [repId, setRepId] = useState("");
+  const id = useId();
   const start = () => {
     const run: RatingRun = {
       id: crypto.randomUUID(),
@@ -757,18 +760,24 @@ function NewRunDialog({
       <div className="stack" style={{ gap: 12 }}>
         <div className="small">{t("pv.newRunHelp")}</div>
         <div className="field">
-          <label className="small">{t("pv.name")}</label>
+          <label className="small" htmlFor={`${id}-name`}>
+            {t("pv.name")}
+          </label>
           <input
+            id={`${id}-name`}
             className="input"
-            autoFocus
+            ref={focusOnMount}
             value={name}
             placeholder={t("pv.runPlaceholder", { n: runs + 1 })}
             onChange={(e) => setName(e.target.value)}
           />
         </div>
         <div className="field">
-          <label className="small">{t("pv.aboutOpening")}</label>
+          <label className="small" htmlFor={`${id}-opening`}>
+            {t("pv.aboutOpening")}
+          </label>
           <select
+            id={`${id}-opening`}
             className="input"
             value={repId}
             onChange={(e) => setRepId(e.target.value)}
@@ -1228,8 +1237,8 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
           </button>
         </fieldset>
 
-        <div className="field">
-          <label>{t("pv.startFrom")}</label>
+        <fieldset className="field">
+          <legend>{t("pv.startFrom")}</legend>
           <div className="row wrap">
             <span>
               {setup?.label ? (
@@ -1283,7 +1292,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
               moveNo={start.length}
             />
           )}
-        </div>
+        </fieldset>
 
         <div className="field">
           <label htmlFor={strengthId}>
@@ -1321,8 +1330,8 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
           </div>
         </div>
 
-        <div className="field">
-          <label>{t("pv.youPlay")}</label>
+        <fieldset className="field">
+          <legend>{t("pv.youPlay")}</legend>
           <div className="row wrap">
             <button
               type="button"
@@ -1347,7 +1356,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
               ♚ {t("hv.black")}
             </button>
           </div>
-        </div>
+        </fieldset>
 
         <TimeSetting tc={tc} onChange={setTc} />
 
@@ -1365,8 +1374,8 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
           onLevel={setRatedPick}
         />
 
-        <div className="field">
-          <label>{t("pv.choices")}</label>
+        <fieldset className="field">
+          <legend>{t("pv.choices")}</legend>
           <label
             className={`row ${isRated ? "disabled" : ""}`}
             style={{
@@ -1426,13 +1435,13 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
           </label>
           {isRated && <div className="help">{t("pv.ratedReal")}</div>}
           {!getToken() && <div className="help">{t("pv.tipConnect")}</div>}
-        </div>
+        </fieldset>
 
-        <div className="field">
-          <label>
+        <fieldset className="field">
+          <legend>
             {t("pv.help")}
             {isRated ? t("pv.notRated") : ""}
-          </label>
+          </legend>
           <label
             className={`row ${isRated ? "disabled" : ""}`}
             style={{ cursor: isRated ? "default" : "pointer", fontWeight: 400 }}
@@ -1469,7 +1478,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
             />
             {t("pv.colours")}
           </label>
-        </div>
+        </fieldset>
         <div className="field">
           <RepScopePicker
             profileId={profile.id}
@@ -1598,6 +1607,7 @@ function ClockFace({
   return (
     <div
       className={`clock ${running ? "running" : ""} ${low ? "low" : ""}`}
+      role="timer"
       aria-label={`${label}: ${showTime(ms)}`}
     >
       {showTime(ms)}
@@ -1927,7 +1937,7 @@ function GameSession({
     if (colours && myTurn && !result) void evalOf(key);
   }, [colours, myTurn, result, evalOf, key]);
   const judgeMove = (ply: number, before: string, m: PlayedMove) => {
-    const id = verdictId(ply, m);
+    const id = moveKey(ply, m);
     if (inRep(before, m.uci)) {
       setVerdicts((v) => ({ ...v, [id]: { cls: "book" } }));
       return;
@@ -2481,7 +2491,7 @@ function MoveList({
       {moves.map((m, i) => (
         // inline-block: the list wraps between moves (nowrap spans without spaces would make one endless line).
         <span
-          key={i}
+          key={moveKey(i, m)}
           ref={i === moves.length - 1 ? scrollListToEnd : undefined}
           style={{
             display: "inline-block",
@@ -2492,11 +2502,11 @@ function MoveList({
         >
           {i % 2 === 0 && <span className="faint">{i / 2 + 1}. </span>}
           <b>{m.san}</b>
-          {verdicts?.[verdictId(i, m)] &&
-            verdicts[verdictId(i, m)].cls !== "book" && (
+          {verdicts?.[moveKey(i, m)] &&
+            verdicts[moveKey(i, m)].cls !== "book" && (
               <i
-                className={`verdict-dot ${verdicts[verdictId(i, m)].cls}`}
-                title={VERDICT_NAMES[verdicts[verdictId(i, m)].cls]}
+                className={`verdict-dot ${verdicts[moveKey(i, m)].cls}`}
+                title={VERDICT_NAMES[verdicts[moveKey(i, m)].cls]}
               />
             )}{" "}
           {tag(sources[i])}
@@ -2517,9 +2527,6 @@ interface Verdict {
 }
 
 const VERDICT_NAMES = localized<VerdictClass>("vd");
-
-/** A move in a game, by its place and its squares (a move taken back and played differently is another move). */
-const verdictId = (ply: number, m: PlayedMove) => `${ply}|${m.from}|${m.uci}`;
 
 /** The first move of the opponent from the chosen position: the next one of a series, or one of the ticked ones. */
 function firstReplyOf(config: GameConfig): string | null {
@@ -2551,7 +2558,7 @@ function VerdictLine({
   let i = moves.length - 1;
   while (i >= from && turnOfKey(moves[i].from) !== color) i--;
   if (i < from) i = -1;
-  const v = i >= 0 ? verdicts[verdictId(i, moves[i])] : undefined;
+  const v = i >= 0 ? verdicts[moveKey(i, moves[i])] : undefined;
   const num = (ply: number) =>
     `${Math.floor(ply / 2) + 1}${ply % 2 ? "…" : "."}`;
   return (

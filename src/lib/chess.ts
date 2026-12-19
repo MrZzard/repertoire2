@@ -128,6 +128,10 @@ export function sanToUci(key: string, san: string): string | null {
   return playSan(key, san)?.uci ?? null;
 }
 
+/** A move as one step of its line: where it is played and what it is, so a list keyed by it follows the line's moves. */
+export const moveKey = (ply: number, m: PlayedMove) =>
+  `${ply}|${m.from}|${m.uci}`;
+
 /** "5." / "5..." prefix for a move played at `ply` (0 = white's first move). */
 export function moveNumber(ply: number, always = false): string {
   const n = Math.floor(ply / 2) + 1;

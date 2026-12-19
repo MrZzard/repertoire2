@@ -169,9 +169,10 @@ export function RatingChart({
             />
           )}
           <path d={`M${line}`} className="avg" />
+          {/* A point is the rating after a game, named by the game's id; the start has none. */}
           {pts.map((p, k) => (
             <circle
-              key={k}
+              key={p.id ?? "start"}
               cx={x(k)}
               cy={y(p.rating)}
               r={hover === k ? 5 : 4}

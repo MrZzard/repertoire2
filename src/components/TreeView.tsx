@@ -874,6 +874,7 @@ export function TreeView() {
           ) : (
             <svg
               className="tree-svg"
+              aria-label={t("tv2.aria")}
               width={layout.width * zoom}
               height={layout.height * zoom}
               viewBox={`0 0 ${layout.width} ${layout.height}`}

@@ -1570,9 +1570,16 @@ dialog.overlay::backdrop {
   gap: 5px;
 }
 
-.field > label {
+.field > label,
+.field > legend {
   font-weight: 600;
   font-size: 13px;
+}
+
+/* A field that is a group of choices names them with its legend, floated so it sits in the column like a label. */
+.field > legend {
+  float: left;
+  padding: 0;
 }
 
 .help {

@@ -4,6 +4,7 @@ import {
   type ReactNode,
   Suspense,
   useEffect,
+  useId,
   useState,
 } from "react";
 import { AnalysisPill } from "./components/AnalysisPill";
@@ -24,6 +25,7 @@ import { setAppearance, useAppearance } from "./lib/appearance";
 import { markVersionSeen } from "./lib/changelog";
 import { loadCourses } from "./lib/courses/courses";
 import { googleClientId, preloadGoogle } from "./lib/drive";
+import { focusOnMount } from "./lib/focus";
 import { useKey } from "./lib/hooks";
 import { type MessageKey, t, useLang } from "./lib/i18n";
 import { activeRep, PROFILE_COLORS, useApp, type View } from "./lib/store";
@@ -480,14 +482,18 @@ const LEVELS: { label: MessageKey; ratings: number[]; rating: number }[] = [
   { label: "level.strong", ratings: [1800, 2000, 2200], rating: 2000 },
 ];
 
+/** A row of the first-start form; its id keys the row, so removing one keeps the others' fields and focus. */
+const newPerson = () => ({ id: crypto.randomUUID(), name: "", level: 1 });
+
 function Onboarding() {
   useLang();
   const { addProfile, setActiveProfile, showToast } = useApp.getState();
   // Someone new has nothing older to compare with: no "What's new" for them after they start.
   useEffect(() => markVersionSeen(), []);
-  const [people, setPeople] = useState([{ name: "", level: 1 }]);
+  const [people, setPeople] = useState(() => [newPerson()]);
   const [loading, setLoading] = useState(false);
   const driveReady = !!googleClientId();
+  const nameId = useId();
 
   const start = () => {
     const created = people
@@ -516,8 +522,10 @@ function Onboarding() {
     }
   };
 
-  const update = (i: number, patch: Partial<{ name: string; level: number }>) =>
-    setPeople((ps) => ps.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const update = (
+    id: string,
+    patch: Partial<{ name: string; level: number }>,
+  ) => setPeople((ps) => ps.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   return (
     <div
@@ -554,27 +562,30 @@ function Onboarding() {
         </div>
         <div className="help">{t("start.help")}</div>
         {people.map((p, i) => (
-          <div key={i} className="field">
-            <label>
+          <div key={p.id} className="field">
+            <label htmlFor={`${nameId}-${p.id}`}>
               {i === 0 ? t("start.yourName") : t("start.player", { n: i + 1 })}
             </label>
             <div className="row wrap">
               <input
+                id={`${nameId}-${p.id}`}
                 className="input"
                 style={{ flex: "1 1 160px", minWidth: 0 }}
                 placeholder={t("start.name")}
                 value={p.name}
-                autoFocus={i === 0}
-                onChange={(e) => update(i, { name: e.target.value })}
+                ref={i === 0 ? focusOnMount : undefined}
+                onChange={(e) => update(p.id, { name: e.target.value })}
               />
               <select
                 className="input"
                 style={{ minWidth: 0, maxWidth: "100%" }}
                 value={p.level}
-                onChange={(e) => update(i, { level: Number(e.target.value) })}
+                onChange={(e) =>
+                  update(p.id, { level: Number(e.target.value) })
+                }
               >
                 {LEVELS.map((l, j) => (
-                  <option key={j} value={j}>
+                  <option key={l.label} value={j}>
                     {t(l.label)}
                   </option>
                 ))}
@@ -585,7 +596,7 @@ function Onboarding() {
                   className="btn icon ghost"
                   title={t("start.remove")}
                   onClick={() =>
-                    setPeople((ps) => ps.filter((_, j) => j !== i))
+                    setPeople((ps) => ps.filter((x) => x.id !== p.id))
                   }
                 >
                   <Icon name="x" size={16} />
@@ -598,7 +609,7 @@ function Onboarding() {
           <button
             type="button"
             className="btn sm ghost"
-            onClick={() => setPeople((ps) => [...ps, { name: "", level: 1 }])}
+            onClick={() => setPeople((ps) => [...ps, newPerson()])}
           >
             <Icon name="plus" size={14} /> {t("start.addPlayer")}
           </button>

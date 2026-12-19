@@ -60,12 +60,12 @@ export function EnginePanel({
       </div>
       {enabled && evaluation && (
         <div>
-          {evaluation.lines.map((l, i) => (
+          {evaluation.lines.map((l) => (
             // The whole line plays its first move; pointing at it or focusing it shows that move's arrow.
             <button
               type="button"
               className="plain-btn engine-line"
-              key={i}
+              key={l.rank}
               onClick={() => l.san[0] && onPlay(l.san[0])}
               onMouseEnter={() => onHover(l.uci[0] ?? null)}
               onMouseLeave={() => onHover(null)}
@@ -83,7 +83,7 @@ export function EnginePanel({
                         ? `${Math.floor(ply / 2) + 1}… `
                         : "";
                   return (
-                    <span key={j}>
+                    <span key={ply}>
                       {num}
                       {j === 0 ? <b>{san}</b> : san}{" "}
                     </span>

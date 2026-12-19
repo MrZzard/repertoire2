@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { focusOnMount } from "../lib/focus";
 import {
   colorOf,
   type GameSpeed,
@@ -176,6 +177,7 @@ function LichessImport({
   onClose: () => void;
 }) {
   const updateProfile = useApp((s) => s.updateProfile);
+  const userId = useId();
   const [user, setUser] = useState(profile.lichess ?? getLichessUser() ?? "");
   const [prefs, setPrefs] = useState<Prefs>(() => readPrefs(profile.id));
   const [busy, setBusy] = useState(false);
@@ -299,11 +301,12 @@ function LichessImport({
   return (
     <>
       <div className="field">
-        <label>{t("ig.username")}</label>
+        <label htmlFor={userId}>{t("ig.username")}</label>
         <input
+          id={userId}
           className="input"
           value={user}
-          autoFocus
+          ref={focusOnMount}
           placeholder={t("ig.eg")}
           onChange={(e) => setUser(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && fetchGames()}
@@ -393,6 +396,7 @@ function PgnImport({
 }) {
   const updateProfile = useApp((s) => s.updateProfile);
   const showToast = useApp((s) => s.showToast);
+  const meId = useId();
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState<string | null>(null);
   const [me, setMe] = useState<string | null>(null);
@@ -500,8 +504,9 @@ function PgnImport({
           ) : (
             <>
               <div className="field">
-                <label>{t("ig.whichMe")}</label>
+                <label htmlFor={meId}>{t("ig.whichMe")}</label>
                 <select
+                  id={meId}
                   className="input"
                   value={chosen ?? ""}
                   onChange={(e) => setMe(e.target.value)}

@@ -114,7 +114,8 @@ export function EvalGraph({
           : `${moveNo(current - 1)}${moves[current - 1]} · ${formatEval(evals[current])}`
       }
     >
-      <svg width={width} height={HEIGHT}>
+      {/* The slider around the chart carries its name and value; the drawing adds nothing for a screen reader. */}
+      <svg width={width} height={HEIGHT} aria-hidden="true">
         <rect x={0} y={0} width={width} height={HEIGHT} className="eg-black" />
         <path d={area} className="eg-white" />
         <line x1={0} x2={width} y1={mid} y2={mid} className="eg-mid" />
@@ -175,13 +176,13 @@ export function EvalGraphLegend() {
   return (
     <div className="eg-legend small muted">
       <span>
-        <svg width="10" height="10">
+        <svg width="10" height="10" aria-hidden="true">
           <circle cx="5" cy="5" r="4" className="eg-bad" />
         </svg>{" "}
         {t("eg.bad")}
       </span>
       <span>
-        <svg width="10" height="10">
+        <svg width="10" height="10" aria-hidden="true">
           <circle cx="5" cy="5" r="3.5" className="eg-mistake" />
         </svg>{" "}
         {t("eg.mistake")}

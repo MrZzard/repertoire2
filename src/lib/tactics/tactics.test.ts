@@ -7,6 +7,7 @@ import {
   climb,
   cycleOrder,
   dueReviews,
+  finishedCycles,
   interleave,
   ladderPush,
   type ModuleState,
@@ -105,6 +106,16 @@ describe("woodpecker", () => {
     expect(w.pos).toBe(0);
     expect(w.done[0]).toEqual({ correct: 2, total: 3, ms: 40_000 });
     expect(woodTarget(w)).toBe(24_000);
+  });
+  it("STABLE-KEYS: numbers each finished cycle, the first 1", () => {
+    let w = newWood();
+    w = advanceWood(w, 1, [{ solved: true, ms: 5_000 }]);
+    w = advanceWood(w, 1, [{ solved: false, ms: 3_000 }]);
+    expect(finishedCycles(w)).toEqual([
+      { n: 1, correct: 1, total: 1, ms: 5_000 },
+      { n: 2, correct: 0, total: 1, ms: 3_000 },
+    ]);
+    expect(finishedCycles(undefined)).toEqual([]);
   });
   it("shuffles each cycle differently but keeps the same puzzles", () => {
     const ids = Array.from({ length: 30 }, (_, i) => `p${i}`);

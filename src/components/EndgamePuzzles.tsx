@@ -17,6 +17,7 @@ import {
   type PuzzleDifficulty,
 } from "../lib/endgames/puzzles";
 import { afterFen } from "../lib/endgames/tablebase";
+import { focusOnMount } from "../lib/focus";
 import { useKey } from "../lib/hooks";
 import { t } from "../lib/i18n";
 import { playMoveSound, playSound } from "../lib/sound";
@@ -391,7 +392,7 @@ export function PuzzleSession({
                 type="button"
                 className="btn primary"
                 onClick={next}
-                autoFocus
+                ref={focusOnMount}
               >
                 {n + 1 >= count ? t("pr.finish") : t("epz.nextPuzzle")}{" "}
                 <Icon name="next" size={14} />

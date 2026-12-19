@@ -787,7 +787,9 @@
   min-height: 37px;
 }
 .studio-workspace-play .field > label:first-child,
-.studio-workspace-settings .field > label:first-child {
+.studio-workspace-play .field > legend:first-child,
+.studio-workspace-settings .field > label:first-child,
+.studio-workspace-settings .field > legend:first-child {
   font-weight: 700;
   color: var(--text);
   letter-spacing: -0.01em;

@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import type { Side } from "../lib/chess";
 import { downloadText, safeName } from "../lib/download";
+import { focusOnMount } from "../lib/focus";
 import { rich, t, useLang } from "../lib/i18n";
 import { exportPgn, importPgn } from "../lib/pgn";
 import {
@@ -476,7 +477,7 @@ function RenameRepertoireDialog({
           <span>{t("hv.name")}</span>
           <input
             className="input"
-            autoFocus
+            ref={focusOnMount}
             aria-label={t("hv.newName")}
             value={name}
             maxLength={120}
@@ -566,7 +567,12 @@ function DeleteRepertoireDialog({
           <Icon name="download" size={16} /> {t("hv.downloadFirst")}
         </button>
         <span className="spacer" />
-        <button type="button" className="btn ghost" autoFocus onClick={onClose}>
+        <button
+          type="button"
+          className="btn ghost"
+          ref={focusOnMount}
+          onClick={onClose}
+        >
           {t("tr.cancel")}
         </button>
         <button type="button" className="btn danger solid" onClick={confirm}>
@@ -585,6 +591,7 @@ export function NewRepertoireDialog({ onClose }: { onClose: () => void }) {
   const [side, setSide] = useState<Side>("white");
   const [pgn, setPgn] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
+  const id = useId();
 
   const create = () => {
     let rep = newRepertoire(
@@ -617,10 +624,11 @@ export function NewRepertoireDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title={t("hv.newRep")} onClose={onClose}>
       <div className="field">
-        <label>{t("hv.name")}</label>
+        <label htmlFor={`${id}-name`}>{t("hv.name")}</label>
         <input
+          id={`${id}-name`}
           className="input"
-          autoFocus
+          ref={focusOnMount}
           value={name}
           placeholder={t(
             side === "white" ? "hv.placeholderWhite" : "hv.placeholderBlack",
@@ -628,8 +636,8 @@ export function NewRepertoireDialog({ onClose }: { onClose: () => void }) {
           onChange={(e) => setName(e.target.value)}
         />
       </div>
-      <div className="field">
-        <label>{t("hv.youPlay")}</label>
+      <fieldset className="field">
+        <legend>{t("hv.youPlay")}</legend>
         <div className="row">
           <button
             type="button"
@@ -646,10 +654,11 @@ export function NewRepertoireDialog({ onClose }: { onClose: () => void }) {
             ♚ {t("hv.black")}
           </button>
         </div>
-      </div>
+      </fieldset>
       <div className="field">
-        <label>{t("hv.importOptional")}</label>
+        <label htmlFor={`${id}-pgn`}>{t("hv.importOptional")}</label>
         <textarea
+          id={`${id}-pgn`}
           className="input"
           rows={4}
           value={pgn}

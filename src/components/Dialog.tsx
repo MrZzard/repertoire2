@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
+import { focusOnMount } from "../lib/focus";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -21,7 +22,7 @@ function focusables(d: HTMLDialogElement, selector = FOCUSABLE) {
 
 /**
  * A modal dialog: the native `<dialog>` opened with `showModal()`, so the page behind it is inert. Focus moves in
- * when it opens (to an `autoFocus` control, else its first field, else its primary button), Tab and Shift+Tab cycle
+ * when it opens (to a control with the `focusOnMount` ref, else its first field, else its primary button), Tab and Shift+Tab cycle
  * inside it, and focus goes back to the control that opened it when it closes, by any route.
  */
 export function Dialog({
@@ -38,8 +39,8 @@ export function Dialog({
   useLayoutEffect(() => {
     close.current = onClose;
   });
-  // The content mounts once the dialog is open: React's `autoFocus` focuses an element as it mounts, and an element
-  // in a closed dialog cannot take focus.
+  // The content mounts once the dialog is open: `focusOnMount` focuses an element as it mounts, and an element in a
+  // closed dialog cannot take focus.
   const [open, setOpen] = useState(false);
 
   useLayoutEffect(() => {
@@ -164,7 +165,11 @@ export function ChoiceDialog({
           <button
             type="button"
             key={c.label}
-            autoFocus={c.kind === "primary" || c.kind === "danger"}
+            ref={
+              c.kind === "primary" || c.kind === "danger"
+                ? focusOnMount
+                : undefined
+            }
             className={`btn ${c.kind === "primary" ? "primary" : c.kind === "danger" ? "danger solid" : ""}`}
             onClick={() => {
               c.run();

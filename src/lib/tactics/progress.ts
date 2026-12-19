@@ -283,6 +283,11 @@ export function advanceWood(
   return next;
 }
 
+/** The finished cycles, each with its number (1 for the first): cycles only ever append, so the number names one. */
+export function finishedCycles(w: WoodState | undefined) {
+  return (w?.done ?? []).map((c, i) => ({ n: i + 1, ...c }));
+}
+
 /** Time target for the cycle in progress: each cycle in 60% of the time of the one before. */
 export function woodTarget(w: WoodState): number | null {
   const prev = w.done[w.done.length - 1];
