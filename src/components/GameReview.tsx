@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import {
   divide,
   explainMoment,
@@ -182,10 +182,11 @@ export function GameReview({ game }: { game: PlayedGame }) {
     );
 
   // Arrived at a new game, or the analysis came in: start at the first moment.
-  useEffect(() => {
-    if (moments.length && pos === 0) setPos(moments[0].ply);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moments]);
+  // Reads the position when they arrive, without running again when you move.
+  const toFirstMoment = useEffectEvent((arrived: KeyMoment[]) => {
+    if (arrived.length && pos === 0) setPos(arrived[0].ply);
+  });
+  useEffect(() => toFirstMoment(moments), [moments]);
 
   const bestUci = (m: KeyMoment) => sanToUci(keys[m.ply], m.best[0]);
 

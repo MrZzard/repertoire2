@@ -8,7 +8,6 @@ import {
   SPEED_NAMES,
 } from "../lib/games";
 import { type MessageKey, rich, t, useLang } from "../lib/i18n";
-import { stepIndex } from "../lib/keys";
 import {
   analysedFacts,
   computeInsights,
@@ -20,6 +19,7 @@ import {
   prepSummary,
   weakestPhase,
 } from "../lib/insights";
+import { stepIndex } from "../lib/keys";
 import { mistakeCounts } from "../lib/mistakes";
 import { inPlay, type Repertoire } from "../lib/repertoire";
 import {
@@ -862,8 +862,8 @@ function RepertoireCard({
         .map((r) => ({ rep: r, sum: prepSummary(done, [r]) })),
     [reps, done],
   );
-  const playing = reps.filter(inPlay);
-  const allInPlay = useMemo(() => prepSummary(done, playing), [done, reps]); // eslint-disable-line react-hooks/exhaustive-deps
+  const playing = useMemo(() => reps.filter(inPlay), [reps]);
+  const allInPlay = useMemo(() => prepSummary(done, playing), [done, playing]);
   const selected =
     picked === "in-play" ? null : rows.find((r) => r.rep.id === picked);
   const p: PrepSummary = selected ? selected.sum : allInPlay;

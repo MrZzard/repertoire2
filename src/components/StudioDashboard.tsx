@@ -84,7 +84,7 @@ export function StudioDashboard({
   useEffect(() => {
     setAutoplay(false);
     setPly(Math.min(6, frames.length - 1));
-  }, [active?.id, frames]);
+  }, [frames]);
   const position = Math.min(ply, frames.length - 1);
   useEffect(() => {
     if (!autoplay) return;

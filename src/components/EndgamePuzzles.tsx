@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   fenKey,
   moveFromBoard,
@@ -117,9 +117,9 @@ export function PuzzleSession({
     }
   };
 
+  const loadOnce = useEffectEvent(() => void load());
   useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    loadOnce();
   }, []);
 
   const apply = (uci: string) => {

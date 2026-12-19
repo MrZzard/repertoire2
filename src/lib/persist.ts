@@ -50,25 +50,27 @@ export function useStorageState(): [StorageState, () => void] {
     persisted: null,
     asks: false,
   });
-  const [tick, setTick] = useState(0);
   useEffect(() => {
-    const l = () => setTick((t) => t + 1);
-    listeners.add(l);
-    return () => void listeners.delete(l);
-  }, []);
-  useEffect(() => {
-    if (!supported()) return;
     let alive = true;
-    Promise.all([
-      navigator.storage.persisted(),
-      navigator.storage.estimate?.().catch(() => undefined),
-    ]).then(([p, est]) => {
-      if (alive)
-        setState({ persisted: p, usage: est?.usage, asks: asksFirst() });
-    });
+    let latest = 0;
+    // Reads the state; only the latest read, while mounted, sets it.
+    const read = () => {
+      if (!supported()) return;
+      const n = ++latest;
+      Promise.all([
+        navigator.storage.persisted(),
+        navigator.storage.estimate?.().catch(() => undefined),
+      ]).then(([p, est]) => {
+        if (alive && n === latest)
+          setState({ persisted: p, usage: est?.usage, asks: asksFirst() });
+      });
+    };
+    listeners.add(read);
+    read();
     return () => {
       alive = false;
+      listeners.delete(read);
     };
-  }, [tick]);
-  return [state, () => setTick((t) => t + 1)];
+  }, []);
+  return [state, changed];
 }

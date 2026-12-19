@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { t } from "../lib/i18n";
 import { useApp } from "../lib/store";
 import type { TPuzzle } from "../lib/tactics/lichess";
@@ -56,7 +56,8 @@ export function SetRunner({
   const [attempt, setAttempt] = useState(0);
   const [resumed, setResumed] = useState<RunResult[]>([]);
 
-  useEffect(() => {
+  // Builds the set with the spec it was opened with; again after each Try again. Returns the cleanup.
+  const load = useEffectEvent((_attempt: number) => {
     let alive = true;
     setError(null);
     spec
@@ -85,8 +86,8 @@ export function SetRunner({
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [attempt]);
+  });
+  useEffect(() => load(attempt), [attempt]);
 
   if (summary) {
     const solved = summary.results.filter((r) => r.solved).length;

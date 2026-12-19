@@ -1,6 +1,7 @@
 import {
   type ButtonHTMLAttributes,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -129,8 +130,9 @@ interface LNode {
 function explorerFor(
   profile: Profile,
   key: string,
+  peek: typeof peekCache = peekCache,
 ): ExplorerResult | undefined {
-  return peekCache<ExplorerResult>(
+  return peek<ExplorerResult>(
     explorerCacheKey({
       db: "lichess",
       fen: keyToFen(key),
@@ -210,7 +212,8 @@ export function TreeView() {
     if (showNames) void loadOpenings();
   }, [showNames]);
   const names = showNames && !!openings;
-  const [cacheTick, setCacheTick] = useState(0);
+  // The explorer cache as the layout last read it: replaced once more statistics are warmed, so the layout reads again.
+  const [cache, setCache] = useState({ peek: peekCache });
   const [dialog, setDialog] = useState<{
     title: string;
     body: React.ReactNode;
@@ -231,7 +234,7 @@ export function TreeView() {
           speeds: profile.speeds,
         }),
       );
-    warmCache(keys).then((n) => n && setCacheTick((t) => t + 1));
+    warmCache(keys).then((n) => n && setCache({ peek: peekCache }));
   }, [rep, profile.ratings, profile.speeds]);
 
   const byId = useMemo(() => {
@@ -246,10 +249,10 @@ export function TreeView() {
     return m;
   }, [tree]);
 
-  const isOpen = (n: TreeNode) =>
-    n.children.length > 0 && n.ply < depth - 1 !== toggled.has(n.id);
-
   const layout = useMemo(() => {
+    const { peek } = cache;
+    const isOpen = (n: TreeNode) =>
+      n.children.length > 0 && n.ply < depth - 1 !== toggled.has(n.id);
     const nodes: LNode[] = [];
     // `reach`: about how often you get to `key` in your games (the opponent's shares along the way; NaN when unknown).
     const ghostsAt = (
@@ -259,7 +262,7 @@ export function TreeView() {
       reach: number,
     ): LNode[] => {
       if (!showGaps || isMine(rep, key) || !prepared.length) return [];
-      const result = explorerFor(profile, key);
+      const result = explorerFor(profile, key, peek);
       if (!result) return [];
       const total = totalGames(result);
       return result.moves
@@ -299,7 +302,9 @@ export function TreeView() {
       parentName: string | undefined,
       reach: number,
     ): LNode => {
-      const parentStats = n.mine ? undefined : explorerFor(profile, n.from);
+      const parentStats = n.mine
+        ? undefined
+        : explorerFor(profile, n.from, peek);
       // Moves outside the explorer's top list come back as 0: too rare to label.
       const rawShare = shareOf(parentStats, n.san);
       const share = rawShare ? rawShare : undefined;
@@ -455,7 +460,6 @@ export function TreeView() {
       width: right + PAD,
       height: levelY[maxCol] + BOX_H / 2 + PAD,
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     tree,
     depth,
@@ -463,7 +467,7 @@ export function TreeView() {
     showGaps,
     rep,
     profile,
-    cacheTick,
+    cache,
     orientation,
     names,
     openings,
@@ -554,7 +558,12 @@ export function TreeView() {
   const scroller = useRef<HTMLDivElement>(null);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
-  const pendingScroll = useRef<{ left: number; top: number } | null>(null);
+  /** Where to scroll once the tree is drawn at `zoom`. */
+  const pendingScroll = useRef<{
+    left: number;
+    top: number;
+    zoom: number;
+  } | null>(null);
   const zoomTo = (next: number, anchor?: { x: number; y: number }) => {
     const el = scroller.current;
     const z = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next));
@@ -564,6 +573,7 @@ export function TreeView() {
       pendingScroll.current = {
         left: ((el.scrollLeft + a.x) / z0) * z - a.x,
         top: ((el.scrollTop + a.y) / z0) * z - a.y,
+        zoom: z,
       };
     }
     zoomRef.current = z;
@@ -571,9 +581,10 @@ export function TreeView() {
   };
   useLayoutEffect(() => {
     const el = scroller.current;
-    if (el && pendingScroll.current) {
-      el.scrollLeft = pendingScroll.current.left;
-      el.scrollTop = pendingScroll.current.top;
+    const pending = pendingScroll.current;
+    if (el && pending?.zoom === zoom) {
+      el.scrollLeft = pending.left;
+      el.scrollTop = pending.top;
       pendingScroll.current = null;
     }
   }, [zoom]);
@@ -602,10 +613,12 @@ export function TreeView() {
         (el.clientHeight - 8) / layout.height,
       ),
     );
-    pendingScroll.current = { left: 0, top: 0 };
+    pendingScroll.current = { left: 0, top: 0, zoom: zoomRef.current };
   };
 
-  // Ctrl + wheel (and a trackpad pinch, which the browser reports as one) zooms.
+  // Ctrl + wheel (and a trackpad pinch, which the browser reports as one) zooms. The scroller is always drawn, so
+  // the listener goes on once.
+  const zoomWith = useEffectEvent(zoomTo);
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
@@ -615,15 +628,14 @@ export function TreeView() {
       const r = el.getBoundingClientRect();
       // A mouse wheel notch (±100) zooms about 20%; a trackpad pinch sends many small steps.
       const step = Math.max(-50, Math.min(50, e.deltaY));
-      zoomTo(zoomRef.current * Math.exp(-step * 0.004), {
+      zoomWith(zoomRef.current * Math.exp(-step * 0.004), {
         x: e.clientX - r.left,
         y: e.clientY - r.top,
       });
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tree.length > 0]);
+  }, []);
 
   // Drag (mouse or one finger) pans; two fingers pinch to zoom. A tap or click without moving still selects a move.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
