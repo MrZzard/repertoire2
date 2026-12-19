@@ -177,7 +177,7 @@ function GamesList() {
           </button>
         </div>
         {games.length > 0 && (
-          <div className="studio-games-kpis" aria-label={t("gv.stats")}>
+          <fieldset className="studio-games-kpis" aria-label={t("gv.stats")}>
             <div>
               <span>{t("gv.kImported")}</span>
               <strong>{games.length}</strong>
@@ -196,7 +196,7 @@ function GamesList() {
               <span>{t("gv.kMoments")}</span>
               <strong>{suggestions.length}</strong>
             </div>
-          </div>
+          </fieldset>
         )}
         {games.length > 0 && (
           <div className="deck-tabs view-tabs" role="tablist">

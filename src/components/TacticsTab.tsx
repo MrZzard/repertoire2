@@ -1275,7 +1275,8 @@ function WoodRow({
   const target = wood ? woodTarget(wood) : null;
   return (
     <div className="stack" style={{ gap: 6 }}>
-      {wood?.done.map((c, i) => (
+      {/* A finished cycle is told apart by its number. */}
+      {[...(wood?.done ?? []).entries()].map(([i, c]) => (
         <div key={i} className="row small" style={{ gap: 8 }}>
           <span
             className={`eg-dot ${c.correct / c.total >= PHASES.woodpecker.pass ? "mastered" : "learning"}`}

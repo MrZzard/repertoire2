@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { focusOnMount } from "../lib/focus";
 import { type MessageKey, rich, t, useLang } from "../lib/i18n";
 import {
   type ImportResult,
@@ -226,7 +227,7 @@ export function ImportPgnDialog({
           <textarea
             className="input"
             rows={6}
-            autoFocus
+            ref={focusOnMount}
             value={text}
             spellCheck={false}
             placeholder={t("ip.placeholder")}
@@ -352,8 +353,8 @@ export function ImportPgnDialog({
           </div>
 
           {clashes > 0 && (
-            <div className="field">
-              <label>{t("ip.clashLabel")}</label>
+            <fieldset className="field">
+              <legend>{t("ip.clashLabel")}</legend>
               <label className="radio">
                 <input
                   type="radio"
@@ -374,7 +375,7 @@ export function ImportPgnDialog({
                 />
                 <span>{rich("ip.keepMine")}</span>
               </label>
-            </div>
+            </fieldset>
           )}
 
           {result.found === 0 ? (

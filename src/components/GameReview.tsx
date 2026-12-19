@@ -18,6 +18,7 @@ import { isGoodToo } from "../lib/checkMove";
 import {
   lichessAnalysisUrl,
   moveFromBoard,
+  moveKey,
   playSan,
   playUci,
   type Side,
@@ -711,8 +712,8 @@ export function GameReview({ game }: { game: PlayedGame }) {
               played: line[moment.ply].san,
               previous: line[moment.ply - 1]?.san,
               rating,
-            }).map((text, i) => (
-              <div key={i} className="small">
+            }).map((text) => (
+              <div key={text} className="small">
                 {text}
               </div>
             ))}
@@ -876,7 +877,7 @@ export function GameReview({ game }: { game: PlayedGame }) {
             {line.map((m, i) => (
               <button
                 type="button"
-                key={i}
+                key={moveKey(i, m)}
                 className={`plain-btn rm ${pos === i + 1 ? "on" : ""} ${moments.some((x) => x.ply === i) ? "moment" : ""}`}
                 aria-current={pos === i + 1 ? "step" : undefined}
                 onClick={() => go(i + 1)}

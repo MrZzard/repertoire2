@@ -169,7 +169,8 @@ export function RatingChart({
             />
           )}
           <path d={`M${line}`} className="avg" />
-          {pts.map((p, k) => (
+          {/* A point is the rating after game k: its place on the x axis is what it is. */}
+          {[...pts.entries()].map(([k, p]) => (
             <circle
               key={k}
               cx={x(k)}

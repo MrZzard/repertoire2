@@ -3,6 +3,7 @@ import { LOCAL_GAP_SHARE, lossLabel, reachOfLine } from "../lib/audit";
 import {
   keyToFen,
   moveFromBoard,
+  moveKey,
   moveNumber,
   type PlayedMove,
   playSan,
@@ -10,6 +11,7 @@ import {
   turnOfKey,
   uciToArrow,
 } from "../lib/chess";
+import { focusOnMount } from "../lib/focus";
 import { useEvaluation, useExplorer, useKey } from "../lib/hooks";
 import { rich, t, useLang } from "../lib/i18n";
 import { explorerCacheKey, totalGames, warmCache } from "../lib/lichess";
@@ -670,7 +672,7 @@ function LineBar({
         const edge = findMove(rep, m.from, m.uci);
         const saved = !!edge;
         return (
-          <span key={i} style={{ display: "contents" }}>
+          <span key={moveKey(i, m)} style={{ display: "contents" }}>
             {i % 2 === 0 && <span className="mn">{moveNumber(i)}</span>}
             <button
               type="button"
@@ -901,7 +903,7 @@ function CommentEditor({
   const cancelled = useRef(false);
   return (
     <textarea
-      autoFocus
+      ref={focusOnMount}
       className="input"
       style={{ width: "100%" }}
       rows={Math.min(

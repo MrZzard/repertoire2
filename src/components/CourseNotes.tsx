@@ -32,8 +32,8 @@ export function CourseNotes({
       )}
       {notes.length > 0 && (
         <div className="stack" style={{ gap: 6 }}>
-          {notes.map((n, i) => (
-            <p key={i} className="small" style={{ margin: 0, lineHeight: 1.5 }}>
+          {notes.map((n) => (
+            <p key={n} className="small" style={{ margin: 0, lineHeight: 1.5 }}>
               {n}
             </p>
           ))}

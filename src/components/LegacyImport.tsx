@@ -84,7 +84,10 @@ function LegacyImportDialog({
         <p className="muted">
           {t(origin === "browser" ? "li.foundBrowser" : "li.foundBackup")}
         </p>
-        <div className="studio-legacy-counts" aria-label={t("li.overview")}>
+        <fieldset
+          className="studio-legacy-counts"
+          aria-label={t("li.overview")}
+        >
           <div>
             <strong>{totals.repertoires}</strong>
             <span>{t("li.repertoires")}</span>
@@ -97,8 +100,8 @@ function LegacyImportDialog({
             <strong>{totals.reviewed}</strong>
             <span>{t("li.reviewedBefore")}</span>
           </div>
-        </div>
-        <div className="studio-legacy-list" aria-label={t("li.list")}>
+        </fieldset>
+        <fieldset className="studio-legacy-list" aria-label={t("li.list")}>
           {snapshot.data.repertoires.map((rep) => {
             const cards = Object.values(rep.cards);
             const seen = cards.filter((card) => card.state !== 0).length;
@@ -125,7 +128,7 @@ function LegacyImportDialog({
               </div>
             );
           })}
-        </div>
+        </fieldset>
         {plan.existingRepertoires > 0 && (
           <p className="help">
             {rich("li.existing", { n: plan.existingRepertoires })}

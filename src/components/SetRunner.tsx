@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
+import { focusOnMount } from "../lib/focus";
 import { t } from "../lib/i18n";
 import { useApp } from "../lib/store";
 import type { TPuzzle } from "../lib/tactics/lichess";
@@ -127,8 +128,8 @@ export function SetRunner({
             </div>
           )}
         </div>
-        {summary.lines.map((l, i) => (
-          <div key={i} className="feedback info">
+        {summary.lines.map((l) => (
+          <div key={l} className="feedback info">
             {l}
           </div>
         ))}
@@ -137,7 +138,7 @@ export function SetRunner({
             type="button"
             className="btn primary"
             onClick={onExit}
-            autoFocus
+            ref={focusOnMount}
           >
             {t("sr.back")}
           </button>

@@ -5,6 +5,7 @@ import {
   markVersionSeen,
   newsToShow,
 } from "../lib/changelog";
+import { focusOnMount } from "../lib/focus";
 import { t, useLang } from "../lib/i18n";
 import { useApp } from "../lib/store";
 import { Dialog } from "./Dialog";
@@ -38,7 +39,12 @@ export function WhatsNew() {
         .
       </div>
       <div className="row" style={{ justifyContent: "flex-end" }}>
-        <button type="button" className="btn primary" autoFocus onClick={close}>
+        <button
+          type="button"
+          className="btn primary"
+          ref={focusOnMount}
+          onClick={close}
+        >
           {t("news.ok")}
         </button>
       </div>

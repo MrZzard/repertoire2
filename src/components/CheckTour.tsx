@@ -115,7 +115,7 @@ export function StatusMark({ status }: { status: ItemStatus }) {
       {status.state === "done" ? (
         <Icon name="check" size={14} />
       ) : (
-        <span className="half-dot" aria-label={t("ck.partly")} />
+        <span className="half-dot" role="img" aria-label={t("ck.partly")} />
       )}
     </span>
   );

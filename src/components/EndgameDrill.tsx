@@ -37,6 +37,7 @@ import {
   type Outcome,
   toOutcome,
 } from "../lib/endgames/tablebase";
+import { focusOnMount } from "../lib/focus";
 import { useKey } from "../lib/hooks";
 import { t } from "../lib/i18n";
 import { playMoveSound, playSound } from "../lib/sound";
@@ -113,8 +114,9 @@ export function DrillSession({
           </div>
         </div>
         <div className="eg-result-list">
-          {results.map((r, i) => (
-            <div key={i} className="row">
+          {/* A drill can come back in one set: a result's place in the run is what tells it apart. */}
+          {[...results.entries()].map(([run, r]) => (
+            <div key={run} className="row">
               <Stars n={r.stars} />
               <span>{r.drill.title}</span>
               <span className="spacer" />
@@ -202,11 +204,12 @@ export function Stars({ n, of = 3 }: { n: number; of?: number }) {
   return (
     <span
       className="eg-stars"
+      role="img"
       aria-label={t("egr.stars", { n, of })}
       title={t("egr.stars", { n, of })}
     >
-      {Array.from({ length: of }, (_, i) => (
-        <span key={i} className={i < n ? "on" : ""}>
+      {[...Array(of).keys()].map((star) => (
+        <span key={star} className={star < n ? "on" : ""}>
           ★
         </span>
       ))}
@@ -797,7 +800,7 @@ function DrillPlayer({
                   type="button"
                   className="btn primary"
                   onClick={onNext}
-                  autoFocus
+                  ref={focusOnMount}
                 >
                   {t("egr.next")} <Icon name="next" size={14} />
                 </button>

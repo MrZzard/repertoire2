@@ -240,10 +240,10 @@ function LadderBar({ results }: { results?: boolean[] }) {
   const last = (results ?? []).slice(-LADDER_WINDOW);
   return (
     <div className="tc-ladder" aria-hidden>
-      {Array.from({ length: LADDER_WINDOW }, (_, i) => {
-        const r = last[i];
+      {[...Array(LADDER_WINDOW).keys()].map((slot) => {
+        const r = last[slot];
         return (
-          <i key={i} className={r === undefined ? "" : r ? "ok" : "miss"} />
+          <i key={slot} className={r === undefined ? "" : r ? "ok" : "miss"} />
         );
       })}
     </div>

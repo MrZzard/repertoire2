@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, render } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { t } from "./lib/i18n";
 import { useApp } from "./lib/store";
 
 vi.mock("./lib/courses/courses", async (original) => ({
@@ -40,5 +47,25 @@ describe("BEHAVIOUR-KEPT: App", { tags: ["acceptance"] }, () => {
     vi.mocked(window.scrollTo).mockClear();
     act(() => useApp.setState({ trainDeck: "repertoire" }));
     expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe("first start", { tags: ["acceptance"] }, () => {
+  it("STABLE-KEYS: removing a player keeps the next player's row, its focus and its label", () => {
+    useApp.setState({ loaded: true });
+    render(<App />);
+    const add = screen.getByRole("button", { name: t("start.addPlayer") });
+    fireEvent.click(add);
+    fireEvent.click(add);
+    const [, ann, bob] = screen.getAllByPlaceholderText(t("start.name"));
+    fireEvent.change(ann, { target: { value: "Ann" } });
+    fireEvent.change(bob, { target: { value: "Bob" } });
+    bob.focus();
+
+    fireEvent.click(screen.getAllByTitle(t("start.remove"))[0]);
+
+    expect(document.activeElement).toBe(bob);
+    expect(screen.getByLabelText(t("start.player", { n: 2 }))).toBe(bob);
+    expect(bob).toHaveProperty("value", "Bob");
   });
 });

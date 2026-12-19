@@ -11,6 +11,7 @@ import {
   uciToArrow,
 } from "../lib/chess";
 import { downloadText } from "../lib/download";
+import { focusOnMount } from "../lib/focus";
 import { useKey, useScrollToTop, useTimers } from "../lib/hooks";
 import { t, useLang } from "../lib/i18n";
 import {
@@ -762,7 +763,7 @@ export function MistakeSession({
                   type="button"
                   className="btn primary"
                   onClick={() => setIndex((i) => i + 1)}
-                  autoFocus
+                  ref={focusOnMount}
                 >
                   {t("mt.next")} <Icon name="next" size={16} />
                 </button>
@@ -791,8 +792,8 @@ export function MistakeSession({
           {finished && (
             <div className="stack" style={{ gap: 4 }}>
               <ThemeChips themes={cardThemes(card)} />
-              {explainCard(card).map((line, i) => (
-                <div key={i} className="small">
+              {explainCard(card).map((line) => (
+                <div key={line} className="small">
                   {line}
                 </div>
               ))}

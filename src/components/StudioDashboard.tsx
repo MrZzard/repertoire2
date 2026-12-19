@@ -471,7 +471,7 @@ export function StudioDashboard({
           </div>
         </section>
 
-        <div className="studio-kpi-row" aria-label={t("db.overviewAria")}>
+        <fieldset className="studio-kpi-row" aria-label={t("db.overviewAria")}>
           <div className="studio-kpi">
             <Icon name="train" size={23} />
             <strong>{summary.today}</strong>
@@ -489,7 +489,7 @@ export function StudioDashboard({
             <strong title={t("db.linesTitle")}>{summary.lines}</strong>
             <span>{t("db.prepared")}</span>
           </div>
-        </div>
+        </fieldset>
 
         <section
           className="studio-featured-card"
@@ -528,7 +528,7 @@ export function StudioDashboard({
                         frames.slice(1, position + 1).map((m) => m.san!),
                       )}
                 </p>
-                <div
+                <fieldset
                   className="studio-preview-nav"
                   aria-label={t("db.previewAria")}
                 >
@@ -575,7 +575,7 @@ export function StudioDashboard({
                   >
                     <Icon name="next" />
                   </button>
-                </div>
+                </fieldset>
                 <button
                   type="button"
                   className="studio-open-builder"
