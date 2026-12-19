@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { formatEval, moveNo } from "../lib/analysis";
 import { nullMoveKey } from "../lib/analyzer";
 import { isGoodToo } from "../lib/checkMove";
@@ -11,7 +11,7 @@ import {
   uciToArrow,
 } from "../lib/chess";
 import { downloadText } from "../lib/download";
-import { useKey, useScrollToTop } from "../lib/hooks";
+import { useKey, useScrollToTop, useTimers } from "../lib/hooks";
 import { t, useLang } from "../lib/i18n";
 import {
   cardThemes,
@@ -367,10 +367,7 @@ export function MistakeSession({
   const [saved, setSaved] = useState<SaveResult | "saving" | null>(null);
   const [flash, triggerFlash] = useFlash();
   const unsaved = useRef(false);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const later = (fn: () => void, ms: number) =>
-    timers.current.push(setTimeout(fn, ms));
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const { later } = useTimers();
   useEffect(
     () => () => {
       if (unsaved.current) void saveNow();
@@ -383,37 +380,44 @@ export function MistakeSession({
     [card],
   );
 
-  useEffect(() => {
-    if (!card) {
-      setPhase("done");
-      return;
-    }
-    setGraded(false);
-    setHinted(false);
-    setTried(null);
-    setShapes([]);
-    setThreatOk(null);
-    setGoodToo(false);
-    checkSeq.current++;
-    const last = path.at(-1);
-    setPos(last ? last.from : START_KEY);
-    setLastMove(path.length > 1 ? uciToArrow(path[path.length - 2].uci) : null);
-    setPhase("intro");
-    const nullKey =
-      card.threat?.length && !item.retry ? nullMoveKey(card.key) : null;
-    later(
-      () => {
-        setPos(nullKey ?? card.key);
-        setLastMove(last ? uciToArrow(last.uci) : null);
-        setPhase(nullKey ? "threat" : "await");
-      },
-      last ? 500 : 50,
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, card?.id]);
+  const showCard = useEffectEvent(
+    (item: (typeof queue)[number] | undefined) => {
+      if (!item || !card) {
+        setPhase("done");
+        return;
+      }
+      setGraded(false);
+      setHinted(false);
+      setTried(null);
+      setShapes([]);
+      setThreatOk(null);
+      setGoodToo(false);
+      checkSeq.current++;
+      const last = path.at(-1);
+      setPos(last ? last.from : START_KEY);
+      setLastMove(
+        path.length > 1 ? uciToArrow(path[path.length - 2].uci) : null,
+      );
+      setPhase("intro");
+      const nullKey =
+        card.threat?.length && !item.retry ? nullMoveKey(card.key) : null;
+      later(
+        () => {
+          setPos(nullKey ?? card.key);
+          setLastMove(last ? uciToArrow(last.uci) : null);
+          setPhase(nullKey ? "threat" : "await");
+        },
+        last ? 500 : 50,
+      );
+    },
+  );
+  // Keyed on the queue entry, not the card: grading changes the card in the store, while the queue only ever gains
+  // new entries, so the entry changes exactly when the card to show does.
+  useEffect(() => showCard(item), [item]);
 
-  useEffect(() => {
-    if (phase === "done" && onDone) {
+  // Session finished: save right away and show the result (or hand over to the next part of today's session).
+  const finish = useEffectEvent(() => {
+    if (onDone) {
       if (unsaved.current) {
         unsaved.current = false;
         void saveNow();
@@ -421,7 +425,7 @@ export function MistakeSession({
       onDone(score);
       return;
     }
-    if (phase !== "done" || !unsaved.current) return;
+    if (!unsaved.current) return;
     unsaved.current = false;
     setSaved("saving");
     let alive = true;
@@ -429,6 +433,9 @@ export function MistakeSession({
     return () => {
       alive = false;
     };
+  });
+  useEffect(() => {
+    if (phase === "done") return finish();
   }, [phase]);
 
   const grade = (g: Rating.Again | Rating.Hard | Rating.Good) => {

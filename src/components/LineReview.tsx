@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { moveNo } from "../lib/analysis";
 import { lineFromSans, moveFromBoard, uciToArrow } from "../lib/chess";
-import { useKey, useScrollToTop } from "../lib/hooks";
+import { useKey, useScrollToTop, useTimers } from "../lib/hooks";
 import { rich, t, useLang } from "../lib/i18n";
 import { type PlannedMove, planLine } from "../lib/linePlan";
 import {
@@ -49,10 +49,6 @@ export function LineReviewSession({
   const showToast = useApp((s) => s.showToast);
   const startKey = start.at(-1)?.to ?? ROOT;
   const startMove = start.at(-1);
-  const order = useMemo(
-    () => myEdgesInOrder(rep).map((e) => edgeId(e.from, e.uci)),
-    [rep.positions],
-  ); // eslint-disable-line react-hooks/exhaustive-deps
   const newIds = useMemo(
     () => new Set(items.filter((i) => i.isNew).map((i) => i.id)),
     [items],
@@ -93,10 +89,7 @@ export function LineReviewSession({
   const [score, setScore] = useState({ lines: 0, good: 0, bad: 0 });
   const [saved, setSaved] = useState<SaveResult | "saving" | null>(null);
   const [flash, triggerFlash] = useFlash();
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const later = (fn: () => void, ms: number) =>
-    timers.current.push(setTimeout(fn, ms));
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const { later } = useTimers();
 
   // Left mid-session: save what has been answered so far.
   useEffect(
@@ -109,7 +102,7 @@ export function LineReviewSession({
   const nextLine = () => {
     const opts = {
       start: startKey,
-      order,
+      order: myEdgesInOrder(rep).map((e) => edgeId(e.from, e.uci)),
       inDepth: inTrainDepth(
         useApp.getState().data.repertoires.find((r) => r.id === rep.id) ?? rep,
       ),
@@ -149,9 +142,9 @@ export function LineReviewSession({
     setLineNo((n) => n + 1);
   };
 
+  const firstLine = useEffectEvent(nextLine);
   useEffect(() => {
-    nextLine();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    firstLine();
   }, []);
 
   const current = plan?.[i];
@@ -162,8 +155,7 @@ export function LineReviewSession({
     newIds.has(current.id);
 
   // Each step of the line: the opponent's moves (and yours that you have not learned yet) are played for you.
-  useEffect(() => {
-    if (!plan) return;
+  const step = useEffectEvent((plan: PlannedMove[], i: number) => {
     setMissed(false);
     setRedo(false);
     setHinted(false);
@@ -219,8 +211,11 @@ export function LineReviewSession({
         mine ? { label: `${moveNo(ply)}${m.san}`, text: mine } : undefined,
       ]);
     } else setShapes([]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lineNo, i]);
+  });
+  // A new line is a new plan, so the plan and the step in it say when to go on.
+  useEffect(() => {
+    if (plan) step(plan, i);
+  }, [plan, i]);
 
   const grade = (id: string, g: Rating.Again | Rating.Hard | Rating.Good) => {
     unsaved.current = true;
@@ -367,8 +362,8 @@ export function LineReviewSession({
   );
 
   // Session finished: save right away and show the result (or hand over to the next part of today's session).
-  useEffect(() => {
-    if (phase === "done" && onDone) {
+  const finish = useEffectEvent(() => {
+    if (onDone) {
       if (unsaved.current) {
         unsaved.current = false;
         void saveNow();
@@ -376,7 +371,7 @@ export function LineReviewSession({
       onDone({ good: score.good, bad: score.bad });
       return;
     }
-    if (phase !== "done" || !unsaved.current) return;
+    if (!unsaved.current) return;
     unsaved.current = false;
     setSaved("saving");
     let alive = true;
@@ -384,6 +379,9 @@ export function LineReviewSession({
     return () => {
       alive = false;
     };
+  });
+  useEffect(() => {
+    if (phase === "done") return finish();
   }, [phase]);
 
   const stop = () => {

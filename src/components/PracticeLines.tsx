@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { moveNo } from "../lib/analysis";
 import { lineFromSans, moveFromBoard, uciToArrow } from "../lib/chess";
 import { gamesOf, useGames } from "../lib/gamesStore";
-import { useKey, useScrollToTop } from "../lib/hooks";
+import { useKey, useScrollToTop, useTimers } from "../lib/hooks";
 import { rich, t, useLang } from "../lib/i18n";
 import { loadShareOf } from "../lib/lineShares";
 import { type PracticeLine, practiceLines } from "../lib/practiceLines";
@@ -65,30 +65,28 @@ export function PracticeSession({
   const [missed, setMissed] = useState(false);
   const [attempt, setAttempt] = useState(1);
   const [flash, triggerFlash] = useFlash();
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const later = (fn: () => void, ms: number) =>
-    timers.current.push(setTimeout(fn, ms));
-  const clearTimers = () => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-  };
-  useEffect(() => clearTimers, []);
+  const { later, clear: clearTimers } = useTimers();
 
   // The lines, once: how often each is met comes from the Lichess database as far as this device looked positions up
   // (as the Tree's line thickness), otherwise from your own games.
-  useEffect(() => {
-    let alive = true;
+  const findLines = useEffectEvent(async () => {
     const filters = {
       ratings: profile?.ratings ?? [],
       speeds: profile?.speeds ?? [],
     };
-    loadShareOf(rep, filters, gamesOf(gamesData, rep.profileId)).then(
-      (shareOf) => alive && setLines(practiceLines(rep, startKey, shareOf)),
+    const shareOf = await loadShareOf(
+      rep,
+      filters,
+      gamesOf(gamesData, rep.profileId),
     );
+    return practiceLines(rep, startKey, shareOf);
+  });
+  useEffect(() => {
+    let alive = true;
+    findLines().then((found) => alive && setLines(found));
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const line = lines?.[index];
@@ -111,8 +109,9 @@ export function PracticeSession({
   };
 
   // The opponent plays the line's move; at the end of a line, on to the next one — or the same one again after a mistake.
-  useEffect(() => {
-    if (!line) return;
+  const playOn = useEffectEvent((line: PracticeLine, k: number) => {
+    const steps = line.steps;
+    const next = steps[k];
     if (k === steps.length) {
       setBusy(true);
       if (missed) {
@@ -151,7 +150,9 @@ export function PracticeSession({
       k === 0 ? 700 : 450,
     );
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    if (line) return playOn(line, k);
   }, [line, k]);
 
   const onMove = (orig: string, dest: string) => {
@@ -215,10 +216,11 @@ export function PracticeSession({
   const unknown = useMemo(() => !!lines?.some((l) => !l.known), [lines]);
   // The same array while nothing changes: a new one would set the board up again and drop a piece you had picked up.
   const lastUci = k ? steps[k - 1]?.uci : start.at(-1)?.uci;
+  const atLinePosition = shown === pos;
   const lastMove = useMemo(
-    () => (shown === pos && lastUci ? uciToArrow(lastUci) : null),
-    [shown === pos, lastUci],
-  ); // eslint-disable-line react-hooks/exhaustive-deps
+    () => (atLinePosition && lastUci ? uciToArrow(lastUci) : null),
+    [atLinePosition, lastUci],
+  );
 
   if (lines && index >= lines.length) {
     return (
