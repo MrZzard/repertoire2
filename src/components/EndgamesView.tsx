@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useCoursesVersion } from "../lib/courses/courses";
 import {
   type Drill,
@@ -30,6 +30,7 @@ import {
   lichessThemeUrl,
   type PuzzleDifficulty,
 } from "../lib/endgames/puzzles";
+import { useScrollToTop } from "../lib/hooks";
 import { type MessageKey, rich, t, useLang } from "../lib/i18n";
 import { CourseNotes } from "./CourseNotes";
 import { DrillSession, Stars } from "./EndgameDrill";
@@ -57,27 +58,22 @@ function savedDifficulty(): PuzzleDifficulty {
 export function EndgamesView() {
   useLang();
   const progress = useEndgameProgress();
-  const courses = useCoursesVersion();
+  // Your imported courses join the curriculum: the screen draws again when they change.
+  useCoursesVersion();
   const STAGES = stages();
   const PUZZLE_GROUPS = puzzleGroups();
   const [mode, setMode] = useState<Mode>({ kind: "overview" });
   const [difficulty, setDifficulty] =
     useState<PuzzleDifficulty>(savedDifficulty);
   const [open, setOpen] = useState<string | null>(null);
-  // A session starts at the top of the page, with the board in view.
-  // In braces: newer browsers return a promise from scrollTo, and React would take it for a cleanup function.
-  useEffect(() => {
+  // The screen, and each session started or left, starts at the top of the page, with the board in view.
+  useScrollToTop();
+  const go = (next: Mode) => {
+    setMode(next);
     window.scrollTo({ top: 0 });
-  }, [mode]);
+  };
 
-  // Recomputed when the progress changes (the overview is shown again after every session).
-  const sum = useMemo(() => summary(progress), [progress, courses]);
-  const due = useMemo(() => dueDrills(progress), [progress, courses]);
-  const next = useMemo(() => nextSection(progress), [progress, courses]);
-  const weak = useMemo(() => weakSpots(progress), [progress, courses]);
-  const weakT = useMemo(() => weakTests(progress), [progress, courses]);
-
-  const back = () => setMode({ kind: "overview" });
+  const back = () => go({ kind: "overview" });
 
   if (mode.kind === "drills")
     return (
@@ -93,8 +89,14 @@ export function EndgamesView() {
       />
     );
 
+  const sum = summary(progress);
+  const due = dueDrills(progress);
+  const next = nextSection(progress);
+  const weak = weakSpots(progress);
+  const weakT = weakTests(progress);
+
   const startDrills = (drills: Drill[], title: string) =>
-    drills.length && setMode({ kind: "drills", drills, title });
+    drills.length && go({ kind: "drills", drills, title });
   const chooseDifficulty = (d: PuzzleDifficulty) => {
     setDifficulty(d);
     try {
@@ -202,7 +204,7 @@ export function EndgamesView() {
                 type="button"
                 key={test.theme}
                 className="eg-weak-item"
-                onClick={() => setMode({ kind: "puzzles", test, count: 10 })}
+                onClick={() => go({ kind: "puzzles", test, count: 10 })}
               >
                 <span className="badge due">
                   {score.solved}/{score.played}
@@ -248,7 +250,7 @@ export function EndgamesView() {
                   const test = PUZZLE_GROUPS.flatMap((g) => g.tests).find(
                     (x) => x.theme === theme,
                   );
-                  if (test) setMode({ kind: "puzzles", test, count: 10 });
+                  if (test) go({ kind: "puzzles", test, count: 10 });
                 }}
               />
             ))}
@@ -310,7 +312,7 @@ export function EndgamesView() {
                         type="button"
                         className="btn sm"
                         onClick={() =>
-                          setMode({ kind: "puzzles", test, count: test.size })
+                          go({ kind: "puzzles", test, count: test.size })
                         }
                         title={t("egv.testTitle", {
                           size: test.size,
@@ -322,9 +324,7 @@ export function EndgamesView() {
                       <button
                         type="button"
                         className="btn sm ghost"
-                        onClick={() =>
-                          setMode({ kind: "puzzles", test, count: 5 })
-                        }
+                        onClick={() => go({ kind: "puzzles", test, count: 5 })}
                         title={t("egv.fiveTitle")}
                       >
                         5

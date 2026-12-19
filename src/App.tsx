@@ -111,10 +111,13 @@ export function App() {
     void loadCourses();
   }, []);
 
-  // Another screen starts at its top, not where the previous one was scrolled to.
+  // The app, and each screen it changes to, starts at its top, not where the page was scrolled to.
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [view]);
+    return useApp.subscribe((s, prev) => {
+      if (s.view !== prev.view) window.scrollTo({ top: 0 });
+    });
+  }, []);
 
   // #about opens the About page, so it can be linked to; the address follows while it is open.
   useEffect(() => {

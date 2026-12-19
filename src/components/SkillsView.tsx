@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useCoursesVersion } from "../lib/courses/courses";
 import { summary as endgameSummary } from "../lib/endgames/progress";
+import { useScrollToTop } from "../lib/hooks";
 import { type MessageKey, rich, t, useLang } from "../lib/i18n";
 import { type SkillsTab, useApp } from "../lib/store";
 import { dueReviews, newProgress } from "../lib/tactics/progress";
@@ -29,11 +30,21 @@ export function SkillsView() {
   const [run, setRun] = useState<RunSpec | null>(null);
   useCoursesVersion();
 
-  useEffect(() => {
+  // The screen, another tab (set from here or elsewhere) and a set started or left all start at the top.
+  useScrollToTop();
+  useEffect(
+    () =>
+      useApp.subscribe((s, prev) => {
+        if (s.skillsTab !== prev.skillsTab) window.scrollTo({ top: 0 });
+      }),
+    [],
+  );
+  const go = (next: RunSpec | null) => {
+    setRun(next);
     window.scrollTo({ top: 0 });
-  }, [run, tab]);
+  };
 
-  if (run) return <SetRunner spec={run} onExit={() => setRun(null)} />;
+  if (run) return <SetRunner spec={run} onExit={() => go(null)} />;
 
   const badge = (id: SkillsTab) => {
     if (id === "tactics" && tactics) return dueReviews(tactics).length;
@@ -68,9 +79,9 @@ export function SkillsView() {
       ) : !tactics ? (
         <StartRating />
       ) : tab === "tactics" ? (
-        <TacticsTab progress={tactics} onRun={setRun} />
+        <TacticsTab progress={tactics} onRun={go} />
       ) : (
-        <CalculationTab progress={tactics} onRun={setRun} />
+        <CalculationTab progress={tactics} onRun={go} />
       )}
     </div>
   );

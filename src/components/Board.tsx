@@ -185,6 +185,8 @@ export function Board({
     return () => api.current?.destroy();
   }, []);
 
+  // By its squares: a new array with the same squares must not set the board up again (it would drop a picked-up piece).
+  const [lastFrom, lastTo] = lastMove ?? [];
   useEffect(() => {
     const turn = turnOfKey(position);
     const canMove = movable === "both" || movable === turn;
@@ -193,15 +195,16 @@ export function Board({
       orientation,
       turnColor: turn,
       check: isCheck(position) ? turn : false,
-      lastMove: (lastMove as Key[] | null) ?? undefined,
+      lastMove:
+        lastFrom && lastTo ? [lastFrom as Key, lastTo as Key] : undefined,
       movable: {
         color: canMove ? turn : undefined,
         dests: canMove ? (dests(position) as Map<Key, Key[]>) : new Map(),
       },
     });
-    // By value: a new array with the same squares must not set the board up again (it would drop a picked-up piece).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [position, orientation, movable, lastMove?.join()]);
+    // Setting the position wipes the drawings: the position's own come back.
+    api.current?.setShapes(drawnRef.current ?? []);
+  }, [position, orientation, movable, lastFrom, lastTo]);
 
   useEffect(() => {
     api.current?.setAutoShapes(shapes ?? []);
@@ -209,7 +212,7 @@ export function Board({
 
   useEffect(() => {
     api.current?.setShapes(drawn ?? []);
-  }, [drawn, position]);
+  }, [drawn]);
 
   const wrap = useRef<HTMLDivElement>(null);
   useBoardFit(wrap);

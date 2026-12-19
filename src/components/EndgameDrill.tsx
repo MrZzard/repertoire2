@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from "react";
 import {
   fenKey,
   moveFromBoard,
@@ -455,9 +461,9 @@ function DrillPlayer({
     else begin(f);
   };
 
+  const setupOnce = useEffectEvent(() => void setup());
   useEffect(() => {
-    void setup();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    setupOnce();
   }, []);
 
   const answerVerdict = (v: "win" | "draw") => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { keyToFen } from "./chess";
 import { engine } from "./engine";
 import { cloudEvaluation, type Evaluation, pvToSan } from "./evaluate";
@@ -22,14 +22,21 @@ export function useExplorer(
     error: null,
     loading: false,
   });
-  const filterKey = `${ratings.join(",")}|${speeds.join(",")}`;
+  // The filter by value: new lists with the same ratings and speeds ask nothing again.
+  const ratingList = ratings.join(",");
+  const speedList = speeds.join(",");
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
     setState((s) => ({ data: s.data, error: null, loading: true }));
     // Small debounce so scrolling through a line doesn't fire a request per move.
     const t = setTimeout(() => {
-      fetchExplorer({ db, fen: keyToFen(key), ratings, speeds })
+      fetchExplorer({
+        db,
+        fen: keyToFen(key),
+        ratings: ratingList ? ratingList.split(",").map(Number) : [],
+        speeds: speedList ? speedList.split(",") : [],
+      })
         .then(
           (data) => alive && setState({ data, error: null, loading: false }),
         )
@@ -41,8 +48,7 @@ export function useExplorer(
       alive = false;
       clearTimeout(t);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, db, filterKey, enabled]);
+  }, [key, db, ratingList, speedList, enabled]);
   return state;
 }
 
@@ -93,8 +99,10 @@ export function useEvaluation(
 }
 
 /** A page keyboard shortcut. It skips keys typed in a text field, and keys pressed inside a dialog: those act only in
- *  the dialog (Enter and Space press its focused button). */
-export function useKey(handler: (e: KeyboardEvent) => void, deps: unknown[]) {
+ *  the dialog (Enter and Space press its focused button). The handler always sees the latest values, so `deps` is no
+ *  longer read; it stays so the callers need not change. */
+export function useKey(handler: (e: KeyboardEvent) => void, _deps: unknown[]) {
+  const onKey = useEffectEvent(handler);
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -107,12 +115,11 @@ export function useKey(handler: (e: KeyboardEvent) => void, deps: unknown[]) {
       )
         return;
       if (t instanceof Element && t.closest("dialog")) return;
-      handler(e);
+      onKey(e);
     };
     addEventListener("keydown", h);
     return () => removeEventListener("keydown", h);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, []);
 }
 
 /** Timers that stop when the component goes: `later` starts one, `clear` stops every one started. */

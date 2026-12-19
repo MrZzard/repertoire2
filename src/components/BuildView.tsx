@@ -100,7 +100,7 @@ export function BuildView() {
   const [orientation, setOrientation] = useState<Side>(rep.side);
   useEffect(() => {
     setOrientation(rep.side);
-  }, [rep.id, rep.side]);
+  }, [rep.side]);
   const [tab, setTab] = useState<Tab>(() =>
     readPref("repertoire2-build-tab", "lichess"),
   );
@@ -163,7 +163,7 @@ export function BuildView() {
   const repMoves = movesAt(rep, key);
   // How often you reach this position in your games (from the database answers this device has seen; those of the
   // earlier positions of the line are read from the cache first).
-  const [cacheTick, setCacheTick] = useState(0);
+  const [, setCacheTick] = useState(0);
   useEffect(() => {
     const keys = line
       .slice(0, ply)
@@ -179,26 +179,10 @@ export function BuildView() {
     if (keys.length)
       warmCache(keys).then((n) => n && setCacheTick((t) => t + 1));
   }, [line, ply, rep.side, profile.ratings, profile.speeds]);
-  const reach = useMemo(
-    () =>
-      explorer.data
-        ? reachOfLine(
-            line.slice(0, ply),
-            rep.side,
-            profile.ratings,
-            profile.speeds,
-          )
-        : null,
-    [
-      line,
-      ply,
-      rep.side,
-      profile.ratings,
-      profile.speeds,
-      explorer.data,
-      cacheTick,
-    ], // eslint-disable-line react-hooks/exhaustive-deps
-  );
+  // Read from the cache on every render (cheap lookups), so the warmed cache shows at once.
+  const reach = explorer.data
+    ? reachOfLine(line.slice(0, ply), rep.side, profile.ratings, profile.speeds)
+    : null;
   const mine = isMine(rep, key);
   const current = line.slice(0, ply);
   const firstUnsaved = current.findIndex((m) => !findMove(rep, m.from, m.uci));
@@ -983,9 +967,13 @@ function ArrivalComment({
   const saved = findMove(rep, move.from, move.uci);
   const [editing, setEditing] = useState(false);
   const [symbols, setSymbols] = useState(false);
-  useEffect(() => {
+  // Another move: its comment shows, not the editor (reset while rendering, as React advises).
+  const moveId = `${move.from}|${move.uci}`;
+  const [shownFor, setShownFor] = useState(moveId);
+  if (shownFor !== moveId) {
+    setShownFor(moveId);
     setEditing(false);
-  }, [move.from, move.uci]);
+  }
   if (!saved) return null;
   return (
     <div className="section stack arrival" style={{ gap: 6 }}>
@@ -1063,10 +1051,14 @@ function NoteEditor({
   const saved = rep.notes[positionKey] ?? "";
   const [open, setOpen] = useState(!!saved);
   const [text, setText] = useState(saved);
-  useEffect(() => {
+  // Another position, or its note changed: the editor shows that note (reset while rendering, as React advises).
+  const noteId = `${positionKey}\n${saved}`;
+  const [shownFor, setShownFor] = useState(noteId);
+  if (shownFor !== noteId) {
+    setShownFor(noteId);
     setText(saved);
     setOpen(!!saved);
-  }, [positionKey, saved]);
+  }
 
   if (!open) {
     return (

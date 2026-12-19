@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   fenKey,
   formatLine,
@@ -218,10 +218,12 @@ function OnePuzzle({
     setPhase("play");
   };
 
-  useEffect(() => {
+  const start = useEffectEvent(() => {
     if (ghosts.length) void showGhosts();
     else st.current.startedAt = Date.now();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    start();
   }, []);
 
   useEffect(() => {
