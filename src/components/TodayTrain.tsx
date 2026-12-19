@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { gamesOf, useGames } from "../lib/gamesStore";
 import { t, useLang } from "../lib/i18n";
 import { learnBatch } from "../lib/learnOrder";
@@ -127,13 +127,14 @@ export function TodayTrain() {
   );
 
   // Home shortcuts start the selected session directly.
-  useEffect(() => {
-    if (!autostart) return;
+  const start = useEffectEvent((mode: "review" | "frequent") => {
     useApp.getState().clearTodayAutostart();
     const parts =
-      autostart === "frequent" ? frequentMistakes(reps) : reviewPlan.parts;
+      mode === "frequent" ? frequentMistakes(reps) : reviewPlan.parts;
     if (parts.length) setSession(parts);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    if (autostart) start(autostart);
   }, [autostart]);
 
   if (session)
@@ -345,12 +346,12 @@ export function LearnNewMoves({
     }).map((i) => ({ ...i, kind: "learn" as const }));
   };
 
-  useEffect(() => {
+  // Once per session, so its order keeps the counts it started with.
+  const load = useEffectEvent((repId: string, alive: () => boolean) => {
     const chosen = useApp
       .getState()
       .data.repertoires.find((r) => r.id === repId);
     if (!chosen) return;
-    let alive = true;
     const filters = {
       ratings: profile?.ratings ?? [],
       speeds: profile?.speeds ?? [],
@@ -360,15 +361,17 @@ export function LearnNewMoves({
       filters,
       gamesOf(useGames.getState().data, chosen.profileId),
     ).then((counts) => {
-      if (!alive) return;
+      if (!alive()) return;
       setShareOf(() => counts);
       setItems(nextBatch(counts));
     });
+  });
+  useEffect(() => {
+    let alive = true;
+    load(repId, () => alive);
     return () => {
       alive = false;
     };
-    // Once per session, so its order keeps the counts it started with.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repId]);
 
   if (!rep)
@@ -449,7 +452,6 @@ function TodaySession({
 }) {
   useLang();
   const reps = useApp((s) => s.data.repertoires);
-  const activeRepId = useApp((s) => s.data.activeRepId);
   const profile = useApp(activeProfile);
   // Whole lines or single cards per repertoire, as chosen when the session started.
   const [wholeLines] = useState(
@@ -470,13 +472,14 @@ function TodaySession({
     !!part && part.kind !== "mistakes" && (!rep || (practice && rep.paused));
 
   // The repertoire being trained is the selected one, so "Open in Build" opens the right one.
+  const repId = rep?.id;
   useEffect(() => {
-    if (rep && rep.id !== activeRepId) useApp.getState().setActiveRep(rep.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index]);
+    const app = useApp.getState();
+    if (repId && repId !== app.data.activeRepId) app.setActiveRep(repId);
+  }, [repId]);
   // A repertoire deleted meanwhile (here or on another device): skip its part.
   useEffect(() => {
-    if (gone) setIndex((i) => i + 1);
+    if (gone) setIndex(index + 1);
   }, [gone, index]);
 
   const next = (s: SessionScore) => {

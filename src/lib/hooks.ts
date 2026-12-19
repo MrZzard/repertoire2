@@ -115,6 +115,24 @@ export function useKey(handler: (e: KeyboardEvent) => void, deps: unknown[]) {
   }, deps);
 }
 
+/** Timers that stop when the component goes: `later` starts one, `clear` stops every one started. */
+export function useTimers() {
+  const [timers] = useState(() => {
+    let ids: ReturnType<typeof setTimeout>[] = [];
+    return {
+      later(fn: () => void, ms: number) {
+        ids.push(setTimeout(fn, ms));
+      },
+      clear() {
+        ids.forEach(clearTimeout);
+        ids = [];
+      },
+    };
+  });
+  useEffect(() => timers.clear, [timers]);
+  return timers;
+}
+
 /** A screen that replaces another (a training session, a game review) starts at the top: otherwise, after scrolling
  *  down to a button, the new screen opens with its board scrolled out of view. */
 export function useScrollToTop() {

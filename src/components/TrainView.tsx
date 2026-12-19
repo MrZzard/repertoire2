@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { moveNo } from "../lib/analysis";
 import {
   formatLine,
@@ -8,7 +8,7 @@ import {
   type Side,
   uciToArrow,
 } from "../lib/chess";
-import { useKey, useScrollToTop } from "../lib/hooks";
+import { useKey, useScrollToTop, useTimers } from "../lib/hooks";
 import { rich, t, useLang } from "../lib/i18n";
 import {
   edgeId,
@@ -625,10 +625,7 @@ export function ReviewSession({
   // Looking back through the line with the arrow keys: the ply shown, or null for the position of the card.
   const [peek, setPeek] = useState<number | null>(null);
   const [flash, triggerFlash] = useFlash();
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const later = (fn: () => void, ms: number) =>
-    timers.current.push(setTimeout(fn, ms));
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const { later } = useTimers();
 
   const item = queue[index];
   const path = useMemo(
@@ -644,8 +641,7 @@ export function ReviewSession({
   );
 
   // Session finished: save right away and show the result (or hand over to the next part of today's session).
-  useEffect(() => {
-    if (phase !== "done") return;
+  const finish = useEffectEvent(() => {
     if (onDone) {
       if (unsaved.current) {
         unsaved.current = false;
@@ -662,7 +658,9 @@ export function ReviewSession({
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    if (phase === "done") return finish();
   }, [phase]);
 
   // Left mid-session (Stop, or another screen): save what has been answered so far.
@@ -682,7 +680,7 @@ export function ReviewSession({
   };
 
   // Set up the position for the current item: show the line, then play the opponent's last move.
-  useEffect(() => {
+  const showCard = useEffectEvent((item: QItem | undefined) => {
     if (!item) {
       setPhase("done");
       return;
@@ -716,8 +714,9 @@ export function ReviewSession({
       },
       last ? 450 : 50,
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, item?.id]);
+  });
+  // The queue only ever gains new entries, so the entry itself changes exactly when the card to show does.
+  useEffect(() => showCard(item), [item]);
 
   const grade = (g: Rating.Again | Rating.Hard | Rating.Good) => {
     unsaved.current = true;

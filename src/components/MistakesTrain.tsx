@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { formatEval, moveNo } from "../lib/analysis";
 import { nullMoveKey } from "../lib/analyzer";
 import { isGoodToo } from "../lib/checkMove";
@@ -11,7 +11,7 @@ import {
   uciToArrow,
 } from "../lib/chess";
 import { downloadText } from "../lib/download";
-import { useKey, useScrollToTop } from "../lib/hooks";
+import { useKey, useScrollToTop, useTimers } from "../lib/hooks";
 import { t, useLang } from "../lib/i18n";
 import {
   cardThemes,
@@ -333,16 +333,17 @@ export function MistakeSession({
   const hasRep = useApp((s) =>
     s.data.repertoires.some((r) => r.profileId === s.data.activeProfileId),
   );
+  // Each entry keeps the card it was queued with, for when the store no longer has it.
   const [queue, setQueue] = useState(
-    initial.map((c) => ({ id: c.id, retry: false })),
+    initial.map((card) => ({ card, retry: false })),
   );
   const [index, setIndex] = useState(0);
   const cards = useMyMistakes();
   const item = queue[index];
-  const card = item
-    ? (cards.find((c) => c.id === item.id) ??
-      initial.find((c) => c.id === item.id))
-    : undefined;
+  /** The entry's card as the store has it now (grading changes it). */
+  const cardOf = (entry: (typeof queue)[number]) =>
+    cards.find((c) => c.id === entry.card.id) ?? entry.card;
+  const card = item && cardOf(item);
   const [pos, setPos] = useState(START_KEY);
   const [lastMove, setLastMove] = useState<[string, string] | null>(null);
   // threat: first say what the opponent threatens (cards of overlooked threats); checking: the engine looks at your move.
@@ -367,10 +368,7 @@ export function MistakeSession({
   const [saved, setSaved] = useState<SaveResult | "saving" | null>(null);
   const [flash, triggerFlash] = useFlash();
   const unsaved = useRef(false);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const later = (fn: () => void, ms: number) =>
-    timers.current.push(setTimeout(fn, ms));
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const { later } = useTimers();
   useEffect(
     () => () => {
       if (unsaved.current) void saveNow();
@@ -383,37 +381,45 @@ export function MistakeSession({
     [card],
   );
 
-  useEffect(() => {
-    if (!card) {
-      setPhase("done");
-      return;
-    }
-    setGraded(false);
-    setHinted(false);
-    setTried(null);
-    setShapes([]);
-    setThreatOk(null);
-    setGoodToo(false);
-    checkSeq.current++;
-    const last = path.at(-1);
-    setPos(last ? last.from : START_KEY);
-    setLastMove(path.length > 1 ? uciToArrow(path[path.length - 2].uci) : null);
-    setPhase("intro");
-    const nullKey =
-      card.threat?.length && !item.retry ? nullMoveKey(card.key) : null;
-    later(
-      () => {
-        setPos(nullKey ?? card.key);
-        setLastMove(last ? uciToArrow(last.uci) : null);
-        setPhase(nullKey ? "threat" : "await");
-      },
-      last ? 500 : 50,
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [index, card?.id]);
+  const showCard = useEffectEvent(
+    (item: (typeof queue)[number] | undefined) => {
+      if (!item) {
+        setPhase("done");
+        return;
+      }
+      const card = cardOf(item);
+      setGraded(false);
+      setHinted(false);
+      setTried(null);
+      setShapes([]);
+      setThreatOk(null);
+      setGoodToo(false);
+      checkSeq.current++;
+      const last = path.at(-1);
+      setPos(last ? last.from : START_KEY);
+      setLastMove(
+        path.length > 1 ? uciToArrow(path[path.length - 2].uci) : null,
+      );
+      setPhase("intro");
+      const nullKey =
+        card.threat?.length && !item.retry ? nullMoveKey(card.key) : null;
+      later(
+        () => {
+          setPos(nullKey ?? card.key);
+          setLastMove(last ? uciToArrow(last.uci) : null);
+          setPhase(nullKey ? "threat" : "await");
+        },
+        last ? 500 : 50,
+      );
+    },
+  );
+  // Keyed on the queue entry, not the card: grading changes the card in the store, while the queue only ever gains
+  // new entries, so the entry changes exactly when the card to show does.
+  useEffect(() => showCard(item), [item]);
 
-  useEffect(() => {
-    if (phase === "done" && onDone) {
+  // Session finished: save right away and show the result (or hand over to the next part of today's session).
+  const finish = useEffectEvent(() => {
+    if (onDone) {
       if (unsaved.current) {
         unsaved.current = false;
         void saveNow();
@@ -421,7 +427,7 @@ export function MistakeSession({
       onDone(score);
       return;
     }
-    if (phase !== "done" || !unsaved.current) return;
+    if (!unsaved.current) return;
     unsaved.current = false;
     setSaved("saving");
     let alive = true;
@@ -429,6 +435,9 @@ export function MistakeSession({
     return () => {
       alive = false;
     };
+  });
+  useEffect(() => {
+    if (phase === "done") return finish();
   }, [phase]);
 
   const grade = (g: Rating.Again | Rating.Hard | Rating.Good) => {
@@ -484,7 +493,7 @@ export function MistakeSession({
     if (due !== null) {
       if (threatOk === false) {
         setScore((s) => ({ ...s, bad: s.bad + 1 }));
-        setQueue((q) => [...q, { id: card.id, retry: true }]);
+        setQueue((q) => [...q, { card, retry: true }]);
       } else setScore((s) => ({ ...s, good: s.good + 1 }));
     }
     setTried(san);
@@ -499,7 +508,7 @@ export function MistakeSession({
     // Saw the threat but not the answer: partly right.
     if (grade(threatOk ? Rating.Hard : Rating.Again) !== null) {
       setScore((s) => ({ ...s, bad: s.bad + 1 }));
-      setQueue((q) => [...q, { id: card.id, retry: true }]);
+      setQueue((q) => [...q, { card, retry: true }]);
     }
     setPhase("wrong");
     later(() => backToPosition(threatOk === false ? threatArrow() : []), 800);
@@ -561,7 +570,7 @@ export function MistakeSession({
     }
     if (grade(Rating.Again) !== null) {
       setScore((s) => ({ ...s, bad: s.bad + 1 }));
-      setQueue((q) => [...q, { id: card.id, retry: true }]);
+      setQueue((q) => [...q, { card, retry: true }]);
     }
     const best = playSan(card.key, card.best[0]);
     if (best) {
