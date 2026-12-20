@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { keyAfter, line } from "../test/lines";
 import { keyToFen } from "./chess";
-import { missingKeys, runFill } from "./explorerFill";
+import { missingKeys, runFill, serialFill } from "./explorerFill";
 import {
   AuthRequiredError,
   type ExplorerQuery,
@@ -181,5 +181,92 @@ describe("runFill", { tags: ["acceptance"] }, () => {
 
     expect(outcome).toBe("no-token");
     expect(explore.mock.calls).toEqual([[lookup(["e4"])]]);
+  });
+});
+
+type Outcome = "done" | "no-token" | "gave-up";
+
+/** A runOnce whose every run waits until the test ends it. */
+function controlledRuns() {
+  const pending: {
+    resolve: (o: Outcome) => void;
+    reject: (e: unknown) => void;
+  }[] = [];
+  const runOnce = vi.fn(
+    () =>
+      new Promise<Outcome>((resolve, reject) =>
+        pending.push({ resolve, reject }),
+      ),
+  );
+  /** Ends the oldest run still going, then lets the fill go on. */
+  const end = async (o: Outcome) => {
+    pending.shift()?.resolve(o);
+    await flush();
+  };
+  const fail = async (e: unknown) => {
+    pending.shift()?.reject(e);
+    await flush();
+  };
+  return { runOnce, end, fail };
+}
+/** Lets the promise callbacks queued so far run, with no clock. */
+const flush = async () => {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+};
+
+describe("serialFill", { tags: ["acceptance"] }, () => {
+  it("fill-in-background: triggers during a run make it run exactly once more, over the state as it is then", async () => {
+    const { runOnce, end } = controlledRuns();
+    const fill = serialFill(runOnce);
+
+    const done = fill();
+    void fill();
+    void fill();
+    void fill();
+    expect(runOnce).toHaveBeenCalledTimes(1);
+
+    await end("done");
+    expect(runOnce).toHaveBeenCalledTimes(2);
+    await end("done");
+    await done;
+    expect(runOnce).toHaveBeenCalledTimes(2);
+  });
+  it("fill-in-background: a trigger after a run ended starts a new run", async () => {
+    const { runOnce, end } = controlledRuns();
+    const fill = serialFill(runOnce);
+
+    const first = fill();
+    await end("done");
+    await first;
+    const second = fill();
+    await end("no-token");
+    await second;
+
+    expect(runOnce).toHaveBeenCalledTimes(2);
+  });
+  it("fill-gives-up-quietly: after a run gave up, no trigger runs it again", async () => {
+    const { runOnce, end } = controlledRuns();
+    const fill = serialFill(runOnce);
+
+    const first = fill();
+    void fill();
+    await end("gave-up");
+    await first;
+    await fill();
+
+    expect(runOnce).toHaveBeenCalledTimes(1);
+  });
+  it("fill-in-background: a run that throws does not block the next trigger", async () => {
+    const { runOnce, fail, end } = controlledRuns();
+    const fill = serialFill(runOnce);
+
+    const failed = expect(fill()).rejects.toThrow("storage unavailable");
+    await fail(new Error("storage unavailable"));
+    await failed;
+    const second = fill();
+    await end("done");
+    await second;
+
+    expect(runOnce).toHaveBeenCalledTimes(2);
   });
 });

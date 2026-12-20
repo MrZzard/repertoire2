@@ -68,15 +68,37 @@ export async function runFill(deps: {
   return "done";
 }
 
+/** Runs runOnce, or, while one runs, has it run once more when it ends, however many triggers came. Once a run gave
+ *  up, no trigger runs it again. */
+export function serialFill(
+  runOnce: () => ReturnType<typeof runFill>,
+): () => Promise<void> {
+  let running = false;
+  let rerun = false;
+  let gaveUp = false;
+  return async () => {
+    if (gaveUp) return;
+    if (running) {
+      rerun = true;
+      return;
+    }
+    running = true;
+    try {
+      do {
+        rerun = false;
+        if ((await runOnce()) === "gave-up") gaveUp = true;
+      } while (rerun && !gaveUp);
+    } finally {
+      running = false;
+    }
+  };
+}
+
 const DEBOUNCE = 2000;
-let running = false;
-let rerun = false;
-/** Set once Lichess was unavailable: nothing is looked up again until the app next opens. */
-let gaveUp = false;
 
 /** The lookups for the repertoires as they are now: each profile's repertoires with that profile's ratings and speeds,
  *  the active profile's first, since its counts are the ones on screen. */
-function wantedQueries(has: (key: string) => boolean): ExplorerQuery[] {
+function wantedQueries(): ExplorerQuery[] {
   const { data } = useApp.getState();
   const active = data.activeProfileId;
   const profiles = [...data.profiles].sort(
@@ -86,7 +108,7 @@ function wantedQueries(has: (key: string) => boolean): ExplorerQuery[] {
   for (const p of profiles) {
     const reps = data.repertoires.filter((r) => r.profileId === p.id);
     const filters = { ratings: p.ratings, speeds: p.speeds };
-    for (const q of missingKeys(reps, filters, has))
+    for (const q of missingKeys(reps, filters, () => false))
       queries.set(explorerCacheKey(q), q);
   }
   return [...queries.values()];
@@ -96,35 +118,19 @@ function wantedQueries(has: (key: string) => boolean): ExplorerQuery[] {
 async function fillOnce(): ReturnType<typeof runFill> {
   if (!getToken()) return "no-token";
   // Counts stored on the device from an earlier session are loaded first, so they are not asked for again.
-  const wanted = wantedQueries(() => false);
+  const wanted = wantedQueries();
   await warmCache(wanted.map(explorerCacheKey)).catch(() => 0);
   return runFill({
     explore: (q) => fetchExplorer(q, "background"),
     token: getToken,
-    queries: wantedQueries((key) => peekCache(key) !== undefined),
+    queries: wanted.filter((q) => peekCache(explorerCacheKey(q)) === undefined),
   });
 }
 
-/** Runs the fill, or, while one runs, has it run once more when it ends. */
-async function fill() {
-  if (gaveUp) return;
-  if (running) {
-    rerun = true;
-    return;
-  }
-  running = true;
-  try {
-    do {
-      rerun = false;
-      if ((await fillOnce()) === "gave-up") gaveUp = true;
-    } while (rerun && !gaveUp);
-  } finally {
-    running = false;
-  }
-}
-
-/** Fills in the counts in the background: at start, 2 s after the repertoires last changed, and on a login or logout. */
+/** Fills in the counts in the background: at start, 2 s after the repertoires last changed, and on a login or logout.
+ *  One fill for the app: once Lichess was unavailable, nothing is looked up again until the app next opens. */
 export function initExplorerFill(): void {
+  const fill = serialFill(fillOnce);
   void fill();
   let timer: ReturnType<typeof setTimeout> | undefined;
   useApp.subscribe((s, prev) => {
