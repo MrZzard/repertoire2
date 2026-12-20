@@ -1,50 +1,8 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
-import { go, start } from "./helpers";
+import { expect, type Locator, test } from "@playwright/test";
+import { explorerAnswers, go, start } from "./helpers";
 
 // The Explorer on Build marks the moves already in the repertoire and the gaps, so they stand out from the other rows at
 // a glance, in both themes, without a coloured bar down one side of the row.
-
-/** The Lichess database answers for the starting position: 1.e4 (in the repertoire), 1.d4 (a gap) and 1.a3 (neither). */
-async function explorerAnswers(page: Page) {
-  await page.addInitScript(() =>
-    localStorage.setItem("repertoire2-lichess-token", "test-token"),
-  );
-  await page.route(/explorer\.lichess\.org\//, (route) =>
-    route.fulfill({
-      json: {
-        white: 36000,
-        draws: 24000,
-        black: 30500,
-        moves: [
-          {
-            uci: "e2e4",
-            san: "e4",
-            white: 20000,
-            draws: 13000,
-            black: 17000,
-            averageRating: 1900,
-          },
-          {
-            uci: "d2d4",
-            san: "d4",
-            white: 16000,
-            draws: 11000,
-            black: 13000,
-            averageRating: 1950,
-          },
-          {
-            uci: "a2a3",
-            san: "a3",
-            white: 0,
-            draws: 0,
-            black: 500,
-            averageRating: 1700,
-          },
-        ],
-      },
-    }),
-  );
-}
 
 /** The background of a row's cells, and whether any cell has a stripe down one side (an inset shadow or a lopsided border). */
 const look = (row: Locator) =>
