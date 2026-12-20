@@ -2,8 +2,8 @@
 // pixel for pixel with the baseline in screens.spec.ts-snapshots/. A CSS change that should not change the look runs
 // this spec unchanged; one that should, updates the baselines on purpose (`--update-snapshots`) and says why.
 // Besides the screens as they first open, it shoots the states they don't show (explorer rows, comments in training,
-// captured pieces, insights, a loading view). The baselines are Linux Chromium renders, so the spec
-// is skipped on other systems (Windows runs Playwright's own browser, whose text renders differently).
+// captured pieces, insights, a loading view). The baselines are renders of the loop sandbox's Chromium, so the spec
+// is skipped in any other browser (CI and Windows run Playwright's own, whose text renders differently).
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { explorerAnswers, move, start } from "./helpers";
 
@@ -112,9 +112,12 @@ const LEARN_SQUARES: Record<string, [string, string]> = {
   Bc4: ["f1", "c4"],
 };
 
+// The baselines are renders of the loop sandbox's own Chromium (PLAYWRIGHT_CHROMIUM_PATH, see playwright.config.ts).
+// Playwright's own browser, which CI and Windows run, lays text out differently (pages tens of pixels taller or
+// shorter), so the comparison only means something in that browser.
 test.skip(
-  process.platform !== "linux",
-  "the baselines are Linux Chromium renders",
+  process.platform !== "linux" || !process.env.PLAYWRIGHT_CHROMIUM_PATH,
+  "the baselines are renders of the sandbox's Chromium (PLAYWRIGHT_CHROMIUM_PATH)",
 );
 
 for (const scheme of ["light", "dark"] as const) {
