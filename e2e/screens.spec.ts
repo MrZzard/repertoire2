@@ -198,11 +198,15 @@ for (const scheme of ["light", "dark"] as const) {
           /New move: play|What do you play here/,
         );
         await page.waitForTimeout(600);
-        const taught = /New move: play (\S+)/.exec(await feedback.innerText());
+        const taught = /New move: play ([^\s.,!]+)/.exec(
+          await feedback.innerText(),
+        );
         const line = await page.locator(".train-context").innerText();
         const san =
           taught?.[1] ?? (line === "Starting position" ? "e4" : "Nf3");
-        await move(page, ...LEARN_SQUARES[san]);
+        const squares = LEARN_SQUARES[san];
+        if (!squares) throw new Error(`No squares for the move "${san}"`);
+        await move(page, ...squares);
         await page.waitForTimeout(400);
         const next = page.getByRole("button", { name: "Continue" });
         if (await next.count()) await next.click();
