@@ -4,6 +4,8 @@ import {
   type ExplorerQuery,
   fetchCloudEval,
   fetchExplorer,
+  onTokenChange,
+  setToken,
 } from "./lichess";
 import { schedule } from "./requestQueue";
 
@@ -125,5 +127,19 @@ describe("Lichess lookups", { tags: ["acceptance"] }, () => {
       expect.any(Function),
       "now",
     );
+  });
+});
+
+describe("token changes", { tags: ["acceptance"] }, () => {
+  it("fill-in-background: a login, a pasted token and a logout reach onTokenChange until it unsubscribes", () => {
+    const listener = vi.fn();
+    const unsubscribe = onTokenChange(listener);
+
+    setToken("pasted", "player");
+    setToken(null);
+    unsubscribe();
+    setToken("later");
+
+    expect(listener.mock.calls).toEqual([["pasted"], [null]]);
   });
 });

@@ -53,6 +53,8 @@ export function getLichessUser(): string | null {
   }
 }
 
+const tokenListeners = new Set<(token: string | null) => void>();
+
 export function setToken(token: string | null, user?: string | null) {
   try {
     if (token) localStorage.setItem(TOKEN_KEY, token);
@@ -62,6 +64,15 @@ export function setToken(token: string | null, user?: string | null) {
   } catch {
     /* storage unavailable */
   }
+  for (const listener of tokenListeners) listener(token);
+}
+
+/** Calls `listener` on every login (OAuth or a pasted token) and logout; returns the unsubscribe. */
+export function onTokenChange(
+  listener: (token: string | null) => void,
+): () => void {
+  tokenListeners.add(listener);
+  return () => tokenListeners.delete(listener);
 }
 
 /** Checks a token against /api/account and returns the username. */

@@ -5,6 +5,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { initAppearance } from "./lib/appearance";
 import { applyBoardTheme } from "./lib/boardTheme";
 import { takeOverDeviceResults } from "./lib/checkResults";
+import { initExplorerFill } from "./lib/explorerFill";
 import { loadGames } from "./lib/gamesStore";
 import { loadTexts } from "./lib/i18n";
 import { initInstall } from "./lib/install";
@@ -115,6 +116,7 @@ function startServices() {
   initSync();
   initUpdateCheck();
   initLichessRatings();
+  initExplorerFill();
   completeLoginIfRedirected()
     .then(
       (user) =>
