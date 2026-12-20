@@ -1,0 +1,93 @@
+/*
+ * Warm Studio workspace: Check.
+ * Loaded after workspace.css (main.tsx); App.tsx gives each view its own .studio-workspace-<view> root,
+ * so the rules of one screen never match another screen's elements.
+ */
+
+/* ---------- Check: where each evaluation comes from, easy to scan ---------- */
+
+.studio-workspace-audit .studio-audit-grid {
+  gap: 18px;
+  align-items: start;
+}
+.studio-audit-summary {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.studio-audit-fact {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.studio-audit-fact span {
+  color: var(--studio-gold);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+}
+.studio-audit-fact strong {
+  font:
+    700 30px / 1 Georgia,
+    serif;
+  color: var(--text);
+}
+.studio-audit-fact small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.studio-workspace-audit .audit-grid > .card {
+  overflow: hidden;
+}
+.studio-workspace-audit .audit-grid > .card > .section:first-child {
+  padding: clamp(18px, 2vw, 28px);
+  background: radial-gradient(
+    ellipse at 100% 0%,
+    rgba(165, 140, 95, 0.08),
+    transparent 60%
+  );
+}
+.studio-workspace-audit .audit-grid h2 {
+  font-size: clamp(20px, 2.2vw, 27px);
+}
+.studio-workspace-audit .audit-grid h2 + .help {
+  margin-top: 4px;
+}
+.studio-workspace-audit .audit-grid .section .row > svg:first-child {
+  color: var(--accent);
+  flex: none;
+}
+.studio-workspace-audit .audit-grid .chip.on {
+  background: var(--accent-soft);
+}
+@media (max-width: 700px) {
+  .studio-audit-summary {
+    gap: 8px;
+  }
+  .studio-audit-fact {
+    padding: 13px 11px;
+  }
+  .studio-audit-fact strong {
+    font-size: 25px;
+  }
+  .studio-audit-fact span {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .studio-audit-fact small {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+}
+@media (max-width: 385px) {
+  .studio-audit-fact {
+    padding: 11px 8px;
+  }
+}

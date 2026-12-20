@@ -1,0 +1,81 @@
+/*
+ * Warm Studio workspace: Tree.
+ * Loaded after workspace.css (main.tsx); App.tsx gives each view its own .studio-workspace-<view> root,
+ * so the rules of one screen never match another screen's elements.
+ */
+
+/* ---------- Tree: an atlas of opening paths, with a column to inspect a position ---------- */
+
+.studio-workspace-tree .tree-layout {
+  gap: 20px;
+  min-width: 0;
+}
+.studio-workspace-tree .tree-layout > .card,
+.studio-workspace-tree .tree-layout > .stack > .card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.studio-workspace-tree .tree-layout > .stack {
+  gap: 15px;
+}
+.studio-workspace-tree .tree-scroll {
+  background: radial-gradient(
+    circle at 32% 16%,
+    var(--surface) 0%,
+    var(--surface-2) 150%
+  );
+  border-radius: 0 0 17px 17px;
+  min-height: 420px;
+}
+.studio-workspace-tree .tree-toolbar {
+  padding: 13px 15px;
+  gap: 8px;
+  background: var(--surface);
+}
+.studio-workspace-tree .tree-toolbar .btn {
+  border-radius: 9px;
+}
+.studio-workspace-tree .tree-svg .node rect {
+  rx: 9px;
+  stroke-width: 1.65;
+}
+.studio-workspace-tree .tree-svg .node.selected rect {
+  stroke-width: 2.7;
+}
+.studio-workspace-tree .tree-svg .edge {
+  stroke: var(--edge);
+}
+.studio-workspace-tree .tree-layout .mini-board {
+  padding: 13px;
+}
+.studio-workspace-tree .tree-layout .mini-board .cg-wrap {
+  border-radius: 8px;
+}
+.studio-workspace-tree .tree-layout .legend {
+  line-height: 1.5;
+}
+@media (min-width: 1101px) {
+  .studio-workspace-tree .tree-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 320px);
+  }
+  .studio-workspace-tree .tree-scroll {
+    height: clamp(480px, calc(100vh - 280px), 830px);
+  }
+}
+@media (max-width: 900px) {
+  .studio-workspace-tree .tree-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .studio-workspace-tree .tree-scroll {
+    height: 58vh;
+    min-height: 360px;
+  }
+}
+@media (max-width: 480px) {
+  .studio-workspace-tree .tree-toolbar {
+    padding: 9px;
+  }
+}

@@ -1236,7 +1236,7 @@ export function AuthorText({ words }: { words: (Words | undefined)[] }) {
   const shown = words.filter((w): w is Words => !!w);
   if (!shown.length) return null;
   return (
-    <div className="stack author-text" style={{ gap: 4, marginTop: 6 }}>
+    <div className="stack author-text" style={{ gap: 4 }}>
       {shown.map((w) => (
         <div key={w.label} className="comment-text small">
           <b className="muted">{w.label}</b> {w.text}

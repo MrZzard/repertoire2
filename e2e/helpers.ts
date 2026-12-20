@@ -31,6 +31,49 @@ export async function start(
   await expect(dialog).toHaveCount(0);
 }
 
+/** The Lichess database answers for every position: 1.e4, 1.d4 and 1.a3, so a black repertoire of 1.e4 e5 shows a
+ *  row in the repertoire (e4), a gap (d4) and neither (a3). Call before `start`: it sets a Lichess token. */
+export async function explorerAnswers(page: Page) {
+  await page.addInitScript(() =>
+    localStorage.setItem("repertoire2-lichess-token", "test-token"),
+  );
+  await page.route(/explorer\.lichess\.org\//, (route) =>
+    route.fulfill({
+      json: {
+        white: 36000,
+        draws: 24000,
+        black: 30500,
+        moves: [
+          {
+            uci: "e2e4",
+            san: "e4",
+            white: 20000,
+            draws: 13000,
+            black: 17000,
+            averageRating: 1900,
+          },
+          {
+            uci: "d2d4",
+            san: "d4",
+            white: 16000,
+            draws: 11000,
+            black: 13000,
+            averageRating: 1950,
+          },
+          {
+            uci: "a2a3",
+            san: "a3",
+            white: 0,
+            draws: 0,
+            black: 500,
+            averageRating: 1700,
+          },
+        ],
+      },
+    }),
+  );
+}
+
 export const go = (
   page: Page,
   view: "Overview" | "Build" | "Tree" | "Train" | "Play" | "Check" | "Games",

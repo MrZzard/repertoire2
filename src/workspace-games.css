@@ -1,0 +1,149 @@
+/*
+ * Warm Studio workspace: Games.
+ * Loaded after workspace.css (main.tsx); App.tsx gives each view its own .studio-workspace-<view> root,
+ * so the rules of one screen never match another screen's elements.
+ */
+
+/* ---------- Games: an editorial ledger instead of a raw list ---------- */
+
+.studio-games-layout {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  gap: 18px;
+}
+.studio-games-library {
+  padding: clamp(18px, 2.4vw, 30px);
+}
+.studio-games-library > .row:first-child {
+  padding-bottom: 14px;
+  gap: 10px;
+}
+.studio-games-library > .row:first-child h2 {
+  font-size: clamp(24px, 2.5vw, 32px);
+}
+.studio-games-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 11px;
+  margin: 0 0 9px;
+}
+.studio-games-kpis > div {
+  min-height: 91px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 15px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+}
+.studio-games-kpis span {
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  font-weight: 750;
+}
+.studio-games-kpis strong {
+  font:
+    700 29px / 1 Georgia,
+    "Times New Roman",
+    serif;
+  color: var(--text);
+}
+.studio-games-library .deck-tabs.view-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 4px;
+  gap: 4px;
+  background: var(--surface-2);
+  border-radius: 12px;
+  align-self: flex-start;
+}
+.studio-games-library .deck-tabs.view-tabs button {
+  border-radius: 9px;
+  min-height: 39px;
+  padding-inline: 16px;
+}
+.studio-games-library .deck-tabs.view-tabs button.on {
+  background: var(--surface);
+  box-shadow: 0 2px 8px rgba(38, 43, 35, 0.08);
+}
+.studio-games-library .filter-row {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.studio-games-library .filter-row > button.chip {
+  appearance: none;
+  font: inherit;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.studio-games-library .game-list {
+  gap: 5px;
+}
+.studio-games-library .game-row {
+  display: flex;
+  align-items: center;
+  min-height: 68px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 14px;
+  gap: 12px;
+  background: var(--surface);
+  text-align: left;
+}
+.studio-games-library .game-row:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.studio-games-library .game-main {
+  min-width: 0;
+}
+.studio-workspace-games .insights .card {
+  border-radius: 17px;
+}
+.studio-workspace-games .insights-heading {
+  font:
+    700 20px Georgia,
+    serif;
+}
+.studio-workspace-games .review-head {
+  padding: 22px;
+}
+.studio-workspace-games .review-title {
+  font-family: Georgia, "Times New Roman", serif;
+}
+.studio-workspace-games .review-board .card,
+.studio-workspace-games .moment-card {
+  border-radius: 17px;
+}
+.studio-workspace-games .review-moves {
+  background: var(--surface);
+}
+@media (max-width: 1100px) {
+  .studio-games-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .studio-games-library {
+    padding: 15px;
+  }
+  .studio-games-library .game-row {
+    padding: 11px 10px;
+  }
+}
+@media (max-width: 385px) {
+  .studio-games-kpis {
+    gap: 8px;
+  }
+  .studio-games-kpis > div {
+    padding: 11px;
+  }
+  .studio-games-kpis span {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+}

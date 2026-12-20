@@ -91,9 +91,6 @@
 .eg-drill-row:hover {
   background: var(--surface-2);
 }
-.eg-drill-row .eg-dot {
-  grid-area: dot;
-}
 .eg-drill-name {
   grid-area: name;
   font-size: 13.5px;
@@ -114,9 +111,6 @@
 }
 .eg-boxes i.on {
   background: var(--mine);
-}
-.eg-drill-row .eg-stars {
-  grid-area: stars;
 }
 .eg-drill-state {
   grid-area: state;
@@ -150,6 +144,13 @@
 }
 .eg-stars .on {
   color: #d9a21b;
+}
+/* A drill row's dot and stars in their grid cells, after their own rules above. */
+.eg-drill-row .eg-dot {
+  grid-area: dot;
+}
+.eg-drill-row .eg-stars {
+  grid-area: stars;
 }
 
 .eg-method {
@@ -430,7 +431,7 @@
   overflow: hidden;
 }
 .tc-indeterminate > div {
-  width: 35% !important;
+  width: 35%;
   animation: tc-slide 1.2s ease-in-out infinite;
 }
 @keyframes tc-slide {
@@ -444,7 +445,7 @@
 /* Without motion, a still 35% segment would read as progress: the bar fills its track, dimmed, beside "Fetching…". */
 @media (prefers-reduced-motion: reduce) {
   .tc-indeterminate > div {
-    width: 100% !important;
+    width: 100%;
     opacity: 0.45;
     animation: none;
   }
@@ -508,7 +509,7 @@
     color: var(--gap);
   }
   .eg-wide-only {
-    display: none !important;
+    display: none;
   }
 }
 

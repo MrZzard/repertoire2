@@ -276,7 +276,8 @@ Map: public/
 Map: src/tokens.css (every colour, once per theme)
 Map: src/styles.css (base and shared components)
 Map: src/studio.css (shell, brand, Home, About, first run)
-Map: src/workspace.css (Build, Train, Tree, Play, Games, Check, Settings)
+Map: src/workspace.css (what the workspace screens share: header, board card, cards and controls)
+Map: src/workspace-<screen>.css (play, games, check, settings, build, train, tree), then src/workspace-motion.css
 Map: src/lib/appearance.ts
 Map: src/board-focus.css
 Full: .impeccable/design-full.md (read a section when you need its detail)
