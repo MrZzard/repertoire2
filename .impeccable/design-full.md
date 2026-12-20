@@ -300,6 +300,7 @@ Colours for data, not for actions or chess meaning. Each is a token in `src/toke
 - **Ink Muted** (`--muted`): secondary text and captions.
 - **Ink Faint** (`--faint`): borders, dividers and dots only, never text (2.99:1 on Ivory Surface).
 - **Tree Edge** (`--edge`): lines between nodes in the repertoire tree.
+- **Scrollbar Thumb** (#b9b3a6, light mode only): the page scrollbar's thumb on an Ivory Paper track, set as `scrollbar-color` in `src/tokens.css`. It is browser chrome, not a token, so it has no dark twin: dark mode uses the browser's own scrollbar (`scrollbar-color: auto`).
 
 ### Named Rules
 **The One Accent Rule.** Club Green is the only colour that means "you can act here." Brass and Ochre label things; they never mark a control.
