@@ -3,7 +3,7 @@ import { keyAfter, line } from "../test/lines";
 import { keyToFen } from "./chess";
 import type { PlayedGame } from "./games";
 import { type ExplorerResult, explorerCacheKey } from "./lichess";
-import { composeShareOf, loadShareOf } from "./lineShares";
+import { composeShareOf, lichessShare, loadShareOf } from "./lineShares";
 import { replyCounts } from "./practiceReply";
 import { addLine, newRepertoire } from "./repertoire";
 
@@ -67,6 +67,19 @@ const own = replyCounts(
 );
 const peekFrom = (db: Map<string, ExplorerResult>) => (key: string) =>
   db.get(key);
+
+describe("lichessShare", () => {
+  it("LICHESS-1: a listed reply gets its games / the position's games, an unlisted one 0, and no counts or no games give undefined", () => {
+    const counts = stats([
+      ["c5", 30],
+      ["e5", 70],
+    ]);
+    expect(lichessShare(counts, "e5")).toBeCloseTo(0.7);
+    expect(lichessShare(counts, "d5")).toBe(0);
+    expect(lichessShare(undefined, "e5")).toBeUndefined();
+    expect(lichessShare(stats([]), "e5")).toBeUndefined();
+  });
+});
 
 describe("composeShareOf", () => {
   it("SHARE-1: Lichess first: a reply the Lichess counts list gets its games / the position's games, whatever the own games say", {

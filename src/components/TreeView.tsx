@@ -18,6 +18,7 @@ import {
   totalGames,
   warmCache,
 } from "../lib/lichess";
+import { lichessShare } from "../lib/lineShares";
 import { nagText, nagTitle } from "../lib/nags";
 import {
   loadOpenings,
@@ -140,16 +141,6 @@ function explorerFor(
       speeds: profile.speeds,
     }),
   );
-}
-
-function shareOf(
-  result: ExplorerResult | undefined,
-  san: string,
-): number | undefined {
-  if (!result) return undefined;
-  const total = totalGames(result);
-  const m = result.moves.find((x) => x.san === san);
-  return total ? (m ? totalGames(m) / total : 0) : undefined;
 }
 
 let measureCtx: CanvasRenderingContext2D | null = null;
@@ -310,7 +301,7 @@ function Tree({ rep, profile }: { rep: Repertoire; profile: Profile }) {
         ? undefined
         : explorerFor(profile, n.from, peek);
       // Moves outside the explorer's top list come back as 0: too rare to label.
-      const rawShare = shareOf(parentStats, n.san);
+      const rawShare = lichessShare(parentStats, n.san);
       const share = rawShare ? rawShare : undefined;
       const flag = rep.engine[n.id];
       const label = `${moveNumber(n.ply, true)}${n.san}${flag ? lossLabel(flag.loss).symbol : ""}${n.transposition ? " ↪" : ""}`;
@@ -486,7 +477,7 @@ function Tree({ rep, profile }: { rep: Repertoire; profile: Profile }) {
         !!rep.engine[n.id] && lossLabel(rep.engine[n.id].loss).tone !== "ok"
       );
     if (highlight === "rare") {
-      const s = shareOf(
+      const s = lichessShare(
         n.mine ? undefined : explorerFor(profile, n.from),
         n.san,
       );
@@ -1231,7 +1222,7 @@ function NodeDetails({
   visit(node);
   const share = node.mine
     ? undefined
-    : shareOf(explorerFor(profile, node.from), node.san);
+    : lichessShare(explorerFor(profile, node.from), node.san);
   const flag = rep.engine[node.id];
   const edge = movesAt(rep, node.from).find((m) => m.uci === node.uci);
   const comment = edge?.comment;
