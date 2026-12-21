@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "node scripts/run-silent.mjs typecheck -- tsc",
-    "lint": "node scripts/run-silent.mjs lint -- biome check --write",
+    "lint": "node scripts/run-silent.mjs lint -- biome check --write --error-on-warnings",
     "test": "node scripts/run-silent.mjs tests -- vitest run",
     "postinstall": "node scripts/copy-assets.mjs",
     "fetch-maia": "node scripts/fetch-maia.mjs",

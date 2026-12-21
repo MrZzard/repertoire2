@@ -127,6 +127,12 @@ export default defineConfig({
     // Tests that cite an acceptance criterion carry this tag, so `--tags-filter=acceptance` runs exactly those.
     tags: [
       { name: "acceptance", description: "Cites an acceptance criterion" },
+      // Medium tests use the disk or start processes on this machine, which takes longer than the default timeout.
+      {
+        name: "medium",
+        description: "Uses the disk or a local process",
+        timeout: 30_000,
+      },
     ],
   },
 });
