@@ -19,9 +19,9 @@ import {
   reachable,
 } from "./repertoire";
 
-/** The reply's share of the position's games in the Lichess counts: 0 when they don't list it, `undefined` when they
- *  have no games at the position. */
-function lichessShare(
+/** The reply's share of the position's games in the Lichess counts: 0 when they don't list it, `undefined` when there
+ *  are no counts or they have no games at the position. */
+export function lichessShare(
   result: ExplorerResult | undefined,
   san: string,
 ): number | undefined {
