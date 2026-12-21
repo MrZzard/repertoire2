@@ -232,7 +232,7 @@ export function needsAnalysis(g: PlayedGame): boolean {
 }
 
 /** Analysed before Maia was downloaded: the moments can still be rated for learnability. */
-export function needsMaia(g: PlayedGame): boolean {
+export function needsMaia(g: PlayedGame): g is AnalysedGame {
   return (
     !!g.analysis &&
     !needsAnalysis(g) &&
@@ -241,13 +241,20 @@ export function needsMaia(g: PlayedGame): boolean {
   );
 }
 
+/** A game that already has its analysis. */
+export type AnalysedGame = PlayedGame & { analysis: GameAnalysis };
+
+export function isAnalysed(g: PlayedGame): g is AnalysedGame {
+  return g.analysis !== undefined;
+}
+
 /** Adds Maia's verdict to an analysed game's moments. */
 export async function addMaia(
-  game: PlayedGame,
+  game: AnalysedGame,
   rating: number,
   maia: NonNullable<AnalyseOptions["maia"]>,
 ): Promise<GameAnalysis> {
-  const a = game.analysis!;
+  const a = game.analysis;
   const line = gameLine(game.moves);
   const keys = [START_KEY, ...line.map((m) => m.to)];
   const opp = clampRating(opponentOf(game).elo ?? rating);
@@ -296,7 +303,12 @@ export const useAnalysisQueue = create<QueueState>()(() => ({
 export interface QueueHooks {
   /** The next game to analyse (and whether only Maia's verdict is missing), or null when all is done.
    *  Games that only miss Maia's verdict count only when Maia is available. */
-  next(maiaAvailable: boolean): { game: PlayedGame; maiaOnly: boolean } | null;
+  next(
+    maiaAvailable: boolean,
+  ):
+    | { game: PlayedGame; maiaOnly: false }
+    | { game: AnalysedGame; maiaOnly: true }
+    | null;
   save(id: string, analysis: GameAnalysis): void;
   rating(game: PlayedGame): number;
 }
@@ -322,19 +334,20 @@ const halted = () => {
 };
 
 export function kickQueue() {
-  if (loop || !hooks || halted()) return;
+  const h = hooks;
+  if (loop || !h || halted()) return;
   loop = (async () => {
     useAnalysisQueue.setState({ running: true, error: null });
     try {
       for (;;) {
         if (halted()) break;
         const withMaia = await isMaiaDownloaded().catch(() => false);
-        const job = hooks!.next(withMaia);
+        const job = h.next(withMaia);
         if (!job) break;
-        const { game, maiaOnly } = job;
+        const { game } = job;
         stopCurrent = false;
         useAnalysisQueue.setState({ current: game.id, progress: 0 });
-        const rating = hooks!.rating(game);
+        const rating = h.rating(game);
         const maia =
           withMaia &&
           (await loadMaia().then(
@@ -344,9 +357,9 @@ export function kickQueue() {
             ? maiaMoves
             : undefined;
         try {
-          if (maiaOnly) {
+          if (job.maiaOnly) {
             if (!maia) break;
-            hooks!.save(game.id, await addMaia(game, rating, maia));
+            h.save(game.id, await addMaia(job.game, rating, maia));
           } else {
             engine ??= new StockfishEngine(32);
             (engine as StockfishEngine).newGame();
@@ -358,7 +371,7 @@ export function kickQueue() {
                 useAnalysisQueue.setState({ progress: d / t }),
               isCancelled: () => stopCurrent || halted(),
             });
-            hooks!.save(game.id, analysis);
+            h.save(game.id, analysis);
           }
         } catch (e) {
           if (e instanceof Cancelled) {

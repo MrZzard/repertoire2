@@ -14,9 +14,9 @@ export function woodMoveKind(san: string): WoodMove {
   return "move";
 }
 
-let ctx: AudioContext | null = null;
-let master: GainNode | null = null;
-let noise: AudioBuffer | null = null;
+/** The audio context with its output and noise, made at the first sound. */
+let graph: { ctx: AudioContext; master: GainNode; noise: AudioBuffer } | null =
+  null;
 /** Strikes by length in milliseconds: a shorter contact is a harder, brighter hit. */
 const pulses = new Map<number, AudioBuffer>();
 /** The last move's sound, faded out when the next one starts. */
@@ -26,18 +26,19 @@ let voice: GainNode | null = null;
 const CUT_S = 0.012;
 
 function audio() {
-  if (!ctx) {
-    ctx = new AudioContext();
-    master = ctx.createGain();
+  if (!graph) {
+    const ctx = new AudioContext();
+    const master = ctx.createGain();
     master.connect(ctx.destination);
     // Half a second of white noise, for the grain of each strike.
-    noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
+    const noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    graph = { ctx, master, noise };
   }
   // Browsers start the context suspended until a user gesture; moves always follow one.
-  if (ctx.state === "suspended") void ctx.resume();
-  return { ctx, master: master!, noise: noise! };
+  if (graph.ctx.state === "suspended") void graph.ctx.resume();
+  return graph;
 }
 
 /** The strike itself: a bump `ms` long, the same every time, so taps sound alike. */

@@ -2,6 +2,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { detectLang, rich, t, withSubjectAndBody } from "./i18n";
 import { about } from "./messages/about";
+import type { MessageKey } from "./messages/all";
 import { build } from "./messages/build";
 import { check } from "./messages/check";
 import { core } from "./messages/core";
@@ -44,7 +45,7 @@ const shape = (s: string) => ({
   keys: s.split("<k>").length - 1,
 });
 
-/** Rendered text of rich() output, with bold as **…**. */
+/** Rendered text of rich() output, with bold as **…** and italic as _…_. */
 function text(node: ReactNode): string {
   if (node === null || node === undefined || typeof node === "boolean")
     return "";
@@ -53,7 +54,8 @@ function text(node: ReactNode): string {
   if (isValidElement(node)) {
     const el = node as ReactElement<{ children?: ReactNode }>;
     const inner = text(el.props.children);
-    return el.type === "b" ? `**${inner}**` : inner;
+    if (el.type === "b") return `**${inner}**`;
+    return el.type === "i" ? `_${inner}_` : inner;
   }
   return "";
 }
@@ -125,6 +127,17 @@ describe("i18n", () => {
     expect(text(rich("tv.resetBody", { n: 12, learned: 4 }, "nl"))).toMatch(
       /^Al je \*\*12\*\* zetten worden weer nieuw \(\*\*4\*\* daarvan/,
     );
+  });
+
+  // These two use made-up texts as keys: a key with no message renders as its own text.
+  it("KEPT: nested marks in rich text still become nested elements", () => {
+    const key = "a <b>bold <i>both</i></b> end" as MessageKey;
+    expect(text(rich(key, undefined, "en-GB"))).toBe("a **bold _both_** end");
+  });
+
+  it("BUG-FOUND: a closing mark with nothing open stays as plain text in rich text", () => {
+    const key = "a </b>b <b>c</b>" as MessageKey;
+    expect(text(rich(key, undefined, "en-GB"))).toBe("a </b>b **c**");
   });
 
   it("picks the browser language when it is one of ours", () => {

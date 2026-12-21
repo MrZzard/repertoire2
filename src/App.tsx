@@ -93,6 +93,7 @@ export function App() {
   const view = useApp((s) => s.view);
   const rep = useApp(activeRep);
   const toast = useApp((s) => s.toast);
+  const toastAction = toast?.action;
   const trainDeck = useApp((s) => s.trainDeck);
   const { undoLast, redoLast, hideToast } = useApp.getState();
 
@@ -166,18 +167,17 @@ export function App() {
     );
   }
 
-  const needsRep = NAV.find((n) => n.view === view)?.needsRep;
+  // The views that need a repertoire (`needsRep` in NAV) fall through to home without one.
   let content: ReactNode;
-  if (needsRep && !rep) content = <HomeView />;
-  else if (view === "build") content = <BuildView key={rep!.id} />;
-  else if (view === "tree") content = <TreeView key={rep!.id} />;
+  if (view === "build" && rep) content = <BuildView key={rep.id} />;
+  else if (view === "tree" && rep) content = <TreeView key={rep.id} />;
   // Today's session goes from repertoire to repertoire (selecting each), so it must not start over when the selection changes.
   else if (view === "train")
     content = (
       <TrainView key={trainDeck === "today" ? "today" : (rep?.id ?? "none")} />
     );
   else if (view === "games") content = <GamesView />;
-  else if (view === "audit") content = <AuditView key={rep!.id} />;
+  else if (view === "audit" && rep) content = <AuditView key={rep.id} />;
   else if (view === "play") content = <PlayView />;
   else if (view === "skills") content = <SkillsView />;
   else if (view === "settings") content = <SettingsView />;
@@ -215,16 +215,16 @@ export function App() {
         {toast && (
           <div className="toast" role="status">
             <span>{toast.message}</span>
-            {toast.action && (
+            {toastAction && (
               <button
                 type="button"
                 className="btn sm"
                 onClick={() => {
-                  toast.action!.run();
+                  toastAction.run();
                   hideToast();
                 }}
               >
-                {toast.action.label}
+                {toastAction.label}
               </button>
             )}
             <button

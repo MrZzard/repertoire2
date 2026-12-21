@@ -36,10 +36,11 @@ initInstall();
 initAppearance();
 applyBoardTheme();
 
-const render = (screen: ReactNode) =>
-  createRoot(document.getElementById("root")!).render(
-    <StrictMode>{screen}</StrictMode>,
-  );
+function render(screen: ReactNode) {
+  const root = document.getElementById("root");
+  if (!root) throw new Error("index.html has no #root element");
+  createRoot(root).render(<StrictMode>{screen}</StrictMode>);
+}
 
 const stored = Promise.all([loadData(), loadGames()]);
 loadTexts().then(

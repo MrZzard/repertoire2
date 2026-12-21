@@ -30,8 +30,8 @@ export function materialDiff(key: string): {
   };
   let score = 0;
   for (const sq of board.occupied) {
-    const p = board.get(sq)!;
-    if (p.role === "king") continue;
+    const p = board.get(sq);
+    if (!p || p.role === "king") continue;
     count[p.color][p.role]++;
     score += (p.color === "white" ? 1 : -1) * PIECE_VALUE[p.role];
   }

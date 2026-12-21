@@ -6,7 +6,7 @@ import { createStore, getMany, setMany } from "idb-keyval";
 import { lineFromSans, type PlayedMove, START_KEY } from "../chess";
 import { t } from "../i18n";
 
-export interface TPuzzle {
+interface PuzzleBase {
   id: string;
   rating: number;
   themes: string[];
@@ -14,17 +14,24 @@ export interface TPuzzle {
   solution: string[];
   /** The game's moves (SAN) up to the puzzle: the last one is the opponent's move you answer. */
   sans: string[];
-  /** A puzzle from your own course starts from a position instead of a game (sans is empty). */
-  fen?: string;
-  course?: {
-    source: string;
-    title: string;
-    notes: string[];
-    sans: string[];
-    alts?: Record<number, string[]>;
-    bookFen?: string;
-  };
 }
+
+/** A puzzle from your own course starts from a position instead of a game (sans is empty). */
+export type TPuzzle = PuzzleBase &
+  (
+    | { fen?: undefined; course?: undefined }
+    | {
+        fen: string;
+        course: {
+          source: string;
+          title: string;
+          notes: string[];
+          sans: string[];
+          alts?: Record<number, string[]>;
+          bookFen?: string;
+        };
+      }
+  );
 
 // Puzzles from your own courses ("c:…" ids) come from the courses on this device, never from Lichess.
 let localSource: (id: string) => TPuzzle | undefined = () => undefined;

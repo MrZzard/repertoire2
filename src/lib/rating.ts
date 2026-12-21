@@ -183,7 +183,8 @@ export function ratingsFrom(games: readonly PlayedGame[]): Ratings {
     .filter(isRatedGame)
     .sort((a, b) => a.playedAt - b.playedAt || a.id.localeCompare(b.id));
   for (const g of rated) {
-    const category = categoryOfPgn(g.timeControl)!;
+    const category = categoryOfPgn(g.timeControl);
+    if (!category) continue;
     const cur = byCategory[category];
     const bot = g.myColor === "white" ? g.blackElo : g.whiteElo;
     if (!bot) continue;

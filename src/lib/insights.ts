@@ -22,7 +22,7 @@ import {
   verdicts,
   winFor,
 } from "./analysis";
-import { needsAnalysis } from "./analyzer";
+import { type AnalysedGame, isAnalysed, needsAnalysis } from "./analyzer";
 import { keyOfPos, type Side } from "./chess";
 import {
   clockSettings,
@@ -354,7 +354,7 @@ export function computeInsights(
       phaseAcc[p].errors += f.byPhase[p].errors;
     }
     blunders += f.mine.blunders + f.mine.misses;
-    for (const m of g.analysis!.moments as KeyMoment[]) {
+    for (const m of g.analysis.moments as KeyMoment[]) {
       if (m.kind === "inaccuracy") continue;
       errors.total++;
       if (m.kind === "miss") errors.misses++;
@@ -378,8 +378,8 @@ export function computeInsights(
       time.games++;
       const trouble = Math.max(20, tc.base * 0.1);
       const bad = new Set(
-        g
-          .analysis!.moments.filter((m) => m.kind !== "inaccuracy")
+        g.analysis.moments
+          .filter((m) => m.kind !== "inaccuracy")
           .map((m) => m.ply),
       );
       for (
@@ -421,12 +421,11 @@ export function computeInsights(
     .map((x) => x.f.theirs.accuracy)
     .filter((x): x is number => x !== null);
   const trend = done
-    .filter((x) => x.f.mine.accuracy !== null)
-    .map((x) => ({
-      id: x.g.id,
-      at: x.g.playedAt,
-      accuracy: x.f.mine.accuracy!,
-    }))
+    .flatMap(({ g, f }) =>
+      f.mine.accuracy === null
+        ? []
+        : [{ id: g.id, at: g.playedAt, accuracy: f.mine.accuracy }],
+    )
     .sort((a, b) => a.at - b.at);
 
   return {
@@ -537,20 +536,20 @@ export function prepSummary(
 /** The analysed games with their facts (for prepSummary on another set of repertoires). */
 export function analysedFacts(
   games: readonly PlayedGame[],
-): { g: PlayedGame; f: GameFacts }[] {
-  return games
-    .map((g) => ({ g, f: gameFacts(g) }))
-    .filter((x): x is { g: PlayedGame; f: GameFacts } => !!x.f);
+): { g: AnalysedGame; f: GameFacts }[] {
+  return games.filter(isAnalysed).flatMap((g) => {
+    const f = gameFacts(g);
+    return f ? [{ g, f }] : [];
+  });
 }
 
 /** The phase with the lowest accuracy, if it is clearly lower (at least 3 points and 3 games behind it). */
 export function weakestPhase(i: Insights): Phase | null {
-  const scored = PHASES.map((p) => ({
-    p,
-    acc: i.phases[p].mine,
-    n: i.phases[p].games,
-  })).filter((x) => x.acc !== null && x.n >= 3);
+  const scored = PHASES.flatMap((p) => {
+    const acc = i.phases[p].mine;
+    return acc !== null && i.phases[p].games >= 3 ? [{ p, acc }] : [];
+  });
   if (scored.length < 2) return null;
-  scored.sort((a, b) => a.acc! - b.acc!);
-  return scored[1].acc! - scored[0].acc! >= 3 ? scored[0].p : null;
+  scored.sort((a, b) => a.acc - b.acc);
+  return scored[1].acc - scored[0].acc >= 3 ? scored[0].p : null;
 }

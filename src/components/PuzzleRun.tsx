@@ -417,7 +417,8 @@ function OnePuzzle({
   };
 
   const answerMotif = (theme: string) => {
-    const r = st.current.result!;
+    const r = st.current.result;
+    if (!r) return;
     const ok = puzzle.themes.includes(theme);
     setMotifAnswer(theme);
     const full = { ...r, motifOk: ok };
@@ -683,7 +684,7 @@ function OnePuzzle({
               <CourseNotes
                 title={puzzle.course.title}
                 source={puzzle.course.source}
-                fen={puzzle.course.bookFen ?? puzzle.fen!}
+                fen={puzzle.course.bookFen ?? puzzle.fen}
                 sans={puzzle.course.sans}
                 notes={puzzle.course.notes}
               />

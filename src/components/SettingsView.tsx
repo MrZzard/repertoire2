@@ -120,7 +120,7 @@ export function SettingsView() {
     void setLang(picked).catch(() =>
       showToast(
         t("set.languageNotLoaded", {
-          language: LANGS.find((l) => l.id === picked)!.name,
+          language: LANGS.find((l) => l.id === picked)?.name ?? picked,
         }),
       ),
     );

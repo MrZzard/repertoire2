@@ -92,19 +92,28 @@ interface StoredToken {
   expiresAt: number;
 }
 
-let gis: Promise<void> | null = null;
+type GoogleOAuth2 = NonNullable<Window["google"]>["accounts"]["oauth2"];
 
-function loadGis(): Promise<void> {
-  if (window.google?.accounts?.oauth2) return Promise.resolve();
+let gis: Promise<GoogleOAuth2> | null = null;
+
+/** Google's sign-in, loading its script first when it is not on the page yet. */
+function loadGis(): Promise<GoogleOAuth2> {
+  const loaded = window.google?.accounts?.oauth2;
+  if (loaded) return Promise.resolve(loaded);
   gis ??= new Promise((resolve, reject) => {
     const s = document.createElement("script");
     s.src = "https://accounts.google.com/gsi/client";
     s.async = true;
-    s.onload = () => resolve();
-    s.onerror = () => {
+    const fail = () => {
       gis = null;
       reject(new Error(t("ms.gsiLoad")));
     };
+    s.onload = () => {
+      const oauth2 = window.google?.accounts?.oauth2;
+      if (oauth2) resolve(oauth2);
+      else fail();
+    };
+    s.onerror = fail;
     document.head.appendChild(s);
   });
   return gis;
@@ -154,16 +163,18 @@ export function requestToken(
   if (!clientId) return Promise.reject(new Error(t("ms.driveNotConfigured")));
   // When the script is already there, open the popup right away, still inside the click: Safari on
   // iPhone blocks popups that open after waiting for something.
-  if (window.google?.accounts?.oauth2) return openTokenPopup(clientId, opts);
-  return loadGis().then(() => openTokenPopup(clientId, opts));
+  const loaded = window.google?.accounts?.oauth2;
+  if (loaded) return openTokenPopup(loaded, clientId, opts);
+  return loadGis().then((oauth2) => openTokenPopup(oauth2, clientId, opts));
 }
 
 function openTokenPopup(
+  oauth2: GoogleOAuth2,
   clientId: string,
   opts: { firstTime?: boolean; hint?: string },
 ): Promise<string> {
   return new Promise((resolve, reject) => {
-    const client = window.google!.accounts.oauth2.initTokenClient({
+    const client = oauth2.initTokenClient({
       client_id: clientId,
       scope: SCOPE,
       callback: (r) => {

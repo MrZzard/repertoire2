@@ -103,7 +103,7 @@ export async function findGaps(
   signal: AbortSignal,
   explorer?: Explore,
 ): Promise<GapReport> {
-  const report: GapReport = {
+  const report: GapReport & { lookups: number } = {
     gaps: [],
     lineEnds: [],
     coverage: 1,
@@ -135,7 +135,7 @@ export async function findGaps(
     try {
       if (explorer) return await explorer(key);
       const q = query(key);
-      if (peekCache(explorerCacheKey(q)) === undefined) report.lookups!++;
+      if (peekCache(explorerCacheKey(q)) === undefined) report.lookups++;
       return await fetchExplorer(q);
     } catch (e) {
       if (
@@ -217,7 +217,7 @@ export async function findGaps(
         continue;
       }
 
-      onProgress(++report.positions, line, report.lookups!);
+      onProgress(++report.positions, line, report.lookups);
       const stats = await explore(key);
       if (!stats) continue;
       const total = totalGames(stats);

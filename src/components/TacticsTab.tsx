@@ -98,13 +98,13 @@ export function TacticsTab({
     );
     if (!own.length) return;
     update((p) => {
-      const reviews = { ...p!.reviews };
-      const courseReviews = { ...p!.courseReviews };
+      const reviews = { ...p.reviews };
+      const courseReviews = { ...p.courseReviews };
       for (const id of own) {
         courseReviews[id] = reviews[id];
         delete reviews[id];
       }
-      return { ...p!, reviews, courseReviews };
+      return { ...p, reviews, courseReviews };
     });
   }, [progress.reviews, update]);
 
@@ -113,7 +113,7 @@ export function TacticsTab({
   const rateFirst = (results: RunResult[]) =>
     update((p) =>
       applyRatings(
-        p!,
+        p,
         results
           .filter((r) => !r.id.startsWith("c:"))
           .map((r) => ({ rating: r.rating, solved: r.solved })),
@@ -122,12 +122,12 @@ export function TacticsTab({
   const missed = (results: RunResult[]) => {
     const ids = results.filter((r) => !r.solved).map((r) => r.id);
     if (ids.length)
-      update((p) => ({ ...p!, reviews: addMisses(p!.reviews, ids) }));
+      update((p) => ({ ...p, reviews: addMisses(p.reviews, ids) }));
   };
   const setModule = (id: string, fn: (st: ModuleState) => ModuleState) =>
     update((p) => ({
-      ...p!,
-      modules: { ...p!.modules, [id]: fn(p!.modules[id] ?? { learn: {} }) },
+      ...p,
+      modules: { ...p.modules, [id]: fn(p.modules[id] ?? { learn: {} }) },
     }));
 
   // ---- Runs ----
@@ -161,7 +161,7 @@ export function TacticsTab({
               learn: {
                 ...st.learn,
                 [motif.theme]: {
-                  ...st.learn[motif.theme]!,
+                  ...(st.learn[motif.theme] ?? existing),
                   ids: kept.map((x) => x.id),
                 },
               },
@@ -477,15 +477,15 @@ export function TacticsTab({
     const left = fresh ? ids : ids.filter((id) => !seen.has(id));
     const saveRun = (fn: (r: CourseRun) => CourseRun) =>
       update((p) => {
-        const prev = p!.courseRuns?.[theme] ?? {
+        const prev = p.courseRuns?.[theme] ?? {
           done: [],
           solved: 0,
           passes: 0,
         };
         return {
-          ...p!,
+          ...p,
           courseRuns: {
-            ...p!.courseRuns,
+            ...p.courseRuns,
             [theme]: fn(
               fresh && prev.done.length >= ids.length
                 ? { ...prev, done: [], solved: 0 }
@@ -517,8 +517,8 @@ export function TacticsTab({
         });
         if (!r.solved)
           update((p) => ({
-            ...p!,
-            courseReviews: addMisses(p!.courseReviews ?? {}, [r.id]),
+            ...p,
+            courseReviews: addMisses(p.courseReviews ?? {}, [r.id]),
           }));
       },
       onComplete: (results) => {
@@ -540,8 +540,8 @@ export function TacticsTab({
       build: () => inOrder(ids),
       onResult: (r) =>
         update((p) => ({
-          ...p!,
-          courseReviews: reviewResult(p!.courseReviews ?? {}, r.id, r.solved),
+          ...p,
+          courseReviews: reviewResult(p.courseReviews ?? {}, r.id, r.solved),
         })),
       onComplete: (results) => [
         t("tt.right", {
@@ -566,19 +566,19 @@ export function TacticsTab({
       onComplete: (results) => {
         const share = results.filter((r) => r.solved).length / results.length;
         update((p) => {
-          const prev = p!.courseTests?.[test.id];
+          const prev = p.courseTests?.[test.id];
           const misses = results.filter((r) => !r.solved).map((r) => r.id);
           return {
-            ...p!,
+            ...p,
             courseTests: {
-              ...p!.courseTests,
+              ...p.courseTests,
               [test.id]: {
                 runs: (prev?.runs ?? 0) + 1,
                 last: share,
                 best: Math.max(prev?.best ?? 0, share),
               },
             },
-            courseReviews: addMisses(p!.courseReviews ?? {}, misses),
+            courseReviews: addMisses(p.courseReviews ?? {}, misses),
           };
         });
         return [
@@ -599,8 +599,8 @@ export function TacticsTab({
       build: () => inOrder(ids),
       onResult: (r) =>
         update((p) => ({
-          ...p!,
-          reviews: reviewResult(p!.reviews, r.id, r.solved),
+          ...p,
+          reviews: reviewResult(p.reviews, r.id, r.solved),
         })),
       onComplete: (results) => [
         t("tt.reviewDone", {
@@ -753,9 +753,9 @@ export function TacticsTab({
               );
               if (v >= 600 && v <= 2800)
                 update((p) => ({
-                  ...p!,
+                  ...p,
                   rating: Math.round(v),
-                  history: [...p!.history, Math.round(v)].slice(-60),
+                  history: [...p.history, Math.round(v)].slice(-60),
                 }));
             }}
           >
@@ -879,7 +879,7 @@ export function TacticsTab({
           <CustomSetForm
             rating={progress.rating}
             onCreate={(set) => {
-              update((p) => ({ ...p!, custom: [...p!.custom, set] }));
+              update((p) => ({ ...p, custom: [...p.custom, set] }));
               setShowCustom(false);
             }}
           />
@@ -895,8 +895,8 @@ export function TacticsTab({
               onRun={() =>
                 runWood(set.name, t("tt.ownSet"), set.ids, set.wood, (fn) =>
                   update((p) => ({
-                    ...p!,
-                    custom: p!.custom.map((c) =>
+                    ...p,
+                    custom: p.custom.map((c) =>
                       c.id === set.id ? { ...c, wood: fn(c.wood) } : c,
                     ),
                   })),
@@ -904,8 +904,8 @@ export function TacticsTab({
               }
               onDelete={() =>
                 update((p) => ({
-                  ...p!,
-                  custom: p!.custom.filter((c) => c.id !== set.id),
+                  ...p,
+                  custom: p.custom.filter((c) => c.id !== set.id),
                 }))
               }
             />

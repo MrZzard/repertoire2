@@ -75,6 +75,7 @@ import {
   CATEGORY_NAMES,
   type CategoryRating,
   categoryOf,
+  FIRST_RUN,
   RATING_CATEGORIES,
   type RatingCategory,
   type RatingRun,
@@ -216,8 +217,13 @@ function clearCurrent(startedAt: number) {
 }
 
 export function PlayView() {
+  const profile = useApp(activeProfile);
+  return profile ? <Play profile={profile} /> : null;
+}
+
+function Play({ profile }: { profile: Profile }) {
   useLang();
-  const profileId = useApp((s) => s.data.activeProfileId);
+  const profileId = profile.id;
   const [session, setSession] = useState<{
     config: GameConfig;
     resume?: Resume;
@@ -249,6 +255,7 @@ export function PlayView() {
     const game = (
       <GameSession
         key={round}
+        profile={profile}
         config={session.config}
         resume={session.resume}
         onNew={() => setSession(null)}
@@ -271,11 +278,12 @@ export function PlayView() {
         }}
       />
     );
-    return session.resume ? (
+    const { resume } = session;
+    return resume ? (
       <WhenMaiaReady
         onGiveUp={() => {
           // The game is already in your history as lost.
-          clearCurrent(session.resume!.startedAt);
+          clearCurrent(resume.startedAt);
           setSession(null);
         }}
       >
@@ -285,7 +293,9 @@ export function PlayView() {
       game
     );
   }
-  return <PlaySetup onStart={(config) => setSession({ config })} />;
+  return (
+    <PlaySetup profile={profile} onStart={(config) => setSession({ config })} />
+  );
 }
 
 /** A resumed game waits until the opponent is loaded again (after a reload); that time costs nobody anything. */
@@ -498,13 +508,14 @@ function PlayHistory({ ratings }: { ratings: Ratings }) {
 /** Your rating against Maia per tempo, run by run; pick a tempo for its graph, an earlier run to look back on, or
  *  start a new run. */
 function RatingCard({
+  profile,
   ratings,
   preferred,
 }: {
+  profile: Profile;
   ratings: PlayerRatings;
   preferred: RatingCategory | null;
 }) {
-  const profile = useApp(activeProfile)!;
   const reps = useApp((s) => s.data.repertoires);
   const all = useGames((s) => s.data.games);
   const games = useMemo(
@@ -1021,9 +1032,14 @@ function ReplyChooser(props: {
   );
 }
 
-function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
+function PlaySetup({
+  profile,
+  onStart,
+}: {
+  profile: Profile;
+  onStart: (g: GameConfig) => void;
+}) {
   const rep = useApp(activeRep);
-  const profile = useApp(activeProfile)!;
   const start = useApp((s) => s.playStart);
   const setup = useApp((s) => s.playSetup);
   const playFrom = useApp((s) => s.playFrom);
@@ -1040,7 +1056,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
       : (prefs.level ?? clampLevel(profileRating(profile))),
   );
   // A run about an opening is played with that repertoire's colour; one about your whole repertoire with either.
-  const run = runsOf(profile.ratingRuns).at(-1)!;
+  const run = runsOf(profile.ratingRuns).at(-1) ?? FIRST_RUN;
   const runRep = useApp((s) =>
     run.repId ? s.data.repertoires.find((r) => r.id === run.repId) : undefined,
   );
@@ -1250,7 +1266,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
                       ? t("pv.moveToMove", {
                           n: Math.floor(start.length / 2) + 1,
                           side: t(
-                            turnOfKey(start.at(-1)!.to) === "white"
+                            turnOfKey(startKey) === "white"
                               ? "side.white"
                               : "side.black",
                           ),
@@ -1523,7 +1539,7 @@ function PlaySetup({ onStart }: { onStart: (g: GameConfig) => void }) {
           )}
         </div>
       </div>
-      <RatingCard ratings={ratings} preferred={category} />
+      <RatingCard profile={profile} ratings={ratings} preferred={category} />
       <PlayHistory ratings={ratings} />
       <div className="help">{t("pv.maiaAbout")}</div>
     </div>
@@ -1655,17 +1671,18 @@ function CapturedPieces({
 }
 
 function GameSession({
+  profile,
   config,
   resume,
   onNew,
   onRematch,
 }: {
+  profile: Profile;
   config: GameConfig;
   resume?: Resume;
   onNew: () => void;
   onRematch: () => void;
 }) {
-  const profile = useApp(activeProfile)!;
   // Your repertoires for the colour you play: all in play, or the one picked (see repScope.ts).
   const allReps = useApp((s) => s.data.repertoires);
   const myReps = useMemo(

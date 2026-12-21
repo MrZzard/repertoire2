@@ -35,10 +35,10 @@ function readSaved(k: string): Saved | null {
 }
 function writeSaved(k: string, v: Saved | null) {
   useApp.getState().updateTactics((p) => {
-    const partial = { ...p!.partial };
+    const partial = { ...p.partial };
     if (v) partial[k] = v;
     else delete partial[k];
-    return { ...p!, partial };
+    return { ...p, partial };
   });
 }
 
@@ -77,7 +77,7 @@ export function SetRunner({
         if (saved && same) {
           const byId = new Map(ps.map((p) => [p.id, p]));
           setResumed(saved.results);
-          setPuzzles(saved.ids.map((id) => byId.get(id)!));
+          setPuzzles(saved.ids.flatMap((id) => byId.get(id) ?? []));
         } else {
           if (spec.resumeKey) writeSaved(spec.resumeKey, null);
           setResumed([]);

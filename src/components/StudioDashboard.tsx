@@ -525,7 +525,9 @@ export function StudioDashboard({
                   {position === 0
                     ? t("tr.start")
                     : formatLine(
-                        frames.slice(1, position + 1).map((m) => m.san!),
+                        frames
+                          .slice(1, position + 1)
+                          .flatMap((m) => m.san ?? []),
                       )}
                 </p>
                 <fieldset

@@ -685,14 +685,14 @@ function TrendCard({ i, games }: { i: Insights; games: PlayedGame[] }) {
   });
   const ticks = [];
   for (let v = lo; v <= 100; v += lo >= 60 ? 10 : 20) ticks.push(v);
-  const near = (clientX: number) => {
-    const r = box.current!.getBoundingClientRect();
+  const near = (chart: Element, clientX: number) => {
+    const r = chart.getBoundingClientRect();
     const k = Math.round(
       ((clientX - r.left - L) / (width - L - R)) * (pts.length - 1),
     );
     return Math.max(0, Math.min(pts.length - 1, k));
   };
-  const h = hover !== null ? pts[hover] : null;
+  const h = hover !== null ? { ...pts[hover], index: hover } : null;
   const hg = h ? byId.get(h.id) : undefined;
   return (
     <div className="card card-pad stack">
@@ -701,9 +701,9 @@ function TrendCard({ i, games }: { i: Insights; games: PlayedGame[] }) {
       <div
         ref={box}
         className="trend"
-        onPointerMove={(e) => setHover(near(e.clientX))}
+        onPointerMove={(e) => setHover(near(e.currentTarget, e.clientX))}
         onPointerLeave={() => setHover(null)}
-        onClick={(e) => openGame(pts[near(e.clientX)].id)}
+        onClick={(e) => openGame(pts[near(e.currentTarget, e.clientX)].id)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && hover !== null) {
             openGame(pts[hover].id);
@@ -776,11 +776,13 @@ function TrendCard({ i, games }: { i: Insights; games: PlayedGame[] }) {
         {h && (
           <div
             className="trend-tip"
-            style={{ left: Math.min(width - 190, Math.max(0, x(hover!) - 90)) }}
+            style={{
+              left: Math.min(width - 190, Math.max(0, x(h.index) - 90)),
+            }}
           >
             <b>{Math.round(h.accuracy)}%</b>{" "}
             <span className="muted">
-              {t("in.avg", { n: Math.round(avg[hover!]) })}
+              {t("in.avg", { n: Math.round(avg[h.index]) })}
             </span>
             <div className="small muted">{hg ? gameLabel(hg) : ""}</div>
           </div>

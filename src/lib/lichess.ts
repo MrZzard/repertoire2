@@ -131,9 +131,15 @@ export async function completeLoginIfRedirected(): Promise<string | null> {
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const error = url.searchParams.get("error");
-  if (!code && !error) return null;
-  history.replaceState(null, "", redirectUri() + url.hash);
-  if (error) throw new Error(t("lc.cancelled", { error }));
+  // The answer from Lichess leaves the address bar, so a reload does not send it again.
+  const clearAnswer = () =>
+    history.replaceState(null, "", redirectUri() + url.hash);
+  if (error) {
+    clearAnswer();
+    throw new Error(t("lc.cancelled", { error }));
+  }
+  if (!code) return null;
+  clearAnswer();
   const saved = JSON.parse(sessionStorage.getItem(PKCE_KEY) ?? "null");
   sessionStorage.removeItem(PKCE_KEY);
   if (!saved || saved.state !== state) throw new Error(t("lc.mismatch"));
@@ -142,7 +148,7 @@ export async function completeLoginIfRedirected(): Promise<string | null> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type: "authorization_code",
-      code: code!,
+      code,
       code_verifier: saved.verifier,
       redirect_uri: redirectUri(),
       client_id: CLIENT_ID,
@@ -399,8 +405,8 @@ export function pickRating(perfs: Perfs): LichessRating | null {
     ok("rapid") ??
     (["blitz", "classical", "bullet"]
       .map(ok)
-      .filter((x) => !!x)
-      .sort((a, b) => b!.games - a!.games)[0] ||
+      .filter((x) => x !== null)
+      .sort((a, b) => b.games - a.games)[0] ||
       null)
   );
 }

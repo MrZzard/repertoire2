@@ -499,7 +499,7 @@ function TodaySession({
       </div>
     );
   }
-  if (gone || (part.kind !== "mistakes" && !rep)) return null;
+  if (gone) return null;
 
   const bar = (
     <div className="today-bar small">
@@ -523,11 +523,12 @@ function TodaySession({
         onDone={next}
       />
     );
-  else if (wholeLines.get(rep!.id) && part.kind === "new")
+  else if (!rep) return null;
+  else if (wholeLines.get(rep.id) && part.kind === "new")
     body = (
       <LineReviewSession
         key={index}
-        rep={rep!}
+        rep={rep}
         items={part.items}
         start={[]}
         onExit={onExit}
@@ -538,7 +539,7 @@ function TodaySession({
     body = (
       <ReviewSession
         key={index}
-        rep={rep!}
+        rep={rep}
         practice={practice}
         initial={part.items.map((it) => ({
           ...it,

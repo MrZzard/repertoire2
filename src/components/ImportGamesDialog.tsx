@@ -27,12 +27,19 @@ import { Icon } from "./Icon";
 import { TabList } from "./TabList";
 
 type Period = "week" | "month" | "year" | "all";
-const PERIODS: { id: Period; label: MessageKey; days: number | null }[] = [
-  { id: "week", label: "ig.week", days: 7 },
-  { id: "month", label: "ig.month", days: 31 },
-  { id: "year", label: "ig.year", days: 365 },
-  { id: "all", label: "ig.all", days: null },
+const PERIODS: { id: Period; label: MessageKey }[] = [
+  { id: "week", label: "ig.week" },
+  { id: "month", label: "ig.month" },
+  { id: "year", label: "ig.year" },
+  { id: "all", label: "ig.all" },
 ];
+/** How far back each period reaches; null: every game. */
+const PERIOD_DAYS: Record<Period, number | null> = {
+  week: 7,
+  month: 31,
+  year: 365,
+  all: null,
+};
 const SPEEDS: GameSpeed[] = [
   "bullet",
   "blitz",
@@ -213,7 +220,7 @@ function LichessImport({
     download.current = new AbortController();
     const started = Date.now();
     try {
-      const days = PERIODS.find((p) => p.id === prefs.period)!.days;
+      const days = PERIOD_DAYS[prefs.period];
       const { games, skipped } = await fetchLichessGames({
         username: name,
         since: days ? Date.now() - days * 86_400_000 : undefined,
@@ -437,9 +444,10 @@ function PgnImport({
 
   const add = () => {
     if (!chosen) return;
-    const games = mine.map((g) =>
-      toPlayedGame(g, profile.id, colorOf(g, [chosen])!),
-    );
+    const games = mine.flatMap((g) => {
+      const color = colorOf(g, [chosen]);
+      return color ? [toPlayedGame(g, profile.id, color)] : [];
+    });
     const r = useGames.getState().addGames(games);
     if (!known.some((k) => k.toLowerCase() === chosen.toLowerCase()))
       updateProfile(profile.id, {

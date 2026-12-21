@@ -13,7 +13,6 @@ import type { RatingRun } from "./rating";
 import {
   findMove,
   findPath,
-  newRepertoire,
   onlyCardsChanged,
   type Repertoire,
   ROOT,
@@ -153,14 +152,15 @@ export interface AppState {
       p: import("./endgames/progress").EndgameProgress,
     ) => import("./endgames/progress").EndgameProgress,
   ): void;
-  /** Changes the active player's tactics progress (undefined until a start rating is chosen). */
+  /** Changes the active player's tactics progress; nothing until `startTactics` gives them one. */
   updateTactics(
     fn: (
-      p: import("./tactics/progress").TacticsProgress | undefined,
+      p: import("./tactics/progress").TacticsProgress,
     ) => import("./tactics/progress").TacticsProgress,
   ): void;
+  /** Gives the active player tactics progress, from their chosen start rating. */
+  startTactics(p: import("./tactics/progress").TacticsProgress): void;
   deleteProfile(id: string): void;
-  createRepertoire(name: string, side: Side): Repertoire;
   addRepertoire(rep: Repertoire): void;
   deleteRepertoire(id: string): void;
   /** Undoes a deletion: puts the repertoire back and lifts its deletion mark so sync keeps it. */
@@ -331,8 +331,15 @@ export const useApp = create<AppState>()((set, get) => {
     updateTactics: (fn) => {
       const id = get().data.activeProfileId;
       const profile = get().data.profiles.find((p) => p.id === id);
-      if (!profile) return;
+      if (!profile?.tactics) return;
       get().updateProfile(profile.id, { tactics: fn(profile.tactics) });
+    },
+
+    startTactics: (tactics) => {
+      const id = get().data.activeProfileId;
+      const profile = get().data.profiles.find((p) => p.id === id);
+      if (!profile) return;
+      get().updateProfile(profile.id, { tactics });
     },
 
     deleteProfile: (id) => {
@@ -349,13 +356,6 @@ export const useApp = create<AppState>()((set, get) => {
           deleted: tombstone([id, ...gone]),
         }),
       });
-    },
-
-    createRepertoire: (name, side) => {
-      const profileId = get().data.activeProfileId!;
-      const rep = newRepertoire(profileId, name, side);
-      get().addRepertoire(rep);
-      return rep;
     },
 
     addRepertoire: (rep) => {

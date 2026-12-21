@@ -48,14 +48,14 @@ export function CalculationTab({
         }),
       onResult: (res) =>
         update((p) => {
-          const results = ladderPush(p!.calc.mate[r.theme], res.solved);
+          const results = ladderPush(p.calc.mate[r.theme], res.solved);
           return {
-            ...p!,
-            reviews: res.solved ? p!.reviews : addMisses(p!.reviews, [res.id]),
+            ...p,
+            reviews: res.solved ? p.reviews : addMisses(p.reviews, [res.id]),
             calc: {
-              ...p!.calc,
-              mate: { ...p!.calc.mate, [r.theme]: results },
-              mateRung: climb(p!.calc.mateRung, rung, results, MAX_MATE_RUNG),
+              ...p.calc,
+              mate: { ...p.calc.mate, [r.theme]: results },
+              mateRung: climb(p.calc.mateRung, rung, results, MAX_MATE_RUNG),
             },
           };
         }),
@@ -73,8 +73,9 @@ export function CalculationTab({
       subtitle: t("ca.visual"),
       frozen: true,
       ghostDepth: (p) => {
-        if (!depths.has(p.id)) depths.set(p.id, pickGhostDepth(level));
-        return depths.get(p.id)!;
+        const depth = depths.get(p.id) ?? pickGhostDepth(level);
+        depths.set(p.id, depth);
+        return depth;
       },
       build: () =>
         pickPuzzles({
@@ -86,18 +87,13 @@ export function CalculationTab({
       onResult: (res) =>
         update((p) => {
           const d = depths.get(res.id) ?? level;
-          const results = ladderPush(p!.calc.ghost[d], res.solved);
+          const results = ladderPush(p.calc.ghost[d], res.solved);
           return {
-            ...p!,
+            ...p,
             calc: {
-              ...p!.calc,
-              ghost: { ...p!.calc.ghost, [d]: results },
-              ghostDepth: climb(
-                p!.calc.ghostDepth,
-                d,
-                results,
-                MAX_GHOST_DEPTH,
-              ),
+              ...p.calc,
+              ghost: { ...p.calc.ghost, [d]: results },
+              ghostDepth: climb(p.calc.ghostDepth, d, results, MAX_GHOST_DEPTH),
             },
           };
         }),

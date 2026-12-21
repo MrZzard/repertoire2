@@ -30,8 +30,7 @@ function pathBetween(
   const prev = new Map<string, PlannedMove>();
   const queue = [start];
   const seen = new Set([start]);
-  while (queue.length) {
-    const key = queue.shift()!;
+  for (let key = queue.shift(); key !== undefined; key = queue.shift()) {
     for (const m of movesAt(rep, key)) {
       if (seen.has(m.to)) continue;
       seen.add(m.to);
@@ -44,9 +43,10 @@ function pathBetween(
         id: edgeId(key, m.uci),
       });
       if (m.to === target) {
+        // Every position seen after `start` has the move that first reached it, so the walk back ends at `start`.
         const path: PlannedMove[] = [];
-        for (let cur = target; cur !== start; cur = prev.get(cur)!.from)
-          path.unshift(prev.get(cur)!);
+        for (let step = prev.get(target); step; step = prev.get(step.from))
+          path.unshift(step);
         return path;
       }
       queue.push(m.to);

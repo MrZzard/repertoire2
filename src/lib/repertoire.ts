@@ -232,14 +232,13 @@ export function firstPly(rep: Repertoire): Map<string, number> {
   let plies = plyCache.get(rep.positions);
   if (!plies) {
     plies = new Map([[ROOT, 0]]);
-    const queue = [ROOT];
-    while (queue.length) {
-      const key = queue.shift()!;
-      const p = plies.get(key)!;
+    const queue: [key: string, ply: number][] = [[ROOT, 0]];
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [key, p] = next;
       for (const m of movesAt(rep, key))
         if (!plies.has(m.to)) {
           plies.set(m.to, p + 1);
-          queue.push(m.to);
+          queue.push([m.to, p + 1]);
         }
     }
     plyCache.set(rep.positions, plies);
@@ -322,8 +321,7 @@ export function reachable(
 ): Set<string> {
   const seen = new Set<string>([root]);
   const stack = [root];
-  while (stack.length) {
-    const key = stack.pop()!;
+  for (let key = stack.pop(); key !== undefined; key = stack.pop()) {
     for (const m of positions[key] ?? []) {
       if (!seen.has(m.to)) {
         seen.add(m.to);
@@ -413,8 +411,7 @@ export function findPath(rep: Repertoire, target: string): PathStep[] | null {
   const prev = new Map<string, { from: string; move: RepMove }>();
   const queue = [ROOT];
   const seen = new Set([ROOT]);
-  while (queue.length) {
-    const key = queue.shift()!;
+  for (let key = queue.shift(); key !== undefined; key = queue.shift()) {
     for (const m of movesAt(rep, key)) {
       if (seen.has(m.to)) continue;
       seen.add(m.to);
@@ -422,8 +419,8 @@ export function findPath(rep: Repertoire, target: string): PathStep[] | null {
       if (m.to === target) {
         const path: PathStep[] = [];
         let cur = target;
-        while (cur !== ROOT) {
-          const p = prev.get(cur)!;
+        // The root has no entry in `prev`, so the walk ends there.
+        for (let p = prev.get(cur); p; p = prev.get(cur)) {
           path.unshift({
             san: p.move.san,
             uci: p.move.uci,

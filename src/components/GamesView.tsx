@@ -28,7 +28,7 @@ import {
 import { t, useLang } from "../lib/i18n";
 import { fetchLichessGamesByIds } from "../lib/lichessGames";
 import { cardFromMoment, mistakeId } from "../lib/mistakes";
-import { activeProfile, useApp } from "../lib/store";
+import { activeProfile, type Profile, useApp } from "../lib/store";
 import { themesOf } from "../lib/themes";
 import {
   keepAwakeWanted,
@@ -54,8 +54,9 @@ export function GamesView() {
   const game = useGames((s) =>
     openId ? s.data.games.find((g) => g.id === openId) : undefined,
   );
+  const profile = useApp(activeProfile);
   if (openId && game) return <GameReview key={game.id} game={game} />;
-  return <GamesList />;
+  return profile ? <GamesList profile={profile} /> : null;
 }
 
 /** A moment of a game that could become a training card. */
@@ -87,8 +88,7 @@ export function suggestionsFor(
   return out;
 }
 
-function GamesList() {
-  const profile = useApp(activeProfile)!;
+function GamesList({ profile }: { profile: Profile }) {
   const mistakes = useApp((s) => s.data.mistakes);
   const all = useGames((s) => s.data);
   const queue = useAnalysisQueue();
