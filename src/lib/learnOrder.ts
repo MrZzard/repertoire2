@@ -7,19 +7,51 @@
 // With whole lines on, a batch follows one line: the next new moves, in line order, of the most often met line that
 // still has some (Practice lines' order). It ends where the line ends, so it never holds moves of two lines. New moves
 // on no line, if any, come last, in tree order.
+//
+// A card that goes on from the new move taught just before it (the path to its position goes through where that move
+// led) replays only the opponent's last move; any other card, the first of a session included, replays its whole line.
 import {
   type LineStep,
   positionReach,
   practiceLines,
   type ShareOf,
 } from "./practiceLines";
-import { edgeId, type Repertoire, ROOT } from "./repertoire";
+import { edgeId, findPath, movesAt, type Repertoire, ROOT } from "./repertoire";
 import type { TrainItem } from "./srs";
 import { unlearnedMoves } from "./today";
 
+/** A new move to teach, with how much of its line the board replays before asking for it. */
+export type LearnItem = TrainItem & { replay: "line" | "last" };
+
 /** The next new moves to teach, at most `size` (3). Reads nothing but its arguments, so one `shareOf` keeps a session's
- *  order. */
+ *  order. `after` is the last new move taught before this batch, none for a session's first. */
 export function learnBatch(
+  rep: Repertoire,
+  shareOf: ShareOf,
+  opts: { wholeLines: boolean; size?: number; after?: TrainItem },
+): LearnItem[] {
+  const items = nextNewMoves(rep, shareOf, opts);
+  return items.map((item, n) => {
+    const previous = n ? items[n - 1] : opts.after;
+    const goesOn = previous && continues(rep, previous, item);
+    return { ...item, replay: goesOn ? "last" : "line" };
+  });
+}
+
+/** Whether the path to `next`'s position (the move order the board shows) goes through the position `previous` led to. */
+function continues(
+  rep: Repertoire,
+  previous: TrainItem,
+  next: TrainItem,
+): boolean {
+  const led = movesAt(rep, previous.from).find(
+    (m) => m.uci === previous.uci,
+  )?.to;
+  return !!findPath(rep, next.from)?.some((s) => s.to === led);
+}
+
+/** The next new moves in learning order, at most `size` (3). */
+function nextNewMoves(
   rep: Repertoire,
   shareOf: ShareOf,
   opts: { wholeLines: boolean; size?: number },

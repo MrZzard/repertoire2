@@ -376,6 +376,40 @@ describe("TRAIN-TESTS: Review by cards", { tags: ["acceptance"] }, () => {
     expect(screen.getByRole("heading").textContent).toBe("Session complete 🎉");
   });
 
+  it("replay-line: a new card that replays its line shows the start position, then each move 450 ms apart, then asks for the move", async () => {
+    const [, nf3] = cards("learn");
+    await reviewCards([{ ...nf3, replay: "line" }]);
+    expect(shown()).toBe(START_KEY);
+    await advance(449);
+    expect(shown()).toBe(START_KEY);
+    await advance(1);
+    expect(shown()).toBe(keyAfter(["e4"]));
+    expect(text()).not.toContain("New move: play Nf3");
+    await advance(450);
+    expect(shown()).toBe(keyAfter(["e4", "e5"]));
+    expect(text()).toContain("New move: play Nf3");
+  });
+  it("replay-line: a new card that continues shows only the opponent's last move", async () => {
+    const [, nf3] = cards("learn");
+    await reviewCards([{ ...nf3, replay: "last" }]);
+    expect(shown()).toBe(keyAfter(["e4"]));
+    await advance(450);
+    expect(shown()).toBe(keyAfter(["e4", "e5"]));
+    expect(text()).toContain("New move: play Nf3");
+  });
+  it("bound-other-sessions: the recall test of a card that replayed its line shows only the last move", async () => {
+    const [, nf3] = cards("learn");
+    await reviewCards([{ ...nf3, replay: "line" }]);
+    await advance(900);
+    await youPlay("g1", "f3");
+    expect(text()).toContain("Remember it!");
+    await advance(700);
+    expect(shown()).toBe(keyAfter(["e4"]));
+    await advance(450);
+    expect(shown()).toBe(keyAfter(["e4", "e5"]));
+    expect(text()).not.toContain("New move");
+  });
+
   it("TRAIN-TESTS: rendered again after the end, the score is still handed over once", async () => {
     const onDone = vi.fn();
     const again = await reviewCards(cards("review").slice(1), onDone);
@@ -570,6 +604,31 @@ describe("TRAIN-TESTS: Today", { tags: ["acceptance"] }, () => {
     await youPlay("e2", "e4");
     await advance(1000);
     expect(loadShareOf).toHaveBeenCalledTimes(1);
+  });
+
+  it("bound-interface: the next batch's first card continues from the last card of the batch before", async () => {
+    const opening = ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "d3"];
+    const rep = repOf("white", opening);
+    keep(rep);
+    render(<LearnNewMoves repId={rep.id} onExit={() => {}} />);
+    await advance(0);
+    /** The card on screen set up after `wait` ms, answered, and the next one coming. */
+    const play = async (wait: number, from: string, to: string) => {
+      await advance(wait);
+      await youPlay(from, to);
+      await advance(700);
+    };
+    // The first batch, e4, Nf3 and Bc4: each taught, then each asked once more.
+    for (let round = 0; round < 2; round++) {
+      await play(50, "e2", "e4");
+      await play(450, "g1", "f3");
+      await play(450, "f1", "c4");
+    }
+    // The next batch's d3 goes on from Bc4: only the opponent's 4...Nf6 is played.
+    await advance(0);
+    expect(shown()).toBe(keyAfter(opening.slice(0, 5)));
+    await advance(450);
+    expect(text()).toContain("New move: play d3");
   });
 
   it("TRAIN-TESTS: each part of today's session selects its repertoire", async () => {
