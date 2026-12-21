@@ -658,9 +658,10 @@ export function applyCourses() {
         t.to === "tactic-test"
       ) {
         const source = `${course.name} · ${ch.title}`;
-        const ps = items
+        const puzzleItems = items
           .filter((i) => i.kind === "puzzle")
-          .map((i) => tpuzzleFrom(course, i, source));
+          .map((item) => ({ item, p: tpuzzleFrom(course, item, source) }));
+        const ps = puzzleItems.map(({ p }) => p);
         for (const p of ps) byId.set(p.id, p);
         if (t.to === "tactic-test") {
           if (ps.length)
@@ -685,21 +686,20 @@ export function applyCourses() {
         tactics[theme] ??= { learn: [], test: [] };
         const pool2 = tactics[theme];
         for (const item of items) {
-          if (item.kind === "lesson") {
-            tLessons[theme] ??= [];
-            tLessons[theme].push({
-              id: itemKey(course, item),
-              title: item.title,
-              fen: item.fen,
-              notes: item.notes,
-              sans: item.sans,
-              source,
-            });
-          } else {
-            const p = byId.get(itemKey(course, item))!;
-            p.themes = [theme];
-            (item.test ? pool2.test : pool2.learn).push(p);
-          }
+          if (item.kind !== "lesson") continue;
+          tLessons[theme] ??= [];
+          tLessons[theme].push({
+            id: itemKey(course, item),
+            title: item.title,
+            fen: item.fen,
+            notes: item.notes,
+            sans: item.sans,
+            source,
+          });
+        }
+        for (const { item, p } of puzzleItems) {
+          p.themes = [theme];
+          (item.test ? pool2.test : pool2.learn).push(p);
         }
       } else if (t.to === "mate" || t.to === "mate-new") {
         const theme = t.to === "mate" ? t.theme : slugTheme(course, ch);

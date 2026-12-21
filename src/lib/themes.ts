@@ -99,7 +99,8 @@ function isFork(after: Chess, to: Square, piece: Piece): boolean {
   );
   let targets = 0;
   for (const sq of hit) {
-    const role = after.board.getRole(sq)!;
+    const role = after.board.getRole(sq);
+    if (!role) continue;
     if (
       role === "king" ||
       (role !== "pawn" && VALUE[role] >= Math.max(3, VALUE[piece.role]))
@@ -121,13 +122,15 @@ function isPin(after: Chess, to: Square, piece: Piece): boolean {
   const occupied = after.board.occupied;
   const first = attacks(piece, to, occupied).intersect(after.board[enemy]);
   for (const sq of first) {
-    const front = after.board.getRole(sq)!;
+    const front = after.board.getRole(sq);
+    if (!front) continue;
     const behind = attacks(piece, to, occupied.without(sq))
       .diff(attacks(piece, to, occupied))
       .intersect(after.board[enemy]);
     for (const b of behind) {
       if (!between(to, b).has(sq)) continue;
-      const back = after.board.getRole(b)!;
+      const back = after.board.getRole(b);
+      if (!back) continue;
       if (
         (back === "king" && front !== "pawn") ||
         VALUE[back] > VALUE[front] + 1

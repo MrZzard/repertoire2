@@ -195,6 +195,7 @@ export function HomeView() {
     if (view === "train") useApp.getState().setTrainDeck("repertoire");
     setView(view);
   };
+  const importing = reps.find((r) => r.id === importingId);
 
   return (
     <div className="stack studio-home" style={{ gap: 26 }}>
@@ -438,11 +439,8 @@ export function HomeView() {
           onClose={() => setDeleting(null)}
         />
       )}
-      {importingId && reps.find((r) => r.id === importingId) && (
-        <ImportPgnDialog
-          rep={reps.find((r) => r.id === importingId)!}
-          onClose={() => setImportingId(null)}
-        />
+      {importing && (
+        <ImportPgnDialog rep={importing} onClose={() => setImportingId(null)} />
       )}
     </div>
   );
@@ -585,7 +583,7 @@ function DeleteRepertoireDialog({
 
 export function NewRepertoireDialog({ onClose }: { onClose: () => void }) {
   useLang();
-  const profileId = useApp((s) => s.data.activeProfileId)!;
+  const profileId = useApp((s) => s.data.activeProfileId);
   const { addRepertoire, setView, showToast } = useApp.getState();
   const [name, setName] = useState("");
   const [side, setSide] = useState<Side>("white");
@@ -594,6 +592,8 @@ export function NewRepertoireDialog({ onClose }: { onClose: () => void }) {
   const id = useId();
 
   const create = () => {
+    // A repertoire belongs to a player; the app shows no home screen before there is one.
+    if (!profileId) return;
     let rep = newRepertoire(
       profileId,
       name.trim() || t(side === "white" ? "hv.white" : "hv.black"),

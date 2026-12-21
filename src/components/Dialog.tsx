@@ -44,7 +44,8 @@ export function Dialog({
   const [open, setOpen] = useState(false);
 
   useLayoutEffect(() => {
-    const d = ref.current!;
+    const d = ref.current;
+    if (!d) return;
     const opener =
       document.activeElement instanceof HTMLElement
         ? document.activeElement

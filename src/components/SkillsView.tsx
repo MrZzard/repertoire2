@@ -88,7 +88,7 @@ export function SkillsView() {
 }
 
 function StartRating() {
-  const update = useApp((s) => s.updateTactics);
+  const start = useApp((s) => s.startTactics);
   const [rating, setRating] = useState(1500);
   return (
     <section className="card card-pad stack" style={{ maxWidth: 640 }}>
@@ -112,7 +112,7 @@ function StartRating() {
           type="button"
           className="btn primary"
           onClick={() =>
-            update(() => newProgress(Math.min(2800, Math.max(600, rating))))
+            start(newProgress(Math.min(2800, Math.max(600, rating))))
           }
         >
           {t("sk.startWith", { n: rating })}

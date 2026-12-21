@@ -13,7 +13,8 @@ import {
   startingPosition,
 } from "chessops/pgn";
 import { makeSanAndPlay, parseSan } from "chessops/san";
-import { makeUci, parseUci } from "chessops/util";
+import type { Move } from "chessops/types";
+import { makeUci } from "chessops/util";
 import type { Side } from "../chess";
 
 export interface CourseShape {
@@ -190,6 +191,7 @@ export function parseCourse(pgn: string): ParsedCourse {
     // Main line, with the author's text, until the first move this app cannot read ("--", "Z0", a typo).
     const pos = start.clone();
     const plies: {
+      move: Move;
       uci: string;
       san: string;
       bad: boolean;
@@ -218,6 +220,7 @@ export function parseCourse(pgn: string): ParsedCourse {
       const uci = makeUci(m);
       const san = makeSanAndPlay(pos, m);
       plies.push({
+        move: m,
         uci,
         san,
         bad: !!main.data.nags?.some((n) => BAD_NAGS.has(n)),
@@ -256,7 +259,7 @@ export function parseCourse(pgn: string): ParsedCourse {
         : 0;
     const offset = plies.length >= 2 && (plies[0].bad || swing <= -150) ? 1 : 0;
     const puzzlePos = start.clone();
-    for (let i = 0; i < offset; i++) puzzlePos.play(parseUci(plies[i].uci)!);
+    for (let i = 0; i < offset; i++) puzzlePos.play(plies[i].move);
     // The solution: at most three of your moves, ending with yours (the rest is shown afterwards).
     let line = plies.slice(offset);
     // A mating line is played to the mate (up to six moves); other lines stop after your third move.

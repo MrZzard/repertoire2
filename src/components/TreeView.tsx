@@ -178,9 +178,13 @@ function boxWidth(label: string, extra?: string) {
 }
 
 export function TreeView() {
+  const rep = useApp(activeRep);
+  const profile = useApp(activeProfile);
+  return rep && profile ? <Tree rep={rep} profile={profile} /> : null;
+}
+
+function Tree({ rep, profile }: { rep: Repertoire; profile: Profile }) {
   useLang();
-  const rep = useApp(activeRep)!;
-  const profile = useApp(activeProfile)!;
   const { updateRep, showToast, undoLast, goToKey } = useApp.getState();
 
   const [depth, setDepth] = useState(10); // plies open by default
@@ -211,7 +215,7 @@ export function TreeView() {
   useEffect(() => {
     if (showNames) void loadOpenings();
   }, [showNames]);
-  const names = showNames && !!openings;
+  const names = showNames ? openings : null;
   // The explorer cache as the layout last read it: replaced once more statistics are warmed, so the layout reads again.
   const [cache, setCache] = useState({ peek: peekCache });
   const [dialog, setDialog] = useState<{
@@ -313,7 +317,7 @@ export function TreeView() {
       // A move that reaches a newly named opening position carries that name; its branch inherits it.
       // The list sometimes gives a later position a more general name (1.e4 c5 2.Nf3 d6 is "Modern Variations",
       // 3.d4 only "Sicilian Defense"): that is no new opening, the branch keeps its more specific name.
-      const o = names ? openings!.get(n.to) : undefined;
+      const o = names?.get(n.to);
       const named =
         o && o.name !== parentName && !parentName?.startsWith(o.name)
           ? o
@@ -460,18 +464,7 @@ export function TreeView() {
       width: right + PAD,
       height: levelY[maxCol] + BOX_H / 2 + PAD,
     };
-  }, [
-    tree,
-    depth,
-    toggled,
-    showGaps,
-    rep,
-    profile,
-    cache,
-    orientation,
-    names,
-    openings,
-  ]);
+  }, [tree, depth, toggled, showGaps, rep, profile, cache, orientation, names]);
 
   const toggle = (id: string) =>
     setToggled((s) => {
@@ -645,25 +638,24 @@ export function TreeView() {
     left: number;
     top: number;
     moved: boolean;
-    dist?: number;
-    zoom?: number;
+    pinch?: { dist: number; zoom: number };
   } | null>(null);
   const swallowClick = useRef(false);
   const [dragging, setDragging] = useState(false);
-  const startPan = (x: number, y: number) => {
-    const el = scroller.current!;
+  const startPan = (el: HTMLElement, x: number, y: number, moved: boolean) => {
     gesture.current = {
       x,
       y,
       left: el.scrollLeft,
       top: el.scrollTop,
-      moved: false,
+      moved,
     };
   };
-  const onPointerDown = (e: React.PointerEvent) => {
+  const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.current.size === 1) startPan(e.clientX, e.clientY);
+    if (pointers.current.size === 1)
+      startPan(e.currentTarget, e.clientX, e.clientY, false);
     else if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
       gesture.current = {
@@ -672,20 +664,23 @@ export function TreeView() {
         left: 0,
         top: 0,
         moved: true,
-        dist: Math.hypot(a.x - b.x, a.y - b.y),
-        zoom: zoomRef.current,
+        pinch: {
+          dist: Math.hypot(a.x - b.x, a.y - b.y),
+          zoom: zoomRef.current,
+        },
       };
     }
   };
-  const onPointerMove = (e: React.PointerEvent) => {
+  const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (!pointers.current.has(e.pointerId) || !gesture.current) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const g = gesture.current;
-    const el = scroller.current!;
-    if (pointers.current.size >= 2 && g.dist) {
+    const el = e.currentTarget;
+    if (pointers.current.size >= 2 && g.pinch?.dist) {
       const [a, b] = [...pointers.current.values()];
       const r = el.getBoundingClientRect();
-      zoomTo(g.zoom! * (Math.hypot(a.x - b.x, a.y - b.y) / g.dist), {
+      const { dist, zoom } = g.pinch;
+      zoomTo(zoom * (Math.hypot(a.x - b.x, a.y - b.y) / dist), {
         x: (a.x + b.x) / 2 - r.left,
         y: (a.y + b.y) / 2 - r.top,
       });
@@ -702,14 +697,13 @@ export function TreeView() {
       el.scrollTop = g.top - dy;
     }
   };
-  const onPointerEnd = (e: React.PointerEvent) => {
+  const onPointerEnd = (e: React.PointerEvent<HTMLElement>) => {
     if (!pointers.current.delete(e.pointerId)) return;
     if (gesture.current?.moved) swallowClick.current = true;
     if (pointers.current.size === 1) {
       // From a pinch back to one finger: go on panning from here.
       const [p] = [...pointers.current.values()];
-      startPan(p.x, p.y);
-      gesture.current!.moved = true;
+      startPan(e.currentTarget, p.x, p.y, true);
     } else if (!pointers.current.size) {
       gesture.current = null;
       setDragging(false);
@@ -717,8 +711,11 @@ export function TreeView() {
     }
   };
 
-  const allIds = () =>
-    [...byId.values()].filter((n) => n.children.length).map((n) => n.id);
+  /** The moves `keep` picks among those with moves after them. */
+  const branches = (keep: (n: TreeNode) => boolean) =>
+    [...byId.values()]
+      .filter((n) => n.children.length && keep(n))
+      .map((n) => n.id);
 
   return (
     <div className="tree-layout">
@@ -754,9 +751,7 @@ export function TreeView() {
             type="button"
             className="btn sm ghost"
             onClick={() =>
-              setToggled(
-                new Set(allIds().filter((id) => byId.get(id)!.ply < depth - 1)),
-              )
+              setToggled(new Set(branches((n) => n.ply < depth - 1)))
             }
             title={t("tv2.collapseAll")}
           >
@@ -1107,7 +1102,6 @@ function tidy(
   room: (n: LNode) => { lo: number; hi: number },
   gap: { siblings: number; cousins: number },
 ) {
-  const rel = new Map<LNode, number>();
   // Returns the outline of a branch per level below its root: leftmost and rightmost edge, relative to the root.
   const outline = (n: LNode): { l: number[]; r: number[] } => {
     const own = room(n);
@@ -1134,18 +1128,22 @@ function tidy(
       }
     }
     const mid = (offsets[0] + offsets[offsets.length - 1]) / 2;
-    for (const [i, c] of n.children.entries()) rel.set(c, offsets[i] - mid);
+    // Relative to the parent until `place` adds the parent's place.
+    for (const [i, c] of n.children.entries()) c.b = offsets[i] - mid;
     return {
       l: [own.lo, ...l.map((v) => v - mid)],
       r: [own.hi, ...r.map((v) => v - mid)],
     };
   };
   outline(root);
-  const place = (n: LNode, b: number) => {
-    n.b = b;
-    for (const c of n.children) place(c, b + rel.get(c)!);
+  const place = (n: LNode) => {
+    for (const c of n.children) {
+      c.b += n.b;
+      place(c);
+    }
   };
-  place(root, 0);
+  root.b = 0;
+  place(root);
 }
 
 function Edges({

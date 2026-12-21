@@ -459,7 +459,7 @@ export function interleave<T>(groups: T[][], rand = Math.random): T[] {
     const pick = options.length
       ? options.reduce((a, b) => (pools[b].length > pools[a].length ? b : a))
       : pools.findIndex((p) => p.length);
-    out.push(pools[pick].pop()!);
+    out.push(...pools[pick].splice(-1));
     last = pick;
   }
   return out;

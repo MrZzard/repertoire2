@@ -150,6 +150,9 @@ export async function maiaPredict(
   const pos = posFromFen(keyToFen(positionKey));
   const legal = legalMoves(pos);
   if (!legal.length) return { moves: [], whiteWin: 0.5 };
+  // Maia can be removed while this call waited for it to load.
+  const w = worker;
+  if (!w) throw new Error(t("ms.maiaStopped", { detail: "" }));
   const tokens = encodeBoard(pos);
   const id = ++seq;
   const out = await new Promise<{ move: Float32Array; value: Float32Array }>(
@@ -168,7 +171,7 @@ export async function maiaPredict(
           reject(e);
         },
       });
-      worker!.postMessage(
+      w.postMessage(
         { type: "run", id, tokens: tokens.buffer, eloSelf, eloOppo },
         [tokens.buffer],
       );

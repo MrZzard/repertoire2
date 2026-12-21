@@ -28,7 +28,8 @@ export function encodeBoard(pos: Chess): Float32Array {
   const flip = pos.turn === "black";
   const t = new Float32Array(64 * 12);
   for (const sq of pos.board.occupied) {
-    const piece = pos.board.get(sq)!;
+    const piece = pos.board.get(sq);
+    if (!piece) continue;
     const own = piece.color === pos.turn;
     const channel = ROLES.indexOf(piece.role) + (own ? 0 : 6);
     t[(flip ? mirror(sq) : sq) * 12 + channel] = 1;
@@ -53,7 +54,8 @@ export function legalMoves(pos: Chess): LegalMove[] {
   const out: LegalMove[] = [];
   const ctx = pos.ctx();
   for (const [from, dests] of pos.allDests(ctx)) {
-    const piece = pos.board.get(from)!;
+    const piece = pos.board.get(from);
+    if (!piece) continue;
     for (const to of dests) {
       const castle =
         piece.role === "king" && pos.board.get(to)?.color === pos.turn;

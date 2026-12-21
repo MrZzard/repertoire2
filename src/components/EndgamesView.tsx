@@ -390,6 +390,7 @@ function SectionCard({
     (d) => drillStatus(progress.drills[d.id]) === "mastered",
   ).length;
   const lessons = lessonsFor(section.id);
+  const firstPuzzles = section.puzzles?.[0];
   return (
     <div className={`card card-pad stack eg-section ${done ? "done" : ""}`}>
       <div className="row" style={{ alignItems: "flex-start" }}>
@@ -454,11 +455,11 @@ function SectionCard({
           {open ? t("egv.hideMethod") : t("egv.method")}
           {lessons.length ? ` (+${lessons.length})` : ""}
         </button>
-        {section.puzzles?.[0] && (
+        {firstPuzzles && (
           <button
             type="button"
             className="btn sm ghost"
-            onClick={() => onPuzzles(section.puzzles![0])}
+            onClick={() => onPuzzles(firstPuzzles)}
             title={t("egv.puzzlesTitle")}
           >
             {t("egv.puzzles")}
@@ -507,15 +508,16 @@ function DrillRow({
   const r = progress.drills[drill.id];
   const status = drillStatus(r);
   const label =
-    status === "new"
+    // Without a record a drill is new.
+    !r || status === "new"
       ? t("egv.new")
       : status === "due"
-        ? r && r.box >= MASTERED_BOX
+        ? r.box >= MASTERED_BOX
           ? t("egv.dueUpkeep")
           : t("egv.practiseAgainL")
         : status === "mastered"
-          ? t("egv.masteredDue", { due: formatDue(r!.due) })
-          : t("egv.inARow", { n: r!.box });
+          ? t("egv.masteredDue", { due: formatDue(r.due) })
+          : t("egv.inARow", { n: r.box });
   return (
     <button
       type="button"

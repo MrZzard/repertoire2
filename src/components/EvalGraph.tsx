@@ -60,8 +60,8 @@ export function EvalGraph({
   const line = `M${points.join(" L")}`;
   const mid = PAD_TOP + plotH / 2;
 
-  const indexAt = (clientX: number) => {
-    const r = box.current!.getBoundingClientRect();
+  const indexAt = (graph: Element, clientX: number) => {
+    const r = graph.getBoundingClientRect();
     return Math.max(
       0,
       Math.min(n, Math.round(((clientX - r.left) / r.width) * n)),
@@ -69,15 +69,15 @@ export function EvalGraph({
   };
 
   const shown = hover ?? null;
+  const moment =
+    shown === null ? undefined : moments.find((m) => m.ply === shown - 1);
   const label =
     shown === null
       ? null
       : shown === 0
         ? t("eg.start", { eval: formatEval(evals[0]) })
         : `${moveNo(shown - 1)}${moves[shown - 1]} · ${formatEval(evals[shown])}${
-            moments.find((m) => m.ply === shown - 1)
-              ? ` · ${JUDGMENT_NAMES[moments.find((m) => m.ply === shown - 1)!.kind]}`
-              : ""
+            moment ? ` · ${JUDGMENT_NAMES[moment.kind]}` : ""
           }`;
 
   const phaseMarks = [
@@ -91,9 +91,9 @@ export function EvalGraph({
     <div
       ref={box}
       className="eval-graph"
-      onPointerMove={(e) => setHover(indexAt(e.clientX))}
+      onPointerMove={(e) => setHover(indexAt(e.currentTarget, e.clientX))}
       onPointerLeave={() => setHover(null)}
-      onClick={(e) => onSelect(indexAt(e.clientX))}
+      onClick={(e) => onSelect(indexAt(e.currentTarget, e.clientX))}
       onKeyDown={(e) => {
         const next = stepIndex(e.key, current, n);
         if (next === null) return;

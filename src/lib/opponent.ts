@@ -93,8 +93,8 @@ export async function chooseOpponentMove(
             prepared.map((m, i) => ({ to: m.to, share: popularity[i] / sum })),
           )
         : popularity;
-    const pick = weighted(prepared.map((m, i) => ({ item: m, w: w[i] })))!;
-    const move = playSan(key, pick.san);
+    const pick = weighted(prepared.map((m, i) => ({ item: m, w: w[i] })));
+    const move = pick && playSan(key, pick.san);
     if (move) return { move, source: "repertoire" };
   }
 
@@ -102,9 +102,10 @@ export async function chooseOpponentMove(
   if (stats && total >= MIN_GAMES && stats.moves.length) {
     const pick = weighted(
       stats.moves.map((m) => ({ item: m, w: totalGames(m) })),
-    )!;
-    const move = playSan(key, pick.san);
-    if (move) return { move, source: "database", p: totalGames(pick) / total };
+    );
+    const move = pick && playSan(key, pick.san);
+    if (pick && move)
+      return { move, source: "database", p: totalGames(pick) / total };
   }
 
   // 3. Maia.

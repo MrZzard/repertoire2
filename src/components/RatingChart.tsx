@@ -89,8 +89,9 @@ export function RatingChart({
       .map(({ p, k }) => `${x(k).toFixed(1)},${y(p.rating - p.rd).toFixed(1)}`)
       .join(" L");
 
-  const near = (clientX: number) => {
-    const r = box.current!.getBoundingClientRect();
+  const last = pts[pts.length - 1];
+  const near = (el: HTMLElement, clientX: number) => {
+    const r = el.getBoundingClientRect();
     const k = Math.round(
       ((clientX - r.left - L) / (width - L - R)) * (pts.length - 1),
     );
@@ -111,10 +112,10 @@ export function RatingChart({
       <div
         ref={box}
         className="trend rating-chart"
-        onPointerMove={(e) => setHover(near(e.clientX))}
+        onPointerMove={(e) => setHover(near(e.currentTarget, e.clientX))}
         onPointerLeave={() => setHover(null)}
         onClick={(e) => {
-          const p = pts[near(e.clientX)];
+          const p = pts[near(e.currentTarget, e.clientX)];
           if (p.id) openGame(p.id);
         }}
         onKeyDown={(e) => {
@@ -134,7 +135,7 @@ export function RatingChart({
         tabIndex={0}
         aria-label={t("rc.aria", {
           a: pts[0].rating,
-          b: Math.round(pts.at(-1)!.rating),
+          b: Math.round(last.rating),
         })}
         aria-valuemin={0}
         aria-valuemax={pts.length - 1}
@@ -184,13 +185,13 @@ export function RatingChart({
           </text>
           <text x={width - R} y={H - 4} className="axis" textAnchor="end">
             {pts.length - 1} {pts.length === 2 ? "game" : "games"} ·{" "}
-            {formatDate(pts.at(-1)!.at)}
+            {formatDate(last.at)}
           </text>
         </svg>
-        {h && (
+        {h && hover !== null && (
           <div
             className="trend-tip"
-            style={{ left: Math.min(width - 190, Math.max(0, x(hover!) - 90)) }}
+            style={{ left: Math.min(width - 190, Math.max(0, x(hover) - 90)) }}
           >
             {h.id ? (
               <>

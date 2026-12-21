@@ -286,11 +286,11 @@ function useBoardFit(ref: React.RefObject<HTMLDivElement | null>) {
     );
     const pad = () => {
       const on =
-        !!sticky &&
+        sticky &&
         window.matchMedia("(max-width: 900px)").matches &&
         getComputedStyle(sticky).position === "sticky";
       root.style.scrollPaddingTop = on
-        ? `${Math.round(topBar() + sticky!.getBoundingClientRect().height + 8)}px`
+        ? `${Math.round(topBar() + sticky.getBoundingClientRect().height + 8)}px`
         : "";
     };
     pad();

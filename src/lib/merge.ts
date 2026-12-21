@@ -51,12 +51,8 @@ function unionBy<T extends Stamped>(
     const x = byId.get(y.id);
     byId.set(y.id, x ? pick(x, y) : y);
   }
-  // Keep the local order, append new ones.
-  const order = [
-    ...a.map((x) => x.id),
-    ...b.filter((y) => !a.some((x) => x.id === y.id)).map((y) => y.id),
-  ];
-  return order.map((id) => byId.get(id)!);
+  // A map keeps the order ids went in: the local order, then the new ones.
+  return [...byId.values()];
 }
 
 const newer = <T extends Stamped>(x: T, y: T) =>
@@ -158,9 +154,11 @@ function mergeContent(
         if (comment) move.comment = comment;
         if (nags?.length) move.nags = nags;
         out.push(move);
-      } else if (!b) {
-        out.push((l ?? r)!); // added on one side
-      } // else: it was there before and one side deleted it
+      } else {
+        const one = l ?? r; // the side that has it (every uci here comes from one of them)
+        if (one && !b) out.push(one); // added on one side
+        // else: it was there before and one side deleted it
+      }
     }
     if (out.length) positions[key] = out;
   }

@@ -521,9 +521,10 @@ export function MistakeSession({
     if (phase === "threat") {
       const nullKey = nullMoveKey(card.key);
       const m = nullKey ? moveFromBoard(nullKey, orig, dest) : null;
-      if (!m) return;
+      const threat = card.threat?.[0];
+      if (!m || !threat) return;
       const plain = (x: string) => x.replace(/[+#]/g, "");
-      const ok = plain(m.san) === plain(card.threat![0]);
+      const ok = plain(m.san) === plain(threat);
       setThreatOk(ok);
       setTried(m.san);
       setPos(m.to);
@@ -657,6 +658,7 @@ export function MistakeSession({
   }
 
   const no = moveNo(card.line.length);
+  const threat = card.threat?.[0];
   const finished = phase === "good" || phase === "revealed";
   return (
     <div className="train">
@@ -710,10 +712,8 @@ export function MistakeSession({
           >
             {phase === "threat"
               ? t("mt.threatQ", { move: `${no}${card.played}` })
-              : phase === "intro" && threatOk !== null
-                ? t(threatOk ? "mt.threatYes" : "mt.threatNo", {
-                    threat: card.threat![0],
-                  })
+              : phase === "intro" && threatOk !== null && threat
+                ? t(threatOk ? "mt.threatYes" : "mt.threatNo", { threat })
                 : phase === "checking"
                   ? t("mt.checking", { move: tried ?? "" })
                   : phase === "good"
@@ -732,8 +732,8 @@ export function MistakeSession({
                           : t("mt.notEnough", { move: tried ?? "" })
                         : item.retry
                           ? t("mt.onceMore", { move: card.played })
-                          : threatOk !== null
-                            ? t("mt.dealWith", { threat: card.threat![0] })
+                          : threatOk !== null && threat
+                            ? t("mt.dealWith", { threat })
                             : t("mt.findBetter", {
                                 move: `${no}${card.played}`,
                               })}

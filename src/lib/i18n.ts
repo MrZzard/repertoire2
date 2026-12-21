@@ -128,23 +128,28 @@ export function rich(
   language: Lang = current,
 ): ReactNode {
   const text = raw(key, language);
-  const stack: ReactNode[][] = [[]];
-  const tags: string[] = [];
+  const root: ReactNode[] = [];
+  // The tags opened and not closed yet, innermost last, each with the content read inside it so far.
+  const open: { tag: string; children: ReactNode[] }[] = [];
+  const content = () => open.at(-1)?.children ?? root;
   let last = 0;
   let n = 0;
   for (const m of text.matchAll(TOKEN)) {
-    const top = stack[stack.length - 1];
+    const top = content();
     if (m.index > last) top.push(text.slice(last, m.index));
     last = m.index + m[0].length;
     const [tok, name, one, other] = m;
     if (tok.length === 3 && tok[0] === "<") {
-      tags.push(tok[1]);
-      stack.push([]);
+      open.push({ tag: tok[1], children: [] });
     } else if (tok[1] === "/") {
-      const children = stack.pop()!;
-      const tag = tags.pop()!;
+      const closed = open.pop();
+      if (!closed) {
+        top.push(tok); // a closing tag with nothing open is plain text
+        continue;
+      }
+      const { tag, children } = closed;
       // <k> is a key on the keyboard.
-      stack[stack.length - 1].push(
+      content().push(
         tag === "k"
           ? createElement("span", { key: n++, className: "kbd" }, ...children)
           : createElement(tag, { key: n++ }, ...children),
@@ -162,8 +167,8 @@ export function rich(
       );
     }
   }
-  if (last < text.length) stack[stack.length - 1].push(text.slice(last));
-  return createElement(Fragment, null, ...stack[0]);
+  if (last < text.length) content().push(text.slice(last));
+  return createElement(Fragment, null, ...root);
 }
 
 /** Re-renders the component when the language changes; returns the current one. */

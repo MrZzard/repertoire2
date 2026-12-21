@@ -51,7 +51,7 @@ import {
 } from "../lib/repertoire";
 import { shapesToTokens, tokensToShapes } from "../lib/shapes";
 import { State } from "../lib/srs";
-import { activeProfile, activeRep, useApp } from "../lib/store";
+import { activeProfile, activeRep, type Profile, useApp } from "../lib/store";
 import { Board, gapArrow, moveArrow, type Shape } from "./Board";
 import { CheckTourBar } from "./CheckTour";
 import { type Choice, ChoiceDialog } from "./Dialog";
@@ -82,10 +82,15 @@ function writePref(key: string, value: unknown) {
 /** Opponent moves played in at least this share of games count as gaps when unprepared. */
 export const GAP_SHARE = LOCAL_GAP_SHARE;
 
+/** The builder of the active repertoire; nothing without one. */
 export function BuildView() {
+  const rep = useApp(activeRep);
+  const profile = useApp(activeProfile);
+  return rep && profile ? <Build rep={rep} profile={profile} /> : null;
+}
+
+function Build({ rep, profile }: { rep: Repertoire; profile: Profile }) {
   useLang();
-  const rep = useApp(activeRep)!;
-  const profile = useApp(activeProfile)!;
   const line = useApp((s) => s.line);
   const ply = useApp((s) => s.ply);
   const {
@@ -802,12 +807,12 @@ function RepMoves({
               <i className={`side-dot ${turnOfKey(positionKey)}`} />
               {m.san}
               <Nags nags={m.nags} />
-              {label?.symbol && (
+              {flag && label?.symbol && (
                 <span
                   className="tone-gap"
                   title={t("bv.engineWorse", {
-                    pawns: (flag!.loss / 100).toFixed(1),
-                    best: flag!.bestSan,
+                    pawns: (flag.loss / 100).toFixed(1),
+                    best: flag.bestSan,
                   })}
                 >
                   {label.symbol}
@@ -879,7 +884,7 @@ function RepMoves({
                     onCancel={() => setEditing(null)}
                   />
                 ) : (
-                  <CommentText key={m.comment} text={m.comment!} />
+                  m.comment && <CommentText key={m.comment} text={m.comment} />
                 )}
               </div>
             )}

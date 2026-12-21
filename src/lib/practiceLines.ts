@@ -84,14 +84,15 @@ function bestWays(
   const done = new Set<string>();
   const heap = new Heap();
   heap.push(1, start);
-  for (let key = heap.pop(); key !== undefined; key = heap.pop()) {
+  // A position's first time off the heap carries its best reach.
+  for (let top = heap.pop(); top !== undefined; top = heap.pop()) {
+    const { key, r: reach } = top;
     if (done.has(key)) continue;
     done.add(key);
-    const reach = best.get(key)!.reach;
     const { f } = factorsAt(key);
     for (const m of movesAt(rep, key)) {
       if (done.has(m.to)) continue;
-      const r = reach * f.get(m.uci)!;
+      const r = reach * (f.get(m.uci) ?? 0);
       const had = best.get(m.to);
       if (!had || r > had.reach) {
         best.set(m.to, {
@@ -136,12 +137,21 @@ export function practiceLines(
   const factorsAt = memoFactors(rep, shareOf);
   const best = bestWays(rep, start, factorsAt);
 
-  const isTree = (from: string, uci: string, to: string) => {
-    const p = best.get(to)?.parent;
-    return !!p && p.from === from && p.step.uci === uci;
+  /** The best way to `to`, when it is the move `uci` from `from`. */
+  const treeWay = (from: string, uci: string, to: string) => {
+    const w = best.get(to);
+    return w?.parent?.from === from && w.parent.step.uci === uci
+      ? w
+      : undefined;
   };
+  const isTree = (from: string, uci: string, to: string) =>
+    treeWay(from, uci, to) !== undefined;
+  /** The moves on from `key` that are best ways, each with its reach. */
   const treeChildren = (key: string) =>
-    movesAt(rep, key).filter((m) => isTree(key, m.uci, m.to));
+    movesAt(rep, key).flatMap((c) => {
+      const w = treeWay(key, c.uci, c.to);
+      return w ? [{ c, r: w.reach }] : [];
+    });
 
   const measure = (steps: LineStep[]) => {
     let reach = 1;
@@ -178,9 +188,7 @@ export function practiceLines(
       const seen = new Set(onPath).add(m.to);
       let at = m.to;
       for (;;) {
-        const next = treeChildren(at)
-          .map((c) => ({ c, r: best.get(c.to)!.reach }))
-          .sort((a, b) => b.r - a.r)[0]?.c;
+        const next = treeChildren(at).sort((a, b) => b.r - a.r)[0]?.c;
         if (!next || seen.has(next.to)) break;
         steps.push({
           from: at,
@@ -219,11 +227,12 @@ class Heap {
       i = p;
     }
   }
-  pop(): string | undefined {
+  /** The position with the highest reach, taken off the heap. */
+  pop(): { key: string; r: number } | undefined {
     const a = this.items;
-    if (!a.length) return undefined;
-    const top = a[0];
-    const last = a.pop()!;
+    const last = a.pop();
+    if (!last) return undefined;
+    const top = a.length ? a[0] : last;
     if (a.length) {
       a[0] = last;
       let i = 0;
@@ -238,7 +247,7 @@ class Heap {
         i = m;
       }
     }
-    return top.key;
+    return { key: top.key, r: top.r };
   }
   private before(x: { r: number; n: number }, y: { r: number; n: number }) {
     return x.r > y.r || (x.r === y.r && x.n < y.n);

@@ -16,8 +16,8 @@ import {
 import { formatLine } from "../lib/chess";
 import { rich, t, useLang } from "../lib/i18n";
 import { AuthRequiredError, getToken, startLogin } from "../lib/lichess";
-import { toMoves } from "../lib/repertoire";
-import type { CheckTour } from "../lib/store";
+import { type Repertoire, toMoves } from "../lib/repertoire";
+import type { CheckTour, Profile } from "../lib/store";
 import { activeProfile, activeRep, useApp } from "../lib/store";
 import {
   StatusMark,
@@ -30,10 +30,15 @@ import { ChipChoice } from "./Chip";
 import { formatPct } from "./ExplorerPanel";
 import { Icon } from "./Icon";
 
+/** The check of the active repertoire; nothing without one. */
 export function AuditView() {
+  const rep = useApp(activeRep);
+  const profile = useApp(activeProfile);
+  return rep && profile ? <Audit rep={rep} profile={profile} /> : null;
+}
+
+function Audit({ rep, profile }: { rep: Repertoire; profile: Profile }) {
   useLang();
-  const rep = useApp(activeRep)!;
-  const profile = useApp(activeProfile)!;
   const { goToSans, updateRep, setView } = useApp.getState();
 
   // 2% by default: a reply you meet in one of every fifty games with this colour. Your last choice is remembered.
@@ -437,7 +442,8 @@ export function AuditView() {
                 {visible(gapItems).map((it) => {
                   const g = gaps.gaps.find(
                     (x) => `${x.key}|${x.san}` === it.id,
-                  )!;
+                  );
+                  if (!g) return null;
                   return (
                     <button
                       type="button"
@@ -486,7 +492,8 @@ export function AuditView() {
                   {visible(endItems)
                     .slice(0, 15)
                     .map((it) => {
-                      const g = gaps.lineEnds.find((x) => x.key === it.id)!;
+                      const g = gaps.lineEnds.find((x) => x.key === it.id);
+                      if (!g) return null;
                       return (
                         <button
                           type="button"
@@ -533,7 +540,8 @@ export function AuditView() {
               ) : (
                 <div className="result-list">
                   {visible(trimItems).map((it) => {
-                    const b = gaps.rare!.find((x) => rareId(x) === it.id)!;
+                    const b = gaps.rare?.find((x) => rareId(x) === it.id);
+                    if (!b) return null;
                     const moves = toMoves(b.plies);
                     const gone = it.status.note === "deleted";
                     const kept = it.status.note === "kept";
@@ -768,7 +776,8 @@ export function AuditView() {
             )}
             <div className="result-list">
               {visible(engineItems).map((item) => {
-                const it = issues.find((x) => x.id === item.id)!;
+                const it = issues.find((x) => x.id === item.id);
+                if (!it) return null;
                 const l = lossLabel(it.flag.loss);
                 return (
                   <button

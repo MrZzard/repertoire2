@@ -164,10 +164,11 @@ function CourseGate({
     drill.course?.pending ? null : drill,
   );
   useEffect(() => {
-    if (ready) return;
+    // Only a pending course drill starts unready, and a course drill always has its position.
+    const { fen, course } = drill;
+    if (ready || !fen || !course) return;
     let alive = true;
     void (async () => {
-      const fen = drill.fen!;
       const toMove = turnOf(fen);
       const a = await assess(fen, { engineMs: 1500 }).catch(() => null);
       const outcome = a?.outcome ?? "win";
@@ -181,7 +182,7 @@ function CourseGate({
           side,
           goal,
           hold: goal === "draw" ? 10 : undefined,
-          course: { ...drill.course!, pending: false },
+          course: { ...course, pending: false },
         });
     })();
     return () => {
@@ -598,6 +599,7 @@ function DrillPlayer({
           : phase === "play"
             ? t("egr.yourMove", { side: sideName(drill.side) })
             : null;
+  const notesFen = drill.course?.bookFen ?? drill.fen;
 
   return (
     <div className="train eg-drill">
@@ -781,11 +783,11 @@ function DrillPlayer({
                 {result.attempt.wrongVerdict ? t("egr.wrongCall") : ""}
               </div>
               <div className="small">{starExplanation(result.stars)}</div>
-              {drill.course && (
+              {drill.course && notesFen && (
                 <CourseNotes
                   title={drill.title}
                   source={drill.course.source}
-                  fen={drill.course.bookFen ?? drill.fen!}
+                  fen={notesFen}
                   sans={drill.course.sans}
                   notes={drill.course.notes}
                 />

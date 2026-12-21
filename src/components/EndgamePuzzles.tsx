@@ -151,8 +151,7 @@ export function PuzzleSession({
   };
 
   /** The opponent's reply (and the end of the puzzle when the solution runs out). */
-  const advance = () => {
-    const p = puzzle!;
+  const advance = (p: Puzzle) => {
     const s = st.current;
     if (s.step >= p.solution.length) return conclude(!s.failed);
     setPhase("opponent");
@@ -181,7 +180,7 @@ export function PuzzleSession({
       s.step++;
       setNote(null);
       if (mates) return conclude(!s.failed);
-      return advance();
+      return advance(puzzle);
     }
     // Wrong: the puzzle is failed; show the move and let the rest play out.
     s.failed = true;
@@ -189,7 +188,7 @@ export function PuzzleSession({
     playSound("Defeat");
     apply(expected);
     s.step++;
-    advance();
+    advance(puzzle);
   };
 
   const hint = () => {

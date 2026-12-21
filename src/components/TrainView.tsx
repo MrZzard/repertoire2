@@ -888,7 +888,7 @@ export function ReviewSession({
         const card = useApp
           .getState()
           .data.repertoires.find((r) => r.id === rep.id)?.cards[item.id];
-        if (isLeech(card)) setLeech(card!.lapses);
+        if (card && isLeech(card)) setLeech(card.lapses);
       }
       setMistake(true);
       setRedo(false);
