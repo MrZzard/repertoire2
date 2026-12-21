@@ -52,7 +52,9 @@ describe("git hooks", { tags: ["acceptance"] }, () => {
     function setup(...args: string[]) {
       const result = git(...args);
       if (result.status !== 0) {
-        throw new Error(`git ${args.join(" ")} failed: ${result.stderr}`);
+        throw new Error(
+          `git ${args.join(" ")} failed: ${result.error?.message ?? result.stderr}`,
+        );
       }
     }
 
@@ -98,10 +100,12 @@ describe("git hooks", { tags: ["acceptance"] }, () => {
     });
 
     it("HOOK-REWRITE: an unstaged change the check leaves alone does not stop the commit", () => {
-      const commit = commitWith("", () =>
+      const commit = commitWith('console.error("stub check ran");', () =>
         writeFileSync(join(repo, "tracked.txt"), "edited, not staged\n"),
       );
       expect(commit.status).toBe(0);
+      // Without this, the test would also pass if the hook never ran.
+      expect(commit.stderr).toContain("stub check ran");
     });
   });
 });
