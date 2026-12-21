@@ -1,3 +1,11 @@
 #!/bin/sh
-# Lint is left out until Biome reports nothing (the Biome clean-up's last ticket puts it back).
-npm run -s typecheck && npm run -s test
+# Runs the full check before each commit. `npm run lint` fixes what Biome can fix in place, so a commit whose check
+# rewrote files is stopped: the rewrites are not staged, and would otherwise be left out of the commit.
+# The unstaged diff is compared before and after, so changes left unstaged on purpose don't stop the commit.
+before=$(git diff | git hash-object --stdin)
+npm run -s check || exit 1
+after=$(git diff | git hash-object --stdin)
+if [ "$before" != "$after" ]; then
+  echo "pre-commit: the check rewrote tracked files (git diff shows them). Review and stage them, then commit again." >&2
+  exit 1
+fi

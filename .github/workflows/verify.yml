@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   unit:
-    name: Typecheck and unit tests
+    name: Lint, typecheck and unit tests
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -22,6 +22,10 @@ jobs:
           node-version: "22"
           cache: npm
       - run: npm ci
+      # The same Biome check as `npm run lint`, without writing: `biome check --write` would fix the runner's checkout
+      # and pass, so code the pre-commit hook would have rewritten fails here instead.
+      - name: Biome lint and format, failing on any diagnostic
+        run: npx biome ci --error-on-warnings
       - run: npm run typecheck
       # Vitest finds every *.test.ts(x) on its own. STOCKFISH=1 also runs the game analysis with the real engine
       # (about a minute). EG_TABLEBASE stays off: it calls the Lichess tablebase online, so a network hiccup would fail CI.
