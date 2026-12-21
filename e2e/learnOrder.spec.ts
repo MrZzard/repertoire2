@@ -17,6 +17,25 @@ test("bar-note, wait-for-counts: Learn new moves names its order and teaches wit
   await expect(page.locator(".feedback")).toContainText("New move: play e4");
 });
 
+test("replay-line.e2e: the first card of a session shows its position once its lead-up is replayed", async ({
+  page,
+}) => {
+  await start(page, { name: "Open games", side: "black", pgn: REP });
+  await go(page, "Train");
+  await page.getByRole("button", { name: "Start learning" }).click();
+  await expect(page.locator(".feedback")).toContainText("New move: play e5");
+  // chessground keeps each piece's square on its element.
+  const squares = (piece: string) =>
+    page
+      .locator(`.train cg-board piece.${piece}`)
+      .evaluateAll((els) =>
+        els.map((e) => (e as HTMLElement & { cgKey?: string }).cgKey).sort(),
+      );
+  await expect
+    .poll(() => squares("white.pawn"))
+    .toEqual(["a2", "b2", "c2", "d2", "e4", "f2", "g2", "h2"]);
+});
+
 test("line-batches.e2e: with whole lines on, Learn new moves teaches with no counts", async ({
   page,
 }) => {

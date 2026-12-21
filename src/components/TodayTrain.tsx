@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { gamesOf, useGames } from "../lib/gamesStore";
 import { t, useLang } from "../lib/i18n";
-import { learnBatch } from "../lib/learnOrder";
+import { type LearnItem, learnBatch } from "../lib/learnOrder";
 import { loadShareOf } from "../lib/lineShares";
 import type { ShareOf } from "../lib/practiceLines";
 import { type Repertoire, setTraining } from "../lib/repertoire";
@@ -333,16 +333,19 @@ export function LearnNewMoves({
   // Three cards at a time prevents an enormous teaching queue whose recall
   // tests would otherwise happen far too late. Batches advance automatically:
   // no 5/10 settings, no extra confirmation, Stop is always available.
-  const [items, setItems] = useState<(TrainItem & { kind: "learn" })[] | null>(
+  const [items, setItems] = useState<(LearnItem & { kind: "learn" })[] | null>(
     null,
   );
-  const nextBatch = (counts: ShareOf) => {
+  /** The next batch; `after` is the last move of the batch just taught, so a card that goes on from it replays only the
+   *  opponent's last move. */
+  const nextBatch = (counts: ShareOf, after?: TrainItem) => {
     const current = useApp
       .getState()
       .data.repertoires.find((r) => r.id === repId);
     if (!current) return [];
     return learnBatch(current, counts, {
       wholeLines: repTraining(current, prefs).wholeLines,
+      after,
     }).map((i) => ({ ...i, kind: "learn" as const }));
   };
 
@@ -395,7 +398,7 @@ export function LearnNewMoves({
     );
   const advance = () => {
     setLearned((n) => n + (items?.length ?? 0));
-    setItems(shareOf ? nextBatch(shareOf) : []);
+    setItems(shareOf ? nextBatch(shareOf, items?.at(-1)) : []);
     setBatch((n) => n + 1);
   };
   return (

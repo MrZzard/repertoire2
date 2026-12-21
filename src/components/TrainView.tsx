@@ -11,6 +11,7 @@ import {
 import { focusOnMount } from "../lib/focus";
 import { useKey, useScrollToTop, useTimers } from "../lib/hooks";
 import { rich, t, useLang } from "../lib/i18n";
+import type { LearnItem } from "../lib/learnOrder";
 import {
   edgeId,
   findPath,
@@ -564,6 +565,17 @@ function DepthSetting({
 
 export interface QItem extends TrainItem {
   kind: "learn" | "review" | "test" | "retry";
+  /** For a new move (`learn`): `line` replays every move from the start position before asking, `last` (or none) only
+   *  the opponent's last move. */
+  replay?: LearnItem["replay"];
+}
+
+/** The moves the board plays before asking for a card: every move from the start position for a new move that replays
+ *  its line, else only the opponent's last move. */
+function movesToReplay(item: QItem, path: PathStep[]): PathStep[] {
+  return item.kind === "learn" && item.replay === "line"
+    ? path
+    : path.slice(-1);
 }
 
 export function useFlash() {
@@ -685,7 +697,8 @@ export function ReviewSession({
     onExit();
   };
 
-  // Set up the position for the current item: show the line, then play the opponent's last move.
+  // Set up the position for the current item: show the line, then play the opponent's last move. A new move that does
+  // not go on from the one before plays its whole line from the start position instead, one move every 450 ms.
   const showCard = useEffectEvent((item: QItem | undefined) => {
     if (!item) {
       setPhase("done");
@@ -700,26 +713,32 @@ export function ReviewSession({
     setMessage(null);
     setWords([]);
     setShapes([]);
-    const last = path.at(-1);
-    setPos(last ? last.from : ROOT);
-    setLastMove(path.length > 1 ? uciToArrow(path[path.length - 2].uci) : null);
+    const shown = movesToReplay(item, path);
+    const before = path.at(-shown.length - 1);
+    setPos(shown[0]?.from ?? item.from);
+    setLastMove(before ? uciToArrow(before.uci) : null);
     setPhase("intro");
-    later(
-      () => {
-        setPos(item.from);
-        setLastMove(last ? uciToArrow(last.uci) : null);
-        if (last) playMoveSound(last);
-        setPhase("await");
-        if (item.kind === "learn") {
-          // A new move comes with everything the author wrote around it: on the opponent's move, the position and yours.
-          const w = authorWords(rep, item, path);
-          setShapes([moveArrow(item.uci, rep.side)]);
-          setMessage(rich("tr.newMove", { san: item.san }));
-          setWords([w.theirs, w.note, w.mine]);
-        }
-      },
-      last ? 450 : 50,
-    );
+    const ask = () => {
+      setPhase("await");
+      if (item.kind === "learn") {
+        // A new move comes with everything the author wrote around it: on the opponent's move, the position and yours.
+        const w = authorWords(rep, item, path);
+        setShapes([moveArrow(item.uci, rep.side)]);
+        setMessage(rich("tr.newMove", { san: item.san }));
+        setWords([w.theirs, w.note, w.mine]);
+      }
+    };
+    if (!shown.length) later(ask, 50);
+    for (const [i, step] of shown.entries())
+      later(
+        () => {
+          setPos(step.to);
+          setLastMove(uciToArrow(step.uci));
+          playMoveSound(step);
+          if (i === shown.length - 1) ask();
+        },
+        450 * (i + 1),
+      );
   });
   // The queue only ever gains new entries, so the entry itself changes exactly when the card to show does.
   useEffect(() => showCard(item), [item]);
