@@ -5,7 +5,12 @@ import { learnBatch } from "./learnOrder";
 import { type ExplorerResult, explorerCacheKey } from "./lichess";
 import { loadShareOf } from "./lineShares";
 import type { ShareOf } from "./practiceLines";
-import { addLine, newRepertoire, setPaused } from "./repertoire";
+import {
+  addLine,
+  newRepertoire,
+  type Repertoire,
+  setPaused,
+} from "./repertoire";
 import { gradeCard, Rating, syncCards } from "./srs";
 
 // The device's Lichess cache, as `peekCache` sees it; counts that arrive go straight into it.
@@ -39,6 +44,16 @@ const named = (positions: string[][]) => {
   return (items: { from: string; san: string }[]) =>
     items.map((i) => `${byKey.get(i.from) ?? "?"} | ${i.san}`);
 };
+/** The repertoire once the given moves are learned. */
+const learn = (r: Repertoire, items: { id: string }[]): Repertoire => ({
+  ...r,
+  cards: {
+    ...r.cards,
+    ...Object.fromEntries(
+      items.map((i) => [i.id, gradeCard(r.cards[i.id], Rating.Good, 1000)]),
+    ),
+  },
+});
 /** Opponent shares by the moves that lead to their position. */
 const shares = (table: [string[], Record<string, number>][]): ShareOf => {
   const at = new Map(table.map(([moves, s]) => [keyAfter(moves), s]));
@@ -161,39 +176,88 @@ describe("reach-order: new moves by how often their position is reached", {
   });
 
   it("reach-order: the next batch goes on with the moves not yet learned", () => {
-    const first = learnBatch(r, share, { wholeLines: false });
-    const graded = {
-      ...r,
-      cards: {
-        ...r.cards,
-        ...Object.fromEntries(
-          first.map((i) => [i.id, gradeCard(r.cards[i.id], Rating.Good, 1000)]),
-        ),
-      },
-    };
+    const graded = learn(r, learnBatch(r, share, { wholeLines: false }));
     expect(name(learnBatch(graded, share, { wholeLines: false }))).toEqual([
       "e4 c6 | d4",
     ]);
   });
 });
 
-describe("whole-lines-on-tree: with whole lines on", {
+describe("line-batches: with whole lines on, batches follow one line", {
   tags: ["acceptance"],
 }, () => {
-  it("whole-lines-on-tree: keeps tree order", () => {
-    const r = rep(
-      "white",
-      ["e4", "e5", "Nf3"],
-      ["e4", "c5", "Nf3"],
-      ["e4", "c6", "d4"],
-    );
-    const name = named([[], ["e4", "e5"], ["e4", "c5"]]);
-    const share = shares([[["e4"], { c5: 0.5, e5: 0.3, c6: 0.2 }]]);
+  // 5 white moves in each line; 1.e4 c5 is the most often met, though it comes second in the tree.
+  const italian = ["e4", "e5", "Nf3", "Nc6", "Bc4", "Bc5", "c3", "Nf6", "d4"];
+  const sicilian = [
+    "e4",
+    "c5",
+    "Nf3",
+    "d6",
+    "d4",
+    "cxd4",
+    "Nxd4",
+    "Nf6",
+    "Nc3",
+  ];
+  const r = rep("white", italian, sicilian);
+  const share = shares([[["e4"], { e5: 0.4, c5: 0.6 }]]);
+  const name = named(
+    [italian, sicilian].flatMap((l) =>
+      l.map((_, i) => l.slice(0, i)).filter((_, i) => i % 2 === 0),
+    ),
+  );
+
+  it("line-batches.full: the top line has 5 unlearned moves, the batch is its first 3", () => {
     expect(name(learnBatch(r, share, { wholeLines: true }))).toEqual([
       " | e4",
-      "e4 e5 | Nf3",
       "e4 c5 | Nf3",
+      "e4 c5 Nf3 d6 | d4",
     ]);
+  });
+  it("line-batches.line-end: the top line has 2 unlearned moves left, the batch is those 2", () => {
+    const left2 = learn(r, learnBatch(r, share, { wholeLines: true }));
+    expect(name(learnBatch(left2, share, { wholeLines: true }))).toEqual([
+      "e4 c5 Nf3 d6 d4 cxd4 | Nxd4",
+      "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 | Nc3",
+    ]);
+  });
+  it("line-batches.next-line: the top line has none left, the batch is the first 3 of the next line", () => {
+    const first = learn(r, learnBatch(r, share, { wholeLines: true }));
+    const done = learn(first, learnBatch(first, share, { wholeLines: true }));
+    expect(name(learnBatch(done, share, { wholeLines: true }))).toEqual([
+      "e4 e5 | Nf3",
+      "e4 e5 Nf3 Nc6 | Bc4",
+      "e4 e5 Nf3 Nc6 Bc4 Bc5 | c3",
+    ]);
+  });
+  it("line-batches.shared-move: a move two lines share is taught once", () => {
+    // 1.Nf3 Nc6 2.e4 e5 transposes into 1.e4 e5 2.Nf3 Nc6 and goes on with its 3.Bc4: both lines hold Bc4.
+    const t = rep(
+      "white",
+      ["e4", "e5", "Nf3", "Nc6", "Bc4"],
+      ["Nf3", "Nc6", "e4", "e5"],
+    );
+    const tShare = shares([[["e4"], { e5: 0.5 }]]);
+    const tName = named([
+      [],
+      ["e4", "e5"],
+      ["e4", "e5", "Nf3", "Nc6"],
+      ["Nf3", "Nc6"],
+    ]);
+    const first = learnBatch(t, tShare, { wholeLines: true });
+    expect(tName(first)).toEqual([
+      " | Nf3",
+      "Nf3 Nc6 | e4",
+      "e4 e5 Nf3 Nc6 | Bc4",
+    ]);
+    expect(
+      tName(learnBatch(learn(t, first), tShare, { wholeLines: true })),
+    ).toEqual([" | e4", "e4 e5 | Nf3"]);
+  });
+  it("line-batches.depth: training depth cuts a line, ending its batch", () => {
+    expect(
+      name(learnBatch({ ...r, trainDepth: 2 }, share, { wholeLines: true })),
+    ).toEqual([" | e4", "e4 c5 | Nf3"]);
   });
 });
 
