@@ -2,6 +2,7 @@ import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { detectLang, rich, t, withSubjectAndBody } from "./i18n";
 import { about } from "./messages/about";
+import type { MessageKey } from "./messages/all";
 import { build } from "./messages/build";
 import { check } from "./messages/check";
 import { core } from "./messages/core";
@@ -125,6 +126,16 @@ describe("i18n", () => {
     expect(text(rich("tv.resetBody", { n: 12, learned: 4 }, "nl"))).toMatch(
       /^Al je \*\*12\*\* zetten worden weer nieuw \(\*\*4\*\* daarvan/,
     );
+  });
+
+  it("KEPT: nested marks in rich text still become nested elements", () => {
+    const key = "a <b>bold <i>both</i></b> end" as MessageKey;
+    expect(text(rich(key, undefined, "en-GB"))).toBe("a **bold both** end");
+  });
+
+  it("BUG-FOUND: a closing mark with nothing open stays as plain text in rich text", () => {
+    const key = "a </b>b <b>c</b>" as MessageKey;
+    expect(text(rich(key, undefined, "en-GB"))).toBe("a </b>b **c**");
   });
 
   it("picks the browser language when it is one of ours", () => {
