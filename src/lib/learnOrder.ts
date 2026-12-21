@@ -3,26 +3,63 @@
 // With whole lines off, the moves at the positions you reach most often come first (a position reached by several move
 // orders counts by its most frequent one); equally often reached ones keep tree order. A move never comes before the
 // new moves on the most frequent move order to its position, even where tree order would put it first.
+//
+// With whole lines on, a batch follows one line: the next new moves, in line order, of the most often met line that
+// still has some (Practice lines' order). It ends where the line ends, so it never holds moves of two lines. New moves
+// on no line, if any, come last, in tree order.
+//
+// A card that goes on from the new move taught just before it (the path to its position goes through where that move
+// led) replays only the opponent's last move; any other card, the first of a session included, replays its whole line.
 import {
   type LineStep,
   positionReach,
   practiceLines,
   type ShareOf,
 } from "./practiceLines";
-import { edgeId, type Repertoire, ROOT } from "./repertoire";
+import { edgeId, findPath, movesAt, type Repertoire, ROOT } from "./repertoire";
 import type { TrainItem } from "./srs";
 import { unlearnedMoves } from "./today";
 
+/** A new move to teach, with how much of its line the board replays before asking for it. */
+export type LearnItem = TrainItem & { replay: "line" | "last" };
+
 /** The next new moves to teach, at most `size` (3). Reads nothing but its arguments, so one `shareOf` keeps a session's
- *  order. With `wholeLines` it keeps tree order (#16 gives it its own). */
+ *  order. `after` is the last new move taught before this batch, none for a session's first. */
 export function learnBatch(
+  rep: Repertoire,
+  shareOf: ShareOf,
+  opts: { wholeLines: boolean; size?: number; after?: TrainItem },
+): LearnItem[] {
+  const items = nextNewMoves(rep, shareOf, opts);
+  return items.map((item, n) => {
+    const previous = n ? items[n - 1] : opts.after;
+    const goesOn = previous && continues(rep, previous, item);
+    return { ...item, replay: goesOn ? "last" : "line" };
+  });
+}
+
+/** Whether the path to `next`'s position (the move order the board shows) goes through the position `previous` led to. */
+function continues(
+  rep: Repertoire,
+  previous: TrainItem,
+  next: TrainItem,
+): boolean {
+  const led = movesAt(rep, previous.from).find(
+    (m) => m.uci === previous.uci,
+  )?.to;
+  return !!findPath(rep, next.from)?.some((s) => s.to === led);
+}
+
+/** The next new moves in learning order, at most `size` (3). */
+function nextNewMoves(
   rep: Repertoire,
   shareOf: ShareOf,
   opts: { wholeLines: boolean; size?: number },
 ): TrainItem[] {
   const size = opts.size ?? 3;
   const fresh = unlearnedMoves(rep);
-  if (opts.wholeLines) return fresh.slice(0, size);
+  if (opts.wholeLines)
+    return (nextLineMoves(rep, shareOf, fresh) ?? fresh).slice(0, size);
 
   const reach = positionReach(rep, ROOT, shareOf);
   const reachOf = (i: TrainItem) => reach.get(i.from) ?? 0;
@@ -41,6 +78,23 @@ export function learnBatch(
     taken.add(item.id);
   }
   return batch;
+}
+
+/** The new moves of the most often met line that still has some, in line order; undefined once no line has any. */
+function nextLineMoves(
+  rep: Repertoire,
+  shareOf: ShareOf,
+  fresh: TrainItem[],
+): TrainItem[] | undefined {
+  const byId = new Map(fresh.map((i) => [i.id, i]));
+  for (const line of practiceLines(rep, ROOT, shareOf)) {
+    const moves = line.steps.flatMap((s) => {
+      const item = byId.get(edgeId(s.from, s.uci));
+      return item ? [item] : [];
+    });
+    if (moves.length) return moves;
+  }
+  return undefined;
 }
 
 /** The new moves (by card id) on the most frequent move order to a position. Every step of a practice line except its
