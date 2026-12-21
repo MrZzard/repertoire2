@@ -3,6 +3,10 @@
 // With whole lines off, the moves at the positions you reach most often come first (a position reached by several move
 // orders counts by its most frequent one); equally often reached ones keep tree order. A move never comes before the
 // new moves on the most frequent move order to its position, even where tree order would put it first.
+//
+// With whole lines on, a batch follows one line: the next new moves, in line order, of the most often met line that
+// still has some (Practice lines' order). It ends where the line ends, so it never holds moves of two lines. New moves
+// on no line, if any, come last, in tree order.
 import {
   type LineStep,
   positionReach,
@@ -14,7 +18,7 @@ import type { TrainItem } from "./srs";
 import { unlearnedMoves } from "./today";
 
 /** The next new moves to teach, at most `size` (3). Reads nothing but its arguments, so one `shareOf` keeps a session's
- *  order. With `wholeLines` it keeps tree order (#16 gives it its own). */
+ *  order. */
 export function learnBatch(
   rep: Repertoire,
   shareOf: ShareOf,
@@ -22,7 +26,8 @@ export function learnBatch(
 ): TrainItem[] {
   const size = opts.size ?? 3;
   const fresh = unlearnedMoves(rep);
-  if (opts.wholeLines) return fresh.slice(0, size);
+  if (opts.wholeLines)
+    return (nextLineMoves(rep, shareOf, fresh) ?? fresh).slice(0, size);
 
   const reach = positionReach(rep, ROOT, shareOf);
   const reachOf = (i: TrainItem) => reach.get(i.from) ?? 0;
@@ -41,6 +46,23 @@ export function learnBatch(
     taken.add(item.id);
   }
   return batch;
+}
+
+/** The new moves of the most often met line that still has some, in line order; undefined once no line has any. */
+function nextLineMoves(
+  rep: Repertoire,
+  shareOf: ShareOf,
+  fresh: TrainItem[],
+): TrainItem[] | undefined {
+  const byId = new Map(fresh.map((i) => [i.id, i]));
+  for (const line of practiceLines(rep, ROOT, shareOf)) {
+    const moves = line.steps.flatMap((s) => {
+      const item = byId.get(edgeId(s.from, s.uci));
+      return item ? [item] : [];
+    });
+    if (moves.length) return moves;
+  }
+  return undefined;
 }
 
 /** The new moves (by card id) on the most frequent move order to a position. Every step of a practice line except its
