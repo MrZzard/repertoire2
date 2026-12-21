@@ -45,7 +45,7 @@ const shape = (s: string) => ({
   keys: s.split("<k>").length - 1,
 });
 
-/** Rendered text of rich() output, with bold as **…**. */
+/** Rendered text of rich() output, with bold as **…** and italic as _…_. */
 function text(node: ReactNode): string {
   if (node === null || node === undefined || typeof node === "boolean")
     return "";
@@ -54,7 +54,8 @@ function text(node: ReactNode): string {
   if (isValidElement(node)) {
     const el = node as ReactElement<{ children?: ReactNode }>;
     const inner = text(el.props.children);
-    return el.type === "b" ? `**${inner}**` : inner;
+    if (el.type === "b") return `**${inner}**`;
+    return el.type === "i" ? `_${inner}_` : inner;
   }
   return "";
 }
@@ -128,9 +129,10 @@ describe("i18n", () => {
     );
   });
 
+  // These two use made-up texts as keys: a key with no message renders as its own text.
   it("KEPT: nested marks in rich text still become nested elements", () => {
     const key = "a <b>bold <i>both</i></b> end" as MessageKey;
-    expect(text(rich(key, undefined, "en-GB"))).toBe("a **bold both** end");
+    expect(text(rich(key, undefined, "en-GB"))).toBe("a **bold _both_** end");
   });
 
   it("BUG-FOUND: a closing mark with nothing open stays as plain text in rich text", () => {
