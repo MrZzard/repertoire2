@@ -5,6 +5,7 @@ import { mergeData } from "./merge";
 import {
   addLine,
   type ContentField,
+  edgeId,
   newRepertoire,
   onlyCardsChanged,
   REPERTOIRE_FIELDS,
@@ -51,7 +52,13 @@ const EDITS: { [K in ContentField]-?: NonNullable<Repertoire[K]> } = {
   notes: { [START_KEY]: "a note" },
   shapes: { [START_KEY]: ["Ge2e4"] },
   engine: {
-    x: { loss: 50, bestSan: "d4", bestCp: 20, depth: 18, at: 1 },
+    [edgeId(START_KEY, "e2e4")]: {
+      loss: 50,
+      bestSan: "d4",
+      bestCp: 20,
+      depth: 18,
+      at: 1,
+    },
   },
   study: true,
   trainDepth: 3,
@@ -121,6 +128,33 @@ describe("which fields of a repertoire are edited, trained or bookkeeping", () =
       const remote = { ...base, updatedAt: 20 };
       const merged = mergeData(data(local), data(remote), data(base));
       expect(merged.repertoires[0][field]).toEqual(EDITS[field]);
+    },
+  );
+  /** Each content field, beside a different one the other device edits, with which side saved later. */
+  const bothEdited = fields.flatMap((field) => {
+    const other: ContentField = field === "name" ? "notes" : "name";
+    return [
+      { field, other, later: "this device" },
+      { field, other, later: "the other device" },
+    ];
+  });
+  it.each(bothEdited)(
+    "EDIT-EACH-FIELD: mergeData keeps an edit of only $field when the other device edited $other, $later saving later",
+    { tags: ["acceptance"] },
+    ({ field, other, later }) => {
+      const base = rep(10);
+      const [mine, theirs] = later === "this device" ? [30, 20] : [20, 30];
+      const local = { ...edited(base, field), updatedAt: mine };
+      const remote = { ...edited(base, other), updatedAt: theirs };
+      const merged = mergeData(data(local), data(remote), data(base))
+        .repertoires[0];
+      expect(merged[other]).toEqual(EDITS[other]);
+      // profileId is not merged: the side that saved later decides the player, as before this change.
+      expect(merged[field]).toEqual(
+        field === "profileId" && later === "the other device"
+          ? base.profileId
+          : EDITS[field],
+      );
     },
   );
   it.each([
