@@ -286,7 +286,7 @@ Every token is set once per theme in `src/tokens.css` (`:root[data-theme="light"
 ### Data colours
 Colours for data, not for actions or chess meaning. Each is a token in `src/tokens.css`; keep them out of controls and decoration.
 - **Move quality** (`--blunder`, `--mistake`, `--inaccuracy`): the `??`, `?` and `?!` symbols on moves, with lighter twins in dark mode.
-- **Engine Violet** (`--engine`): the engine's moves in the move key; **Arrow Engine Violet** (`--arrow-engine`) is the same colour for the engine arrow's key, kept fixed because the board brushes in `src/components/Board.tsx` don't change with the theme.
+- **Engine Violet** (`--engine`): the engine's moves in the move key; **Arrow Engine Violet** (`--arrow-engine`) is the same colour for the engine arrow's key, kept fixed because the board brushes in `src/ui/Board.tsx` don't change with the theme.
 - **Arrow Gap Orange** (`--arrow-gap`): the key for the gap arrow on the board, fixed for the same reason.
 - **Chart series** (`--series-1`, `--series-2`, `--series-3`): blue, orange and green lines in Insights, each with a dark twin.
 - **Results bars** (`--white-bar`, `--draw-bar`, `--black-bar`): White's and Black's sides in the win/draw/loss bars, the eval bar beside the board and the eval graph. The same in both themes so they read as the pieces' colours.

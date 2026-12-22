@@ -1,7 +1,7 @@
 import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
-import { ErrorBoundary } from "./components/ErrorBoundary";
+import { App } from "./app/App";
+import { ErrorBoundary } from "./app/ErrorBoundary";
 import { initAppearance } from "./lib/appearance";
 import { applyBoardTheme } from "./lib/boardTheme";
 import { takeOverDeviceResults } from "./lib/checkResults";

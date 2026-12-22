@@ -334,12 +334,12 @@ src/lib/audit.ts        gap/coverage analysis and engine check
 src/lib/openings.ts     opening names for positions (lichess-org/chess-openings, loaded when first needed)
 src/lib/clock.ts        chess clock for practice games (minutes + increment)
 src/lib/sound.ts        move and game sounds (free Lichess sets), per-device choice
-src/lib/linePlan.ts     which lines a whole-line review plays (few lines covering what is due)
+src/features/train/linePlan.ts  which lines a whole-line review plays (few lines covering what is due)
 src/lib/checkResults.ts last check results per repertoire (synced), what has been done since, whether they are up to date
 src/lib/maia*.ts        Maia-3: board/move encoding, ONNX worker, download + cache
-src/lib/opponent.ts     practice opponent: your lines → Lichess database → Maia
+src/features/play/opponent.ts  practice opponent: your lines → Lichess database → Maia
 src/lib/games.ts        played games: model, PGN reading (which side is you), ids against duplicates
-src/lib/lichessGames.ts your games from the Lichess export API (streamed), with Lichess' own evaluations
+src/features/games/lichessGames.ts  your games from the Lichess export API (streamed), with Lichess' own evaluations
 src/lib/analysis.ts     winning chances, accuracy, phases, verdicts, moments, explanations (pure, tested)
 src/lib/analyzer.ts     the analysis with Stockfish (two passes, null-move threats, Maia) and its background queue
 src/lib/gamesStore.ts   games in IndexedDB, merging games of two devices
@@ -350,7 +350,9 @@ src/lib/checkMove.ts    "is my move good too?": a short Stockfish check during t
 src/lib/drive.ts        Google Identity Services + Drive REST (drive.file), folder layout
 src/lib/sync.ts         sync loop (repertoire file and games file), backups; merge.ts: merging two devices' data
 src/lib/store.ts        app state (zustand), undo/redo, IndexedDB persistence
-src/components/         React screens: Build, Tree, Train, Play, Check, Games, Overview, Settings
+src/app/                the app's shell: App.tsx, header, footer, "What's new", error boundary
+src/features/<screen>/  one folder per screen (home, build, tree, check, train, play, games, skills, settings), its logic beside it
+src/ui/                 shared React pieces: board, icons, dialogs, menus, explorer
 ```
 
 ## Privacy

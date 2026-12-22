@@ -12,7 +12,7 @@
   --white-bar: #f4f4f4;
   --black-bar: #3a3a3a;
   --draw-bar: #a8a8a8;
-  /* Arrows on the board (the brushes in src/components/Board.tsx), and their keys in the legends. */
+  /* Arrows on the board (the brushes in src/ui/Board.tsx), and their keys in the legends. */
   --arrow-engine: #7a3db8;
   --arrow-gap: #d0502b;
   /* Moss: the Home training hero, its gradient and its main button, the same in both themes. */

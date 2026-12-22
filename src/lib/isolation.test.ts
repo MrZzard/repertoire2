@@ -36,11 +36,11 @@ describe("Repertoire 2 data isolation", () => {
   });
 
   it("does not share local session, game import or player preferences with v1", () => {
-    const play = source("../components/PlayView.tsx");
-    const games = source("../components/GamesView.tsx");
-    const audit = source("../components/AuditView.tsx");
-    const insights = source("../components/InsightsView.tsx");
-    const imports = source("../components/ImportGamesDialog.tsx");
+    const play = source("../features/play/PlayView.tsx");
+    const games = source("../features/games/GamesView.tsx");
+    const audit = source("../features/check/AuditView.tsx");
+    const insights = source("../features/games/InsightsView.tsx");
+    const imports = source("../features/games/ImportGamesDialog.tsx");
     expect(play).toContain('const CURRENT_KEY = "repertoire2-play-current"');
     expect(play).toContain('localStorage.getItem("repertoire2-play-prefs")');
     expect(games).toContain('localStorage.getItem("repertoire2-games-tab")');
