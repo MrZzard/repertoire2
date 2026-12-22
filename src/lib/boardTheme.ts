@@ -1,5 +1,5 @@
 // Board colours: Lichess' brown (the default), the boards of Rookahead (https://github.com/rookahead/rookahead,
-// src/components/Board.tsx, GPL-3.0-or-later, like this app), and a few of Lichess' own pictures of wood, marble and
+// src/ui/Board.tsx, GPL-3.0-or-later, like this app), and a few of Lichess' own pictures of wood, marble and
 // leather (public/boards, AGPL-3.0-or-later, see the README there). Chosen in Settings, remembered per device. A plain
 // board is two square colours drawn as a small SVG; a picture board is the image itself. Either way behind every board
 // in the app, with the coordinates and the last move's tint to match.
