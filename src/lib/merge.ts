@@ -16,7 +16,10 @@ import { mergeChecks } from "./checkResults";
 import { mergeMistakes } from "./mistakes";
 import { mergeEndgames, mergeTactics } from "./progressMerge";
 import {
+  CONTENT_FIELDS,
+  type ContentField,
   cardTime,
+  contentValue,
   type EngineFlag,
   garbageCollect,
   type Repertoire,
@@ -67,20 +70,7 @@ const contentKeys = new WeakMap<Repertoire, string>();
 function contentKey(r: Repertoire): string {
   let k = contentKeys.get(r);
   if (k === undefined) {
-    k = JSON.stringify([
-      r.name,
-      r.side,
-      r.profileId,
-      r.positions,
-      r.notes,
-      r.shapes ?? {},
-      r.engine,
-      !!r.study,
-      r.trainDepth ?? 0,
-      !!r.paused,
-      r.newMoves ?? null,
-      r.wholeLines ?? null,
-    ]);
+    k = JSON.stringify(CONTENT_FIELDS.map((f) => contentValue(r, f)));
     contentKeys.set(r, k);
   }
   return k;
@@ -180,8 +170,10 @@ function mergeContent(
   for (const [id, flag] of Object.entries(remote.engine))
     if (!engine[id] || flag.at > engine[id].at) engine[id] = flag;
 
-  return {
-    ...(localNewer ? local : remote),
+  const newerSide = localNewer ? local : remote;
+  // Every content field has its rule here: a content field added to the table and missed fails the typecheck.
+  const content: { [K in ContentField]-?: Repertoire[K] } = {
+    profileId: newerSide.profileId,
     name: pick(local.name, remote.name, base?.name, !!base),
     side: pick(local.side, remote.side, base?.side, !!base),
     study:
@@ -215,6 +207,11 @@ function mergeContent(
     notes: byKey(local.notes, remote.notes, base?.notes),
     shapes: byKey(local.shapes, remote.shapes, base?.shapes),
     engine,
+  };
+
+  return {
+    ...newerSide,
+    ...content,
     createdAt: Math.min(local.createdAt, remote.createdAt),
     updatedAt: Math.max(local.updatedAt ?? 0, remote.updatedAt ?? 0),
   };

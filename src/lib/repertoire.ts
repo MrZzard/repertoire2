@@ -73,6 +73,57 @@ export interface Repertoire {
   updatedAt: number;
 }
 
+/** What a field of a repertoire holds: what the player edits (`content`), training progress (`training`),
+ *  or bookkeeping (`meta`). Edits sync soon and are merged; training is merged per card. */
+export type FieldRole = "content" | "training" | "meta";
+
+/** The role of every field of `Repertoire`. A field added to `Repertoire` without a role fails the typecheck. */
+export const REPERTOIRE_FIELDS = {
+  id: "meta",
+  profileId: "content",
+  name: "content",
+  side: "content",
+  positions: "content",
+  notes: "content",
+  shapes: "content",
+  cards: "training",
+  engine: "content",
+  study: "content",
+  trainDepth: "content",
+  paused: "content",
+  newMoves: "content",
+  wholeLines: "content",
+  createdAt: "meta",
+  updatedAt: "meta",
+} as const satisfies Record<keyof Repertoire, FieldRole>;
+
+/** The fields of a repertoire the player edits. */
+export type ContentField = {
+  [K in keyof Repertoire]-?: (typeof REPERTOIRE_FIELDS)[K] extends "content"
+    ? K
+    : never;
+}[keyof Repertoire];
+
+export const CONTENT_FIELDS = (
+  Object.keys(REPERTOIRE_FIELDS) as (keyof Repertoire)[]
+).filter((k): k is ContentField => REPERTOIRE_FIELDS[k] === "content");
+
+/** What an absent optional field means, where that equals a value it can hold. */
+const CONTENT_DEFAULTS: { [K in ContentField]?: Repertoire[K] } = {
+  shapes: Object.freeze({}),
+  study: false,
+  trainDepth: 0,
+  paused: false,
+};
+
+/** A content field's value, with an absent value read as its default, so the two compare equal. */
+export function contentValue<K extends ContentField>(
+  r: Repertoire,
+  field: K,
+): Repertoire[K] {
+  return r[field] ?? (CONTENT_DEFAULTS[field] as Repertoire[K]);
+}
+
 export const ROOT = START_KEY;
 
 export const edgeId = (from: string, uci: string) => `${from}|${uci}`;
@@ -184,20 +235,7 @@ export function setNote(
  *  not count as editing the repertoire; otherwise a device with an old copy that trains would look newer
  *  than the device where the lines were added. */
 export function onlyCardsChanged(a: Repertoire, b: Repertoire): boolean {
-  return (
-    a.positions === b.positions &&
-    a.notes === b.notes &&
-    a.shapes === b.shapes &&
-    a.engine === b.engine &&
-    a.name === b.name &&
-    a.side === b.side &&
-    a.profileId === b.profileId &&
-    !!a.study === !!b.study &&
-    a.trainDepth === b.trainDepth &&
-    !!a.paused === !!b.paused &&
-    a.newMoves === b.newMoves &&
-    a.wholeLines === b.wholeLines
-  );
+  return CONTENT_FIELDS.every((k) => contentValue(a, k) === contentValue(b, k));
 }
 
 /** This repertoire's own session settings (new moves per session, whole lines). */

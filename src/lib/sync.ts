@@ -47,6 +47,7 @@ import {
 } from "./gamesStore";
 import { t } from "./i18n";
 import { mergeData, type SyncBase, sameSyncedContent } from "./merge";
+import { onlyCardsChanged } from "./repertoire";
 import {
   type AppData,
   appDataRead,
@@ -208,22 +209,7 @@ export function classify(a: AppData, b: AppData): "none" | "training" | "edit" {
     const x = a.repertoires[i];
     const y = b.repertoires[i];
     if (x === y) continue;
-    if (
-      x.id !== y.id ||
-      x.positions !== y.positions ||
-      x.notes !== y.notes ||
-      x.shapes !== y.shapes ||
-      x.engine !== y.engine ||
-      x.name !== y.name ||
-      x.side !== y.side ||
-      !!x.study !== !!y.study ||
-      x.trainDepth !== y.trainDepth ||
-      !!x.paused !== !!y.paused ||
-      x.newMoves !== y.newMoves ||
-      x.wholeLines !== y.wholeLines
-    ) {
-      return "edit";
-    }
+    if (x.id !== y.id || !onlyCardsChanged(x, y)) return "edit";
     training = true; // only cards (review schedule) changed
   }
   return training ? "training" : "none";
