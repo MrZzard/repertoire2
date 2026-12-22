@@ -17,6 +17,7 @@ import {
   type Repertoire,
   ROOT,
 } from "./repertoire";
+import { type SaveLoop, startSaveLoop } from "./saveLoop";
 import { gradeCard, syncCards } from "./srs";
 
 export interface Profile {
@@ -721,26 +722,21 @@ export function profileRating(p: Profile): number {
 }
 
 // ---------------------------------------------------------------------------
-// Persistence: every change is written to IndexedDB shortly after it happens, and
-// immediately when the tab is hidden or closed (`flushLocal`).
+// Persistence: see saveLoop.ts.
 
-export type SaveStatus = "saved" | "saving" | "error";
+export { type SaveStatus, useSaveState } from "./saveLoop";
 
-export const useSaveState = create<{
-  status: SaveStatus;
-  at: number | null;
-  error: string | null;
-}>()(() => ({
-  status: "saved",
-  at: null,
-  error: null,
-}));
-
-let flusher: (() => Promise<boolean>) | null = null;
+let saveLoop: SaveLoop | null = null;
 
 /** Writes any pending change to local storage right now. Resolves `false` when a change is still not on disk (#40). */
 export function flushLocal(): Promise<boolean> {
-  return flusher?.() ?? Promise.resolve(true);
+  return saveLoop?.flush() ?? Promise.resolve(true);
+}
+
+/** Whether the stored app data was read at startup (or there was none yet). Until then, or after a failed read, the
+ *  data in memory lacks what is stored: nothing may be synced or deleted on its account (#85). */
+export function appDataRead(): boolean {
+  return saveLoop?.read ?? false;
 }
 
 /** The data as it was at the last successful Google Drive sync on this device (see merge.ts). */
@@ -758,86 +754,24 @@ export async function saveSyncBase(base: unknown): Promise<void> {
   await idbSet("sync-base", base ?? null, dataStore);
 }
 
-const STORAGE_UNAVAILABLE =
-  "Browser storage is unavailable (private window or blocked site data). Changes are lost when you close this tab.";
-
 export async function loadData() {
-  let data: AppData | undefined;
-  let readError: string | null = dataStore ? null : STORAGE_UNAVAILABLE;
-  if (dataStore) {
-    try {
-      data = (await idbGet("data", dataStore)) as AppData | undefined;
-    } catch {
-      readError = STORAGE_UNAVAILABLE;
-    }
-  }
-  useApp.setState({ data: { ...EMPTY_DATA, ...(data ?? {}) }, loaded: true });
-  if (readError) useSaveState.setState({ status: "error", error: readError });
+  saveLoop = await startSaveLoop<AppData>({
+    store: dataStore,
+    key: "data",
+    delay: 300,
+    showSaving: true,
+    start: (data) => {
+      useApp.setState({
+        data: { ...EMPTY_DATA, ...(data ?? {}) },
+        loaded: true,
+      });
+      return useApp.getState().data;
+    },
+    current: () => useApp.getState().data,
+    subscribe: (listener) => useApp.subscribe(listener),
+  });
   // Ask the browser not to evict our storage under pressure.
   navigator.storage?.persist?.().catch(() => {});
-
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let last = useApp.getState().data;
-  let dirty = false;
-  let writing: Promise<void> | null = null;
-
-  const write = async (): Promise<boolean> => {
-    clearTimeout(timer);
-    timer = undefined;
-    // A write already under way may still fail: wait for it before reporting.
-    while (writing) await writing;
-    // A failed write leaves `dirty` set, so nothing pending means the last write reached disk. The save state may
-    // still say 'error' from a failed startup read, which leaves nothing unsaved in memory (#40).
-    if (!dirty) return true;
-    if (!dataStore) {
-      // The change stays pending (`dirty`), so every later flush reports it too.
-      useSaveState.setState({ status: "error", error: STORAGE_UNAVAILABLE });
-      return false;
-    }
-    dirty = false;
-    const snapshot = last;
-    // Report this write's own outcome: a change arriving meanwhile sets `dirty` again and has its own timer.
-    let saved = true;
-    writing = idbSet("data", snapshot, dataStore)
-      .then(() => {
-        useSaveState.setState({
-          status: dirty ? "saving" : "saved",
-          at: Date.now(),
-          error: null,
-        });
-      })
-      .catch((e) => {
-        saved = false;
-        dirty = true; // try again with the next change or flush
-        console.error("Saving failed", e);
-        useSaveState.setState({
-          status: "error",
-          error: (e as Error)?.message || STORAGE_UNAVAILABLE,
-        });
-      })
-      .finally(() => {
-        writing = null;
-      });
-    await writing;
-    return saved;
-  };
-  flusher = write;
-
-  useApp.subscribe((s) => {
-    if (s.data === last) return;
-    last = s.data;
-    dirty = true;
-    if (useSaveState.getState().status !== "error")
-      useSaveState.setState({ status: "saving" });
-    clearTimeout(timer);
-    timer = setTimeout(() => void write(), 300);
-  });
-
-  // pagehide and "hidden" are the reliable moments on phones and tablets; beforeunload often never fires there.
-  addEventListener("pagehide", () => void write());
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") void write();
-  });
 }
 
 /** A repertoire brought back by undo or redo. Per card: training done since stays (a review is never undone), while a

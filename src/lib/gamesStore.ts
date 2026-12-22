@@ -1,7 +1,7 @@
 // Your imported games: kept in the browser (IndexedDB) next to the app data, and synced to their own file in
 // Google Drive (see sync.ts), so the repertoire file stays small and quick to sync.
 
-import { createStore, get as idbGet, set as idbSet } from "idb-keyval";
+import { createStore } from "idb-keyval";
 import { useMemo } from "react";
 import { create } from "zustand";
 import type { GameAnalysis } from "./analysis";
@@ -18,7 +18,8 @@ import {
 import { EMPTY_GAMES, type GamesData, type PlayedGame } from "./games";
 import { t } from "./i18n";
 import { type Ratings, type RunRatings, ratingsByRun, runsOf } from "./rating";
-import { profileRating, useApp } from "./store";
+import { type SaveLoop, startSaveLoop } from "./saveLoop";
+import { appDataRead, profileRating, useApp } from "./store";
 import { initWakeLock } from "./wakeLock";
 
 interface GamesState {
@@ -283,67 +284,39 @@ export function serializeGames(data: GamesData): string {
 // ---------------------------------------------------------------------------
 // Loading, saving and the analysis queue
 
-let flusher: (() => Promise<boolean>) | null = null;
+let saveLoop: SaveLoop | null = null;
 
 /** Writes any pending games change right now. Resolves `false` when the games are still not on disk (#38). */
 export function flushGames(): Promise<boolean> {
-  return flusher?.() ?? Promise.resolve(true);
+  return saveLoop?.flush() ?? Promise.resolve(true);
+}
+
+/** Whether the stored games were read at startup (or there were none yet). Until then, or after a failed read, the
+ *  games in memory lack what is stored: nothing may be synced on their account (#85). */
+export function gamesRead(): boolean {
+  return saveLoop?.read ?? false;
 }
 
 export async function loadGames() {
-  let data: GamesData | undefined;
-  if (idb)
-    data = (await idbGet("games", idb).catch(() => undefined)) as
-      | GamesData
-      | undefined;
-  useGames.setState({
-    data: data ? { ...EMPTY_GAMES, ...data } : EMPTY_GAMES,
-    loaded: true,
-  });
-
-  let last = useGames.getState().data;
-  let dirty = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let writing: Promise<void> | null = null;
-  const write = async (): Promise<boolean> => {
-    clearTimeout(timer);
-    // A write already under way may still fail: wait for it before reporting.
-    while (writing) await writing;
-    // A failed write leaves `dirty` set, so nothing pending means the last write reached disk.
-    if (!dirty) return true;
-    if (!idb) return false;
-    dirty = false;
-    // Report this write's own outcome: a change arriving meanwhile sets `dirty` again and has its own timer.
-    let saved = true;
-    writing = idbSet("games", last, idb)
-      .catch((e) => {
-        saved = false;
-        dirty = true; // try again with the next change or flush
-        console.error("Saving games failed", e);
-      })
-      .finally(() => {
-        writing = null;
+  saveLoop = await startSaveLoop<GamesData>({
+    store: idb,
+    key: "games",
+    delay: 800,
+    showSaving: false,
+    start: (data) => {
+      useGames.setState({
+        data: data ? { ...EMPTY_GAMES, ...data } : EMPTY_GAMES,
+        loaded: true,
       });
-    await writing;
-    return saved;
-  };
-  flusher = write;
-  useGames.subscribe((s) => {
-    if (s.data === last) return;
-    last = s.data;
-    dirty = true;
-    clearTimeout(timer);
-    timer = setTimeout(() => void write(), 800);
+      return useGames.getState().data;
+    },
+    current: () => useGames.getState().data,
+    subscribe: (listener) => useGames.subscribe(listener),
   });
-  addEventListener("pagehide", () => void write());
-  document.addEventListener(
-    "visibilitychange",
-    () => document.visibilityState === "hidden" && void write(),
-  );
 
-  // Games of a player who was deleted go too.
+  // Games of a player who was deleted go too; not when the players could not be read, as none of them is known then.
   useApp.subscribe((s, prev) => {
-    if (s.data.profiles === prev.data.profiles) return;
+    if (s.data.profiles === prev.data.profiles || !appDataRead()) return;
     const ids = new Set(s.data.profiles.map((p) => p.id));
     const orphans = useGames
       .getState()
