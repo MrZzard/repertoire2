@@ -38,6 +38,7 @@ import {
 } from "./drive";
 import { type PlayedGame, pawnquestGame } from "./games";
 import {
+  gamesRead,
   mergeGames,
   parseGamesFile,
   sameGames,
@@ -48,13 +49,13 @@ import { t } from "./i18n";
 import { mergeData, type SyncBase, sameSyncedContent } from "./merge";
 import {
   type AppData,
+  appDataRead,
   exportBackup,
   flushLocal,
   loadSyncBase,
   parseBackup,
   saveSyncBase,
   useApp,
-  useSaveState,
 } from "./store";
 
 export type SyncStatus =
@@ -399,8 +400,8 @@ export interface SaveResult {
 
 /** Saves everything now: local storage first, then Google Drive if it is connected. Never throws. */
 export async function saveNow(): Promise<SaveResult> {
-  await flushLocal();
-  const local = useSaveState.getState().status !== "error";
+  // The flush's own outcome: the save indicator may show another store's error, such as games that could not be read.
+  const local = await flushLocal();
   const connected = readMeta().connected && !!googleClientId();
   if (!connected) return { local, drive: "off" };
   await syncNow().catch(() => {});
@@ -419,67 +420,16 @@ async function run() {
   const gamesSeqAtStart = gamesSeq;
   const coursesSeqAtStart = coursesSeq;
   try {
-    const known = await getBase();
     let folders =
       meta.layout === LAYOUT && meta.folders
         ? meta.folders
         : await ensureLayout();
-    let file: DriveFile | null = meta.fileId
-      ? await fileMeta(meta.fileId)
-      : null;
-    file ??= await findSyncFile();
-
-    let version: string | undefined;
-    let onDrive: AppData | SyncBase;
-    if (!file) {
-      // First sync, or the file was removed from Drive: (re)create it (and any folder that went with it).
-      folders = await ensureLayout();
-      writeMeta({ folders });
-      const snapshot = useApp.getState().data;
-      const created = await createFile(
-        "repertoire-sync.json",
-        "sync",
-        folders.sync,
-        serialize(snapshot),
-      );
-      file = created;
-      version = created.version;
-      onDrive = snapshot;
-    } else if (
-      file.version !== meta.version ||
-      !useApp.getState().data.profiles.length
-    ) {
-      // Someone (another device) changed the file since we last synced: merge. Also when this device has
-      // no data at all (site data partly cleared, or closed before it was stored): fetch it again.
-      const remote = parseBackup(await download(file.id));
-      const merged = mergeData(useApp.getState().data, remote, known);
-      applyingRemote = true;
-      try {
-        useApp.getState().applyRemote(merged);
-      } finally {
-        applyingRemote = false;
-      }
-      version = file.version;
-      if (!sameSyncedContent(merged, remote))
-        version = (await updateFile(file.id, serialize(merged))).version;
-      onDrive = merged;
-    } else if (meta.dirty) {
-      const snapshot = useApp.getState().data;
-      version = (await updateFile(file.id, serialize(snapshot))).version;
-      onDrive = snapshot;
-    } else {
-      version = file.version;
-      onDrive = known ?? useApp.getState().data; // nothing changed on either side
-    }
-
-    await rememberBase(onDrive);
-    const stillDirty = changeSeq !== seqAtStart;
-    writeMeta({
-      folderId: folders.root,
-      fileId: file.id,
-      version,
-      dirty: stillDirty,
-    });
+    // App data that could not be read here is neither uploaded nor merged, which would take what it lacks as deleted
+    // (#85). It stays marked as changed, for the first sync after a reload that reads it.
+    const data = appDataRead()
+      ? await syncData(meta, folders, seqAtStart)
+      : { folders, stillDirty: false };
+    folders = data.folders;
 
     const inbox = await takeInbox();
     const games = await syncGames(folders, gamesSeqAtStart);
@@ -491,15 +441,17 @@ async function run() {
     }
     const now = Date.now();
     writeMeta({ lastSyncAt: now });
-    await dailyBackup();
-    await weeklyGamesBackup();
-    const pending = stillDirty || games.stillDirty || own.stillDirty;
+    if (appDataRead()) await dailyBackup();
+    if (gamesRead()) await weeklyGamesBackup();
+    // Data that could not be read is never in step with Drive, but a sync again now would not change that.
+    const retry = data.stillDirty || games.stillDirty || own.stillDirty;
+    const pending = retry || !appDataRead() || !gamesRead();
     setStatus({
       status: pending ? "pending" : "synced",
       lastSyncAt: now,
       error: null,
     });
-    if (pending) again = true;
+    if (retry) again = true;
   } catch (e) {
     if (e instanceof DriveAuthError) {
       clearToken();
@@ -508,6 +460,72 @@ async function run() {
       setStatus({ status: "error", error: (e as Error).message });
     }
   }
+}
+
+/** The repertoire file: merged with this device's data when another device changed it, uploaded when only this one
+ *  did. */
+async function syncData(
+  meta: Meta,
+  layout: Layout,
+  seqAtStart: number,
+): Promise<{ folders: Layout; stillDirty: boolean }> {
+  let folders = layout;
+  const known = await getBase();
+  let file: DriveFile | null = meta.fileId ? await fileMeta(meta.fileId) : null;
+  file ??= await findSyncFile();
+
+  let version: string | undefined;
+  let onDrive: AppData | SyncBase;
+  if (!file) {
+    // First sync, or the file was removed from Drive: (re)create it (and any folder that went with it).
+    folders = await ensureLayout();
+    writeMeta({ folders });
+    const snapshot = useApp.getState().data;
+    const created = await createFile(
+      "repertoire-sync.json",
+      "sync",
+      folders.sync,
+      serialize(snapshot),
+    );
+    file = created;
+    version = created.version;
+    onDrive = snapshot;
+  } else if (
+    file.version !== meta.version ||
+    !useApp.getState().data.profiles.length
+  ) {
+    // Someone (another device) changed the file since we last synced: merge. Also when this device has
+    // no data at all (site data partly cleared, or closed before it was stored): fetch it again.
+    const remote = parseBackup(await download(file.id));
+    const merged = mergeData(useApp.getState().data, remote, known);
+    applyingRemote = true;
+    try {
+      useApp.getState().applyRemote(merged);
+    } finally {
+      applyingRemote = false;
+    }
+    version = file.version;
+    if (!sameSyncedContent(merged, remote))
+      version = (await updateFile(file.id, serialize(merged))).version;
+    onDrive = merged;
+  } else if (meta.dirty) {
+    const snapshot = useApp.getState().data;
+    version = (await updateFile(file.id, serialize(snapshot))).version;
+    onDrive = snapshot;
+  } else {
+    version = file.version;
+    onDrive = known ?? useApp.getState().data; // nothing changed on either side
+  }
+
+  await rememberBase(onDrive);
+  const stillDirty = changeSeq !== seqAtStart;
+  writeMeta({
+    folderId: folders.root,
+    fileId: file.id,
+    version,
+    dirty: stillDirty,
+  });
+  return { folders, stillDirty };
 }
 
 function serialize(data: AppData): string {
@@ -521,7 +539,8 @@ async function syncGames(
   seqAtStart: number,
 ): Promise<{ stillDirty: boolean }> {
   const meta = readMeta();
-  if (!useGames.getState().loaded) return { stillDirty: !!meta.gamesDirty };
+  // Games that could not be read here are neither uploaded nor merged (#85), like the app data in `run`.
+  if (!gamesRead()) return { stillDirty: false };
   let file: DriveFile | null = meta.gamesFileId
     ? await fileMeta(meta.gamesFileId)
     : null;
@@ -612,7 +631,8 @@ async function syncCourses(
  *  the games (removed once the games file is synced), and leaves the rest (no player yet, or not a game). */
 async function takeInbox(): Promise<string[]> {
   const profileId = useApp.getState().data.activeProfileId;
-  if (!profileId || !useGames.getState().loaded) return [];
+  // Not into data that could not be read: the inbox files go once their games are taken in (#85).
+  if (!profileId || !appDataRead() || !gamesRead()) return [];
   const files = await listInbox();
   if (!files.length) return [];
   const taken: string[] = [];
