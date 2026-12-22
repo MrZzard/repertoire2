@@ -55,6 +55,20 @@ function pathBetween(
   return null;
 }
 
+/** A given line to play, when it still has targets; they are taken out of `targets` and returned, as by planLine. */
+export function planGivenLine(
+  line: PlannedMove[],
+  targets: Set<string>,
+): { moves: PlannedMove[]; covers: Set<string> } | null {
+  const covers = new Set(
+    line.filter((m) => m.mine && targets.has(m.id)).map((m) => m.id),
+  );
+  if (!covers.size) return null;
+  for (const id of covers) targets.delete(id);
+  // A copy each time, so that playing the same line again starts it anew.
+  return { moves: [...line], covers };
+}
+
 /**
  * The next line: from `start` to the first remaining target (in `order`, the tree order), then on to the end of the
  * line, at each of your turns taking a target if there is one and otherwise your main move, and at each of the

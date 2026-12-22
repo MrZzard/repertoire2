@@ -631,6 +631,125 @@ describe("TRAIN-TESTS: Today", { tags: ["acceptance"] }, () => {
     expect(text()).toContain("New move: play d3");
   });
 
+  it("whole-line: with whole lines on, a line of any length is taught to its end, asked once more, then the next line", async () => {
+    const long = ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "d3"];
+    const rep = {
+      ...repOf("white", long, ["e4", "c5", "Nf3"]),
+      wholeLines: true,
+    };
+    keep(rep);
+    render(<LearnNewMoves repId={rep.id} onExit={() => {}} />);
+    await advance(0);
+    const squares: [string, string, string][] = [
+      ["e4", "e2", "e4"],
+      ["Nf3", "g1", "f3"],
+      ["Bc4", "f1", "c4"],
+      ["d3", "d2", "d3"],
+    ];
+    const playLine = async (taught: boolean) => {
+      for (const [san, from, to] of squares) {
+        if (taught) expect(text()).toContain(`New move: play ${san}`);
+        else expect(text()).not.toContain("New move");
+        await youPlay(from, to);
+        await advance(450);
+      }
+      expect(text()).toContain("Line done ✓");
+      await advance(900);
+    };
+    await playLine(true);
+    expect(shown()).toBe(START_KEY);
+    await playLine(false);
+    // The Sicilian: 1.e4 is known now, so it is asked, and 2.Nf3 is taught.
+    expect(shown()).toBe(START_KEY);
+    expect(text()).not.toContain("New move");
+    await youPlay("e2", "e4");
+    await advance(450);
+    expect(shown()).toBe(keyAfter(["e4", "c5"]));
+    expect(text()).toContain("New move: play Nf3");
+  });
+
+  it("whole-line: a line with a mistake comes back once more after its test, then the next line", async () => {
+    const rep = {
+      ...repOf("white", ["e4", "e5", "Nf3"], ["e4", "c5", "c3"]),
+      wholeLines: true,
+    };
+    keep(rep);
+    render(<LearnNewMoves repId={rep.id} onExit={() => {}} />);
+    await advance(0);
+    const nf3 = async () => {
+      await youPlay("g1", "f3");
+      await advance(900);
+    };
+    const e4 = async () => {
+      await youPlay("e2", "e4");
+      await advance(450);
+    };
+    await e4();
+    await nf3();
+    // Without help: a wrong second move, shown with the arrow, then played once more from memory.
+    await e4();
+    await youPlay("g1", "h3");
+    expect(text()).toContain("Play Nf3.");
+    await advance(650);
+    await nf3();
+    await nf3();
+    expect(text()).toContain("The moves you missed, once more.");
+    expect(shown()).toBe(START_KEY);
+    await e4();
+    await nf3();
+    await e4();
+    expect(text()).toContain("New move: play c3");
+  });
+
+  it("whole-line: after Stop during the test, only what was not answered yet is taught again", async () => {
+    const rep = {
+      ...repOf("white", ["e4", "e5", "Nf3"]),
+      wholeLines: true,
+    };
+    keep(rep);
+    const open = async () => {
+      render(<LearnNewMoves repId={rep.id} onExit={() => {}} />);
+      await advance(0);
+    };
+    await open();
+    await youPlay("e2", "e4");
+    await advance(450);
+    await youPlay("g1", "f3");
+    await advance(900);
+    await youPlay("e2", "e4");
+    await advance(450);
+    cleanup();
+    await open();
+    expect(text()).not.toContain("New move");
+    await youPlay("e2", "e4");
+    await advance(450);
+    expect(text()).toContain("New move: play Nf3");
+  });
+
+  it("whole-line: goes on with the most played reply, not the first one in the tree", async () => {
+    // Of the two replies to 2.Nf3, the second in the tree, 2...d6, is the most played.
+    const rep = {
+      ...repOf(
+        "white",
+        ["e4", "c5", "Nf3", "e6", "d4"],
+        ["e4", "c5", "Nf3", "d6", "Bb5+"],
+      ),
+      wholeLines: true,
+    };
+    const d6 = keyAfter(["e4", "c5", "Nf3"]);
+    vi.mocked(loadShareOf).mockResolvedValueOnce((key, san) =>
+      key === d6 ? { e6: 0.2, d6: 0.6 }[san] : undefined,
+    );
+    keep(rep);
+    render(<LearnNewMoves repId={rep.id} onExit={() => {}} />);
+    await advance(0);
+    await youPlay("e2", "e4");
+    await advance(450);
+    await youPlay("g1", "f3");
+    await advance(450);
+    expect(shown()).toBe(keyAfter(["e4", "c5", "Nf3", "d6"]));
+  });
+
   it("TRAIN-TESTS: each part of today's session selects its repertoire", async () => {
     const first = dueRep("First");
     const second = dueRep("Second");
