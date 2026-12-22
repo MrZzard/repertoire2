@@ -1,11 +1,15 @@
-// Practice whole lines: every line of a repertoire (or of one branch), each played to its end, the lines you will meet
-// most often first. Nothing is graded: it is for exploring and rehearsing, the cards keep their schedule.
+// The lines of a repertoire (or of one branch), each to its end, the most played first: for practising whole lines and
+// for learning new moves.
 //
-// How often you meet a line is the share of your games that follow it: the opponent's moves along the way, each as a
-// share of the games in its position (the Lichess database as far as this device has looked positions up, otherwise
-// your own games, otherwise each prepared reply equally often); your own moves count fully. A position reached by
-// several move orders goes on from the most frequent one; each other move order gets a line of its own that runs
-// through the transposition to an end, so every move of the repertoire is in at least one line.
+// The first line follows the most played reply at every step. Each other line leaves an earlier one at some move, and
+// comes in the order of how often you meet the position after that move. The share of games that follow a line to its
+// very end would not do: every further move lowers it, so short rare lines would come before long popular ones.
+//
+// How often you meet a position is the product of the opponent's moves on the way, each as a share of the games in its
+// position (the Lichess database as far as this device has looked positions up, otherwise your own games, otherwise
+// each prepared reply equally often); your own moves count fully. A position reached by several move orders goes on
+// from the most frequent one; each other move order gets a line of its own that runs through the transposition to an
+// end, so every move of the repertoire is in at least one line.
 import { getOrCreate } from "./maps";
 import { isMine, movesAt, type Repertoire } from "./repertoire";
 
@@ -129,6 +133,19 @@ export function positionReach(
   );
 }
 
+/** The move that last led to each position from `start` on its most frequent move order; none for `start` itself. */
+export function lastMoves(
+  rep: Repertoire,
+  start: string,
+  shareOf: ShareOf,
+): Map<string, LineStep> {
+  return new Map(
+    [...bestWays(rep, start, memoFactors(rep, shareOf))].flatMap(([key, w]) =>
+      w.parent ? [[key, w.parent.step] as const] : [],
+    ),
+  );
+}
+
 export function practiceLines(
   rep: Repertoire,
   start: string,
@@ -137,21 +154,18 @@ export function practiceLines(
   const factorsAt = memoFactors(rep, shareOf);
   const best = bestWays(rep, start, factorsAt);
 
-  /** The best way to `to`, when it is the move `uci` from `from`. */
-  const treeWay = (from: string, uci: string, to: string) => {
-    const w = best.get(to);
-    return w?.parent?.from === from && w.parent.step.uci === uci
-      ? w
-      : undefined;
+  /** Whether the move `uci` from `from` is the last one on the most frequent way to `to`. */
+  const isTree = (from: string, uci: string, to: string) => {
+    const parent = best.get(to)?.parent;
+    return parent?.from === from && parent.step.uci === uci;
   };
-  const isTree = (from: string, uci: string, to: string) =>
-    treeWay(from, uci, to) !== undefined;
-  /** The moves on from `key` that are best ways, each with its reach. */
-  const treeChildren = (key: string) =>
-    movesAt(rep, key).flatMap((c) => {
-      const w = treeWay(key, c.uci, c.to);
-      return w ? [{ c, r: w.reach }] : [];
-    });
+  /** The most played of these moves from `key` (of equal ones the first). */
+  const mostPlayed = <M extends { uci: string }>(key: string, moves: M[]) => {
+    const { f } = factorsAt(key);
+    const share = (m: M) => f.get(m.uci) ?? 0;
+    const most = Math.max(...moves.map(share));
+    return moves.find((m) => share(m) === most);
+  };
 
   const measure = (steps: LineStep[]) => {
     let reach = 1;
@@ -164,13 +178,26 @@ export function practiceLines(
     return { reach, known };
   };
 
-  const lines: PracticeLine[] = [];
-  const walk = (key: string, path: LineStep[], onPath: Set<string>) => {
+  /** Each line with `met`: how often you meet the position where it leaves the lines before it (1: the first line). */
+  const lines: { line: PracticeLine; met: number }[] = [];
+  /** `reach` is how often you meet `key` along `path`; `met` is that of the line this path is on so far. */
+  const walk = (
+    key: string,
+    path: LineStep[],
+    onPath: Set<string>,
+    reach: number,
+    met: number,
+  ) => {
     const moves = movesAt(rep, key);
     // An end; a position whose moves all transpose elsewhere is covered by the lines through those transpositions.
     if (!moves.length && path.length)
-      lines.push({ steps: path, ...measure(path) });
+      lines.push({ line: { steps: path, ...measure(path) }, met });
+    const { f } = factorsAt(key);
+    // The line goes on with the most played move; every other move starts a line of its own.
+    const goesOn = mostPlayed(key, moves);
     for (const m of moves) {
+      const reachAfter = reach * (f.get(m.uci) ?? 0);
+      const metAfter = m === goesOn ? met : reachAfter;
       const step: LineStep = {
         from: key,
         to: m.to,
@@ -179,17 +206,26 @@ export function practiceLines(
         comment: m.comment,
       };
       if (isTree(key, m.uci, m.to)) {
-        walk(m.to, [...path, step], new Set(onPath).add(m.to));
+        walk(
+          m.to,
+          [...path, step],
+          new Set(onPath).add(m.to),
+          reachAfter,
+          metAfter,
+        );
         continue;
       }
-      // Another move order into a position that goes on elsewhere: through the transposition, then the most frequent
-      // way on to an end (unless that would go round in a circle).
+      // Another move order into a position that goes on elsewhere: through the transposition, then the most played
+      // moves to an end, further transpositions included, without coming back to a position already in the line.
       const steps = [...path, step];
       const seen = new Set(onPath).add(m.to);
       let at = m.to;
       for (;;) {
-        const next = treeChildren(at).sort((a, b) => b.r - a.r)[0]?.c;
-        if (!next || seen.has(next.to)) break;
+        const next = mostPlayed(
+          at,
+          movesAt(rep, at).filter((x) => !seen.has(x.to)),
+        );
+        if (!next) break;
         steps.push({
           from: at,
           to: next.to,
@@ -200,16 +236,16 @@ export function practiceLines(
         seen.add(next.to);
         at = next.to;
       }
-      lines.push({ steps, ...measure(steps), via: path.length });
+      lines.push({
+        line: { steps, ...measure(steps), via: path.length },
+        met: metAfter,
+      });
     }
   };
-  walk(start, [], new Set([start]));
+  walk(start, [], new Set([start]), 1, 1);
 
-  // Most frequent first; equally frequent lines stay in the order of the tree.
-  return lines
-    .map((l, i) => ({ l, i }))
-    .sort((a, b) => b.l.reach - a.l.reach || a.i - b.i)
-    .map((x) => x.l);
+  // Equally often met lines stay in the order of the tree (the sort is stable).
+  return lines.sort((a, b) => b.met - a.met).map((x) => x.line);
 }
 
 /** A max-heap of positions by reach; equal ones come out in the order they went in. */

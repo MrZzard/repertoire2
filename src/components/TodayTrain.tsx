@@ -1,7 +1,12 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { gamesOf, useGames } from "../lib/gamesStore";
 import { t, useLang } from "../lib/i18n";
-import { type LearnItem, learnBatch } from "../lib/learnOrder";
+import {
+  type LearnItem,
+  type LearnLine,
+  learnBatch,
+  nextLine,
+} from "../lib/learnOrder";
 import { loadShareOf } from "../lib/lineShares";
 import type { ShareOf } from "../lib/practiceLines";
 import { type Repertoire, setTraining } from "../lib/repertoire";
@@ -40,7 +45,7 @@ export function useTrainPrefs(): [
   return [prefs, set];
 }
 
-/** One repertoire's review setting: whole lines or single cards. Kept with the repertoire, the same on all your devices.
+/** One repertoire's training style: whole lines or single cards. Kept with the repertoire, the same on all your devices.
  *  New moves are not a number per session: Learn new moves goes on until you stop. */
 export function RepSessionSettings({
   rep,
@@ -313,8 +318,13 @@ export function TodayTrain() {
   );
 }
 
-/** A single continuous learning session; unreached cards stay new when Stop is pressed.
- * ReviewSession grades a new card only after it has been taught and recalled. */
+/** What Learn new moves teaches before it goes on: a full line, or a batch of single cards. */
+type Lesson =
+  | ({ kind: "line" } & LearnLine)
+  | { kind: "cards"; items: (LearnItem & { kind: "learn" })[] };
+
+/** A single continuous learning session, a full line or three single cards at a time (the repertoire's setting);
+ * unreached cards stay new when Stop is pressed. A new move is graded only after it has been taught and recalled. */
 export function LearnNewMoves({
   repId,
   onExit,
@@ -326,27 +336,31 @@ export function LearnNewMoves({
   const rep = useApp((s) => s.data.repertoires.find((r) => r.id === repId));
   const profile = useApp(activeProfile);
   const [prefs] = useTrainPrefs();
-  const [batch, setBatch] = useState(0);
+  const [lessonNo, setLessonNo] = useState(0);
   const [learned, setLearned] = useState(0);
   // The counts as they were when the session opened: counts that arrive later wait for the next session.
   const [shareOf, setShareOf] = useState<ShareOf | null>(null);
-  // Three cards at a time prevents an enormous teaching queue whose recall
-  // tests would otherwise happen far too late. Batches advance automatically:
-  // no 5/10 settings, no extra confirmation, Stop is always available.
-  const [items, setItems] = useState<(LearnItem & { kind: "learn" })[] | null>(
-    null,
-  );
-  /** The next batch; `after` is the last move of the batch just taught, so a card that goes on from it replays only the
+  // Single cards come three at a time, so that their recall tests do not come far too late. Lessons advance
+  // automatically: no 5/10 settings, no extra confirmation, Stop is always available.
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  /** The next lesson; `after` is the last move of the one just taught, so a card that goes on from it replays only the
    *  opponent's last move. */
-  const nextBatch = (counts: ShareOf, after?: TrainItem) => {
+  const nextLesson = (counts: ShareOf, after?: TrainItem): Lesson => {
     const current = useApp
       .getState()
       .data.repertoires.find((r) => r.id === repId);
-    if (!current) return [];
-    return learnBatch(current, counts, {
-      wholeLines: repTraining(current, prefs).wholeLines,
-      after,
-    }).map((i) => ({ ...i, kind: "learn" as const }));
+    if (!current) return { kind: "cards", items: [] };
+    const line = repTraining(current, prefs).wholeLines
+      ? nextLine(current, counts)
+      : undefined;
+    if (line) return { kind: "line", ...line };
+    return {
+      kind: "cards",
+      items: learnBatch(current, counts, { after }).map((i) => ({
+        ...i,
+        kind: "learn",
+      })),
+    };
   };
 
   // Once per session, so its order keeps the counts it started with.
@@ -366,7 +380,7 @@ export function LearnNewMoves({
     ).then((counts) => {
       if (!alive()) return;
       setShareOf(() => counts);
-      setItems(nextBatch(counts));
+      setLesson(nextLesson(counts));
     });
   });
   useEffect(() => {
@@ -397,9 +411,10 @@ export function LearnNewMoves({
       </div>
     );
   const advance = () => {
-    setLearned((n) => n + (items?.length ?? 0));
-    setItems(shareOf ? nextBatch(shareOf, items?.at(-1)) : []);
-    setBatch((n) => n + 1);
+    if (!lesson || !shareOf) return;
+    setLearned((n) => n + lesson.items.length);
+    setLesson(nextLesson(shareOf, lesson.items.at(-1)));
+    setLessonNo((n) => n + 1);
   };
   return (
     <div className="stack studio-continuous-learn" style={{ gap: 10 }}>
@@ -410,7 +425,7 @@ export function LearnNewMoves({
           {t("td.learnOrder")}
         </span>
       </div>
-      {!items ? null : !items.length ? (
+      {!lesson ? null : !lesson.items.length ? (
         <div className="card card-pad stack studio-learning-rest">
           <h2>{t("td.allIntroduced")}</h2>
           <p>{t("td.learnedCount", { n: learned })}</p>
@@ -420,11 +435,21 @@ export function LearnNewMoves({
             </button>
           </div>
         </div>
+      ) : lesson.kind === "line" ? (
+        <LineReviewSession
+          key={lessonNo}
+          rep={rep}
+          items={lesson.items}
+          start={[]}
+          line={lesson.moves}
+          onExit={onExit}
+          onDone={advance}
+        />
       ) : (
         <ReviewSession
-          key={batch}
+          key={lessonNo}
           rep={rep}
-          initial={items}
+          initial={lesson.items}
           onExit={onExit}
           onDone={advance}
         />

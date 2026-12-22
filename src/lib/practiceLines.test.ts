@@ -42,6 +42,30 @@ describe("practice lines", () => {
     expect(lines.every((l) => l.known)).toBe(true);
   });
 
+  it("follows the most played replies first, however long that line is", () => {
+    const main = "e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1";
+    const rare = "e4 b6 d4";
+    const deepSide = "e4 e5 Nf3 Nc6 Bb5 Nf6 O-O";
+    const side = "e4 e5 Nf3 d6 d4";
+    const t = rep(
+      "white",
+      ...[rare, main, deepSide, side].map((l) => l.split(" ")),
+    );
+    const replies: [string, Record<string, number>][] = [
+      ["e4", { e5: 0.5, b6: 0.1 }],
+      ["e4 e5 Nf3", { Nc6: 0.6, d6: 0.15 }],
+      ["e4 e5 Nf3 Nc6 Bb5", { a6: 0.5, Nf6: 0.2 }],
+      ["e4 e5 Nf3 Nc6 Bb5 a6 Ba4", { Nf6: 0.6 }],
+      ["e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O", { Be7: 0.5 }],
+    ];
+    const at = new Map(replies.map(([l, x]) => [keyAfter(l.split(" ")), x]));
+    const lines = practiceLines(t, START_KEY, (key, san) => at.get(key)?.[san]);
+    // After the main line, each branch by how often you meet it: b6 0.1, d6 0.075, 3...Nf6 0.06.
+    expect(lines.map(sans)).toEqual([main, rare, side, deepSide]);
+    // The share shown with a line is still that of the games that follow it to its end.
+    expect(lines[0].reach).toBeCloseTo(0.045);
+  });
+
   it("starts from a branch", () => {
     const lines = practiceLines(r, keyAfter(["e4", "e5"]), share);
     expect(lines.map(sans)).toEqual(["Nf3 Nc6 Bb5 a6 Ba4", "Nf3 d6 d4"]);
@@ -49,11 +73,11 @@ describe("practice lines", () => {
 
   it("takes replies as equally often where nothing is known, and says so", () => {
     const lines = practiceLines(r, START_KEY, () => undefined);
-    // c5 and c6 each a third of the games, in the order of the tree; the two e5 lines a sixth each.
+    // The first reply at each step, then c5 and c6 (each met in a third of the games), then 2...d6 (in a sixth).
     expect(lines.map(sans)).toEqual([
+      "e4 e5 Nf3 Nc6 Bb5 a6 Ba4",
       "e4 c5 Nf3 d6 d4 cxd4 Nxd4",
       "e4 c6 d4",
-      "e4 e5 Nf3 Nc6 Bb5 a6 Ba4",
       "e4 e5 Nf3 d6 d4",
     ]);
     expect(lines.every((l) => !l.known)).toBe(true);
@@ -71,6 +95,30 @@ describe("practice lines", () => {
       "d4 Nf6 c4 e6 Nc3",
     ]);
     expect(lines.filter((l) => l.via !== undefined)).toHaveLength(1);
+  });
+
+  it("goes on to its end where the way on after a transposition transposes again", () => {
+    // 1.d4 is the most played, but 1.c4 is the most frequent way to the position after 2...e6, and 1.Nf3 to the one
+    // after White's three moves: the first line goes through both.
+    const t = rep(
+      "black",
+      ...["d4 Nf6 c4 e6 Nf3 b6", "c4 Nf6 d4 e6", "Nf3 Nf6 d4 e6 c4"].map((l) =>
+        l.split(" "),
+      ),
+    );
+    const replies: [string, Record<string, number>][] = [
+      ["", { d4: 0.5, c4: 0.3, Nf3: 0.2 }],
+      ["d4 Nf6", { c4: 0.4 }],
+      ["c4 Nf6", { d4: 1 }],
+      ["c4 Nf6 d4 e6", { Nf3: 0.5 }],
+      ["Nf3 Nf6", { d4: 1 }],
+      ["Nf3 Nf6 d4 e6", { c4: 1 }],
+    ];
+    const at = new Map(
+      replies.map(([l, x]) => [keyAfter(l ? l.split(" ") : []), x]),
+    );
+    const lines = practiceLines(t, START_KEY, (key, san) => at.get(key)?.[san]);
+    expect(sans(lines[0])).toBe("d4 Nf6 c4 e6 Nf3 b6");
   });
 
   it("has no lines where nothing is prepared", () => {

@@ -3,7 +3,7 @@ import { moveNo } from "../lib/analysis";
 import { lineFromSans, moveFromBoard, uciToArrow } from "../lib/chess";
 import { useKey, useScrollToTop, useTimers } from "../lib/hooks";
 import { rich, t, useLang } from "../lib/i18n";
-import { type PlannedMove, planLine } from "../lib/linePlan";
+import { type PlannedMove, planGivenLine, planLine } from "../lib/linePlan";
 import {
   edgeId,
   inTrainDepth,
@@ -27,18 +27,21 @@ import { AuthorText, PositionLinks, tailOf, useFlash } from "./TrainView";
  * Review in whole lines: you play every one of your moves of a line, from the start (or the branch you train), and
  * the opponent's moves are played for you. The moves that are due (or new) are graded as in the card review; a move
  * that is not due only counts when you get it wrong. New moves are shown first; their lines come back at the end of
- * the session without help, and that is when they are graded.
+ * the session without help, and that is when they are graded. With `line`, that line is the only one played.
  */
 export function LineReviewSession({
   rep,
   items,
   start,
+  line,
   onExit,
   onDone,
 }: {
   rep: Repertoire;
   items: TrainItem[];
   start: PathStep[];
+  /** The one line to play, holding every item (Learn new moves); without it, lines are chosen to cover the items. */
+  line?: PlannedMove[];
   onExit: () => void;
   /** Part of today's session: hand over the score when done instead of showing a summary. */
   onDone?: (score: { good: number; bad: number }) => void;
@@ -107,18 +110,22 @@ export function LineReviewSession({
         useApp.getState().data.repertoires.find((r) => r.id === rep.id) ?? rep,
       ),
     };
-    let next = planLine(rep, { ...opts, targets: targets.current });
+    const plan = () =>
+      line
+        ? planGivenLine(line, targets.current)
+        : planLine(rep, { ...opts, targets: targets.current });
+    let next = plan();
     if (!next && pass.current === "first" && taught.current.size) {
       // The new moves once more, now without help: this time they count.
       pass.current = "test";
       targets.current = new Set(taught.current);
-      next = planLine(rep, { ...opts, targets: targets.current });
+      next = plan();
     }
     if (!next && pass.current !== "retry" && missedIds.current.size) {
       // The moves you missed, once more at the end.
       pass.current = "retry";
       targets.current = new Set(missedIds.current);
-      next = planLine(rep, { ...opts, targets: targets.current });
+      next = plan();
     }
     if (!next) {
       setPhase("done");
@@ -457,7 +464,10 @@ export function LineReviewSession({
             <span className="big-count">{left}</span>
             <span className="muted">{t("lr.toReview")}</span>
             <span className="spacer" />
-            <span className="badge">{t("lr.lineNo", { n: lineNo })}</span>
+            {/* The one line given comes back as the same line, so its number would say nothing. */}
+            {!line && (
+              <span className="badge">{t("lr.lineNo", { n: lineNo })}</span>
+            )}
             <span className="badge mine">
               {t("tr.right", { n: score.good })}
             </span>

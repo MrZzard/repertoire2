@@ -33,7 +33,7 @@ const pct = (x: number) =>
 
 /**
  * Practice whole lines: every line of the repertoire (or of the branch you train from), each to its end and past the
- * training depth, the lines you meet most often first. Nothing is graded: the cards keep their schedule.
+ * training depth, the most played first (see practiceLines). Nothing is graded: the cards keep their schedule.
  */
 export function PracticeSession({
   rep,
