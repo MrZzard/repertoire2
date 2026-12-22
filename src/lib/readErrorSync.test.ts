@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import type { PlayedGame } from "./games";
 
 // Issue #85: with Google Drive connected, data that could not be read at startup is neither uploaded nor merged, so
 // the Drive copy keeps what this device failed to read.
@@ -19,7 +20,8 @@ const env = vi.hoisted(() => {
     removeItem: (k: string) => items.delete(k),
   });
   const folders = { root: "r", sync: "s", backups: "b" };
-  // Connected, with both files unchanged on Drive since this device's last sync, and changes waiting to go up.
+  // Connected, with both files unchanged on Drive since this device's last sync, changes waiting to go up, both
+  // backups due, and a game waiting in the inbox.
   items.set(
     "repertoire2-drive-sync",
     JSON.stringify({
@@ -32,11 +34,24 @@ const env = vi.hoisted(() => {
       gamesVersion: "1",
       dirty: true,
       gamesDirty: true,
-      backupDay: "9999-12-31",
-      gamesBackupDay: "9999-12-31",
+      backupDay: "2000-01-01",
+      gamesBackupDay: "2000-01-01",
     }),
   );
-  return { folders, uploads: [] as string[] };
+  const game = {
+    id: "g1",
+    profileId: "p1",
+    source: "pgn",
+    white: "a",
+    black: "b",
+    myColor: "white",
+    result: "1-0",
+    playedAt: 1,
+    moves: [],
+    addedAt: 1,
+    updatedAt: 1,
+  };
+  return { folders, game, uploads: [] as string[] };
 });
 
 vi.mock("idb-keyval", () => ({
@@ -59,7 +74,9 @@ vi.mock("./drive", () => {
     clearToken: () => {},
     createFile: (name: string) => upload(name),
     updateFile: (id: string) => upload(id),
-    deleteFile: async () => {},
+    deleteFile: async (id: string) => {
+      env.uploads.push(`delete ${id}`);
+    },
     download: async (id: string) => {
       env.uploads.push(`download ${id}`);
       return "{}";
@@ -72,7 +89,7 @@ vi.mock("./drive", () => {
     googleClientId: () => "client",
     listBackups: async () => [],
     listGameBackups: async () => [],
-    listInbox: async () => [],
+    listInbox: async () => [{ id: "inbox-game", name: "game.json" }],
     moveFile: async () => {},
     preloadGoogle: () => {},
     requestToken: async () => {},
@@ -101,9 +118,13 @@ describe("syncing after the stored data could not be read", () => {
     await loadGames();
   });
 
-  it("neither uploads nor merges the app data or the games", async () => {
-    useApp.setState({ data: { ...useApp.getState().data } });
-    useGames.setState({ data: { ...useGames.getState().data, games: [] } });
+  it("neither uploads, merges, backs up nor takes in the inbox into the app data or the games", async () => {
+    useApp.setState({
+      data: { ...useApp.getState().data, activeProfileId: "p1" },
+    });
+    useGames.setState({
+      data: { ...useGames.getState().data, games: [env.game as PlayedGame] },
+    });
 
     await syncNow();
 
