@@ -31,8 +31,8 @@ const env = vi.hoisted(() => {
       gamesVersion: "1",
       dirty: true,
       gamesDirty: true,
-      backupDay: "9999-12-31",
-      gamesBackupDay: "9999-12-31",
+      backupDay: "2000-01-01",
+      gamesBackupDay: "2000-01-01",
     }),
   );
   const game = {
@@ -92,7 +92,7 @@ vi.mock("./drive", () => {
     googleClientId: () => "client",
     listBackups: async () => [],
     listGameBackups: async () => [],
-    listInbox: async () => [],
+    listInbox: async () => [{ id: "inbox-game", name: "game.json" }],
     moveFile: async () => {},
     preloadGoogle: () => {},
     requestToken: async () => {},
@@ -121,8 +121,10 @@ describe("syncing after only the app data could not be read", () => {
     await loadGames();
   });
 
-  it("uploads the games and leaves the app data's file alone", async () => {
-    useApp.setState({ data: { ...useApp.getState().data } });
+  it("uploads and backs up the games, and leaves the app data and the inbox alone", async () => {
+    useApp.setState({
+      data: { ...useApp.getState().data, activeProfileId: "p1" },
+    });
     useGames.setState({
       data: {
         ...useGames.getState().data,
@@ -132,6 +134,13 @@ describe("syncing after only the app data could not be read", () => {
 
     await syncNow();
 
-    expect(env.uploads).toEqual(["games-file"]);
+    // The games and their weekly backup go up; the app data, its daily backup and the inbox game wait.
+    expect(env.uploads).toEqual([
+      "games-file",
+      expect.stringMatching(/^games-backup-/),
+    ]);
+    expect(
+      JSON.parse(localStorage.getItem("repertoire2-drive-sync") ?? "{}").dirty,
+    ).toBe(true);
   });
 });
