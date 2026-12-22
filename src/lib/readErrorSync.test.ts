@@ -93,7 +93,7 @@ vi.mock("./courses/courses", () => ({
 
 const { loadData, useApp } = await import("./store");
 const { loadGames, useGames } = await import("./gamesStore");
-const { syncNow } = await import("./sync");
+const { syncNow, useSync } = await import("./sync");
 
 describe("syncing after the stored data could not be read", () => {
   beforeAll(async () => {
@@ -108,5 +108,19 @@ describe("syncing after the stored data could not be read", () => {
     await syncNow();
 
     expect(env.uploads).toEqual([]);
+  });
+
+  it("shows the sync as pending, not done, with no change waiting", async () => {
+    const meta = JSON.parse(
+      localStorage.getItem("repertoire2-drive-sync") ?? "{}",
+    );
+    localStorage.setItem(
+      "repertoire2-drive-sync",
+      JSON.stringify({ ...meta, dirty: false, gamesDirty: false }),
+    );
+
+    await syncNow();
+
+    expect(useSync.getState().status).toBe("pending");
   });
 });

@@ -47,8 +47,9 @@ function report(at?: number) {
 export interface SaveLoop {
   /** Writes any pending change right now. Resolves `false` when a change is still not on disk (#40). */
   flush(): Promise<boolean>;
-  /** Whether the stored copy was read, or found empty on a first visit. After a failed read, nothing in memory may be
-   *  written over the stored copy or synced elsewhere: it was built without what is stored (#85). */
+  /** Whether nothing stored was missed: the stored copy was read, found empty on a first visit, or there is no browser
+   *  storage at all. After a failed read, nothing in memory may be written over the stored copy or synced elsewhere:
+   *  it was built without what is stored (#85). */
   readonly read: boolean;
 }
 
@@ -71,7 +72,7 @@ export async function startSaveLoop<T>(
   opts: SaveLoopOptions<T>,
 ): Promise<SaveLoop> {
   const { store, key } = opts;
-  let read = !!store;
+  let read = true;
   let stored: T | undefined;
   if (store) {
     try {
@@ -81,8 +82,9 @@ export async function startSaveLoop<T>(
       console.error(`Reading ${key} failed`, e);
     }
   }
+  const writable = read && !!store;
   const state: LoopState = {
-    error: read ? null : STORAGE_UNAVAILABLE,
+    error: writable ? null : STORAGE_UNAVAILABLE,
     saving: false,
   };
   loops.set(key, state);
@@ -102,7 +104,7 @@ export async function startSaveLoop<T>(
     // with nothing changed since, nothing is only in memory either (#40).
     if (!dirty) return true;
     // The change stays pending (`dirty`), so every later flush reports it too.
-    if (!read || !store) return false;
+    if (!writable || !store) return false;
     dirty = false;
     const snapshot = last;
     // Report this write's own outcome: a change arriving meanwhile sets `dirty` again and has its own timer.
@@ -132,7 +134,8 @@ export async function startSaveLoop<T>(
     if (value === last) return;
     last = value;
     dirty = true;
-    if (opts.showSaving && !state.saving) {
+    // A change that cannot be written leaves the error showing, never "saving".
+    if (writable && opts.showSaving && !state.saving) {
       state.saving = true;
       report();
     }

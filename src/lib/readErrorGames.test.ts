@@ -30,6 +30,7 @@ vi.mock("idb-keyval", () => ({
 const { reloadForUpdate } = await import("./version");
 const { flushLocal, loadData, useApp, useSaveState } = await import("./store");
 const { flushGames, loadGames, useGames } = await import("./gamesStore");
+const { saveNow } = await import("./sync");
 
 describe("after the games could not be read", () => {
   beforeAll(async () => {
@@ -59,5 +60,11 @@ describe("after the games could not be read", () => {
     expect(await flushLocal()).toBe(true);
     expect(env.written).toContain("data");
     expect(useSaveState.getState().status).toBe("error");
+  });
+
+  it("reports the app data as saved after training, though the indicator shows the games error", async () => {
+    useApp.setState({ data: { ...useApp.getState().data } });
+
+    expect((await saveNow()).local).toBe(true);
   });
 });

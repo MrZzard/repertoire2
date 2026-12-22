@@ -56,7 +56,6 @@ import {
   parseBackup,
   saveSyncBase,
   useApp,
-  useSaveState,
 } from "./store";
 
 export type SyncStatus =
@@ -401,8 +400,8 @@ export interface SaveResult {
 
 /** Saves everything now: local storage first, then Google Drive if it is connected. Never throws. */
 export async function saveNow(): Promise<SaveResult> {
-  await flushLocal();
-  const local = useSaveState.getState().status !== "error";
+  // The flush's own outcome: the save indicator may show another store's error, such as games that could not be read.
+  const local = await flushLocal();
   const connected = readMeta().connected && !!googleClientId();
   if (!connected) return { local, drive: "off" };
   await syncNow().catch(() => {});
@@ -429,7 +428,7 @@ async function run() {
     // (#85). It stays marked as changed, for the first sync after a reload that reads it.
     const data = appDataRead()
       ? await syncData(meta, folders, seqAtStart)
-      : { folders, stillDirty: false, unread: !!meta.dirty };
+      : { folders, stillDirty: false };
     folders = data.folders;
 
     const inbox = await takeInbox();
@@ -444,9 +443,9 @@ async function run() {
     writeMeta({ lastSyncAt: now });
     if (appDataRead()) await dailyBackup();
     if (gamesRead()) await weeklyGamesBackup();
-    // A change waiting on a failed read shows as pending, but a sync again now would not upload it either.
+    // Data that could not be read is never in step with Drive, but a sync again now would not change that.
     const retry = data.stillDirty || games.stillDirty || own.stillDirty;
-    const pending = retry || data.unread || games.unread;
+    const pending = retry || !appDataRead() || !gamesRead();
     setStatus({
       status: pending ? "pending" : "synced",
       lastSyncAt: now,
@@ -469,7 +468,7 @@ async function syncData(
   meta: Meta,
   layout: Layout,
   seqAtStart: number,
-): Promise<{ folders: Layout; stillDirty: boolean; unread: false }> {
+): Promise<{ folders: Layout; stillDirty: boolean }> {
   let folders = layout;
   const known = await getBase();
   let file: DriveFile | null = meta.fileId ? await fileMeta(meta.fileId) : null;
@@ -526,7 +525,7 @@ async function syncData(
     version,
     dirty: stillDirty,
   });
-  return { folders, stillDirty, unread: false };
+  return { folders, stillDirty };
 }
 
 function serialize(data: AppData): string {
@@ -538,10 +537,10 @@ function serialize(data: AppData): string {
 async function syncGames(
   folders: Layout,
   seqAtStart: number,
-): Promise<{ stillDirty: boolean; unread?: boolean }> {
+): Promise<{ stillDirty: boolean }> {
   const meta = readMeta();
   // Games that could not be read here are neither uploaded nor merged (#85), like the app data in `run`.
-  if (!gamesRead()) return { stillDirty: false, unread: !!meta.gamesDirty };
+  if (!gamesRead()) return { stillDirty: false };
   let file: DriveFile | null = meta.gamesFileId
     ? await fileMeta(meta.gamesFileId)
     : null;
