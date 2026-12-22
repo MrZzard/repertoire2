@@ -1,0 +1,723 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: throwaway prototype, never merged */
+/* biome-ignore-all lint/correctness/noUnknownTypeSelector: coords is the board library's own element */
+/* PROTOTYPE, throwaway. Styles of the Home layouts. Colours come from tokens.css; no text is under 12px. */
+
+.hp {
+  display: grid;
+  gap: 26px;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-bottom: 80px;
+}
+.hp > * {
+  min-width: 0;
+}
+.hp :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.hp :is(h1, h2) {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.hp h2 {
+  font-size: 25px;
+  line-height: 1.12;
+}
+
+/* ---------- Today's session ---------- */
+
+/* Dark moss under all the text, so it reads at every width and the ivory button stands out. */
+.hp-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 34px 36px;
+  background: linear-gradient(100deg, var(--moss-deep) 0%, var(--moss) 100%);
+  color: #fbfaf3;
+  box-shadow: 0 10px 24px rgba(39, 63, 42, 0.1);
+}
+.hp-hero-copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  max-width: 720px;
+}
+.hp-hero :is(h1, h2) {
+  font-size: clamp(30px, 3.4vw, 46px);
+  line-height: 1.06;
+}
+.hp-hero p {
+  font-size: 16px;
+  line-height: 1.45;
+  max-width: 65ch;
+}
+.hp-hero .hp-greeting {
+  font:
+    italic 19px / 1.3 Georgia,
+    "Times New Roman",
+    serif;
+}
+.hp-hero .hp-note {
+  font-size: 13px;
+  color: #e6ebdf;
+}
+.hp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.hp-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.hp-actions .hp-main {
+  padding: 0 28px;
+  border: 0;
+  background: #fffdf2;
+  color: var(--moss-deep);
+}
+.hp-actions .hp-main:hover {
+  background: #f0ecd9;
+}
+.hp-actions .hp-second {
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: transparent;
+  color: #fffef7;
+}
+.hp-actions .hp-second:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.hp-actions button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* A: the chess illustration sits inside the panel instead of above it. */
+.hp-hero-art::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 46%;
+  background: url("/warm-studio-hero-hires.svg") right center / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 75%);
+  opacity: 0.8;
+}
+:root[data-theme="dark"] .hp-hero-art::after {
+  opacity: 0.35;
+}
+
+/* ---------- Repertoires ---------- */
+
+.hp-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.hp-heading .btn {
+  margin-left: auto;
+}
+.hp-A .hp-heading {
+  margin-bottom: -10px;
+}
+.hp-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+}
+.hp-card,
+.hp-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.hp-card {
+  display: grid;
+  gap: 16px;
+  align-content: space-between;
+  padding: 18px;
+}
+.hp-panel {
+  padding: 24px;
+}
+.hp-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.hp .side-icon {
+  flex: none;
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  font-size: 27px;
+}
+.hp-card-name {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+.hp-card-name h3 {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.008em;
+  text-transform: none;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.hp-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 14px;
+}
+.hp-thumb {
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: 6px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.hp :is(.hp-thumb, .hp-preview-board, .hp-big-board) > * {
+  width: 100%;
+  height: 100%;
+  --board: 100%;
+}
+.hp :is(.hp-thumb, .hp-preview-board, .hp-big-board) .cg-wrap {
+  width: 100%;
+  height: 100%;
+}
+.hp-thumb coords {
+  display: none;
+}
+.hp-practiced {
+  display: grid;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.hp-open {
+  display: flex;
+  gap: 8px;
+}
+.hp-open .btn {
+  flex: 1;
+}
+
+/* Review, Learn and Mistakes: the count is part of each button. */
+.hp-train {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.hp-train button {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 11px 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hp-train b {
+  font-size: 16px;
+}
+.hp-train button:enabled:hover {
+  border-color: var(--accent);
+}
+.hp-train button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.hp-train button:disabled {
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: default;
+}
+.hp-resume {
+  height: 44px;
+}
+.hp-edit {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+/* ---------- A2: overview sections ---------- */
+
+.hp-heading-lead h1 {
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.1;
+}
+.hp-heading-lead p {
+  margin-top: 6px;
+  font-size: 15px;
+}
+.hp-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+.hp-skills {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 24px;
+  margin-top: 18px;
+}
+.hp-skills > div {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 5px;
+  justify-items: start;
+}
+.hp-skills > div + div {
+  padding-left: 24px;
+  border-left: 1px solid var(--border);
+}
+.hp-skills .btn {
+  grid-row: 4;
+  margin-top: 10px;
+}
+.hp :is(.hp-skills h3) {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.008em;
+  text-transform: none;
+  color: var(--text);
+}
+.hp-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 20px;
+}
+.hp-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hp-lines ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hp-lines li,
+.hp-games-lead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.hp-lines li {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.hp-lines li > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hp-lines li span {
+  font-size: 13px;
+}
+.hp-lines .btn {
+  flex: none;
+}
+
+/* ---------- Reviews per day ---------- */
+
+.hp-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hp-week li {
+  height: 124px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  font-size: 13px;
+}
+.hp-week i {
+  flex: none;
+  width: min(100%, 40px);
+  min-height: 2px;
+  border-radius: 5px 5px 0 0;
+  background: var(--accent);
+}
+.hp-week span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.hp-week-panel {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, 2.4fr);
+  gap: 24px;
+  align-items: center;
+}
+.hp-week-panel p {
+  margin-top: 6px;
+}
+
+/* ---------- B ---------- */
+
+.hp-B {
+  gap: 20px;
+}
+.hp-head-b {
+  min-height: 104px;
+}
+.hp .hp-head-b h1 {
+  margin: 0;
+  font-size: clamp(32px, 3.6vw, 48px);
+}
+.hp-hero-b {
+  display: grid;
+  gap: 14px;
+  padding: 28px 30px;
+}
+.hp-hero-b > div:first-child {
+  display: grid;
+  gap: 9px;
+}
+.hp-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 6px;
+}
+.hp-split > section,
+.hp-side,
+.hp-list {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.hp-side .hp-panel {
+  display: grid;
+  gap: 14px;
+}
+.hp-use {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.hp-seg {
+  display: inline-flex;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-2);
+}
+.hp-seg button {
+  flex: 1;
+  min-height: 32px;
+  white-space: nowrap;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hp-seg button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 2px 5px rgba(33, 39, 28, 0.07);
+}
+.hp-seg button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.hp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hp-check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.hp-preview-board {
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  justify-self: center;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.hp-preview-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hp-preview-nav span {
+  flex: 1;
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: 13px;
+}
+.hp-preview select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* ---------- C ---------- */
+
+.hp-hero-board {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+  gap: 38px;
+  align-items: center;
+  padding: 26px;
+}
+.hp-big-board {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.hp-hero .hp-ask {
+  font:
+    italic 19px / 1.4 Georgia,
+    "Times New Roman",
+    serif;
+}
+.hp-table-panel {
+  display: grid;
+  gap: 18px;
+}
+.hp-row {
+  display: grid;
+  grid-template-columns: 43px minmax(0, 1.5fr) 120px minmax(0, 1fr) 270px auto;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+.hp-row:last-child {
+  border-bottom: 1px solid var(--border);
+}
+
+/* ---------- The menu, while a prototype is open ---------- */
+
+.hp-shell .nav button:disabled {
+  color: var(--muted);
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- Narrow screens ---------- */
+
+@media (max-width: 1240px) {
+  .hp-row {
+    grid-template-columns: 43px minmax(0, 1fr) auto auto;
+  }
+  .hp-row .hp-practiced {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+  .hp-row .hp-open {
+    grid-column: 3 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 900px) {
+  .hp-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hp-hero-board {
+    grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+@media (max-width: 700px) {
+  .hp {
+    gap: 20px;
+  }
+  .hp-hero {
+    padding: 24px 20px;
+  }
+  .hp-hero-art::after {
+    width: 60%;
+    opacity: 0.18;
+  }
+  .hp-hero-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hp-big-board {
+    width: min(100%, 230px);
+    justify-self: center;
+  }
+  .hp-actions {
+    display: grid;
+    width: 100%;
+  }
+  .hp h2 {
+    font-size: 22px;
+  }
+  .hp-skills {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .hp-skills > div + div {
+    padding: 16px 0 0;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+  .hp-heading-actions {
+    width: 100%;
+  }
+  .hp-heading-actions .btn {
+    flex: 1;
+  }
+  .hp-heading-actions .btn.primary {
+    order: -1;
+  }
+  .hp-head-b {
+    min-height: 64px;
+  }
+  .hp-panel {
+    padding: 18px;
+  }
+  .hp-week-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hp-week li {
+    height: 104px;
+  }
+  .hp-seg button,
+  .hp-check {
+    min-height: 40px;
+  }
+  .hp-seg-wide button {
+    padding: 0 6px;
+  }
+  .hp-row {
+    grid-template-columns: 43px minmax(0, 1fr) auto;
+    gap: 12px 14px;
+  }
+  .hp-row :is(.hp-counts, .hp-practiced, .hp-open) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .hp-row .menu-wrap {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (max-width: 600px) {
+  /* The number of reviews due, on the corner of the Train icon. */
+  .hp-shell .nav button {
+    position: relative;
+  }
+  .hp-shell .topbar .nav .badge {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: calc(50% + 3px);
+    min-width: 18px;
+    padding: 0 4px;
+    font-size: 12px;
+    line-height: 17px;
+    text-align: center;
+  }
+}
+
+/* ---------- Switcher: not part of the design ---------- */
+
+.hp-switcher {
+  position: fixed;
+  z-index: 95;
+  bottom: 16px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 16px);
+  padding: 7px 14px 7px 7px;
+  border: 1px solid #fff5;
+  border-radius: 14px;
+  background: #1d1530;
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+.hp-switcher-tabs {
+  display: flex;
+  gap: 3px;
+}
+.hp-switcher button {
+  min-width: 38px;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hp-switcher button[aria-pressed="true"] {
+  background: #fff;
+  color: #1d1530;
+}
+.hp-switcher select {
+  height: 36px;
+  min-width: 0;
+  border: 1px solid #fff5;
+  border-radius: 9px;
+  background: #1d1530;
+  color: #fff;
+}
+@media (max-width: 600px) {
+  .hp-switcher {
+    bottom: calc(var(--tabbar-h) + 8px);
+  }
+  .hp-switcher-name {
+    display: none;
+  }
+}

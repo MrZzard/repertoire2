@@ -11,6 +11,7 @@ import { AnalysisPill } from "./components/AnalysisPill";
 import { ErrorBoundary, ViewNotLoaded } from "./components/ErrorBoundary";
 import { Footer } from "./components/Footer";
 import { HomeView } from "./components/HomeView";
+import { useHomeProto, useProtoShell } from "./components/homePrototype/state";
 import { Icon, type IconName } from "./components/Icon";
 import { LegacyImportPrompt } from "./components/LegacyImport";
 import {
@@ -86,6 +87,15 @@ const NAV: {
 
 const goHome = () => useApp.getState().setView("home");
 
+/** PROTOTYPE: loaded only in development. */
+const HomePrototype = import.meta.env.DEV
+  ? lazy(() =>
+      import("./components/homePrototype/HomePrototype").then((m) => ({
+        default: m.HomePrototype,
+      })),
+    )
+  : null;
+
 export function App() {
   useLang();
   const loaded = useApp((s) => s.loaded);
@@ -141,6 +151,8 @@ export function App() {
       );
   }, [view]);
 
+  const proto = useHomeProto((s) => s.on);
+  const shell = useProtoShell();
   if (!loaded) return null;
   // Second child of both screens, with one key: the first import adds a player, which swaps onboarding for the main
   // screen, and its dialog must stay mounted until the import is saved (#28).
@@ -167,6 +179,9 @@ export function App() {
     );
   }
 
+  // PROTOTYPE: ?variant= swaps Home for a throwaway layout, in development only.
+  const Home = proto && HomePrototype ? HomePrototype : HomeView;
+
   // The views that need a repertoire (`needsRep` in NAV) fall through to home without one.
   let content: ReactNode;
   if (view === "build" && rep) content = <BuildView key={rep.id} />;
@@ -182,12 +197,12 @@ export function App() {
   else if (view === "skills") content = <SkillsView />;
   else if (view === "settings") content = <SettingsView />;
   else if (view === "about") content = <AboutView />;
-  else content = <HomeView />;
+  else content = <Home />;
   content = <Suspense fallback={<ViewLoading />}>{content}</Suspense>;
 
   return (
     <>
-      <div className="app">
+      <div className={shell ? "app hp-shell" : "app"}>
         <TopBar />
         <UpdateBanner />
         <SyncBanner />
@@ -313,7 +328,10 @@ function TopBar() {
     useApp.getState();
 
   // The same number as on the Overview and in today's session.
-  const due = useTodayPlan().total;
+  const planned = useTodayPlan().total;
+  const shell = useProtoShell();
+  const due = shell?.due ?? planned;
+  const noRep = shell?.noRep ?? !rep;
 
   return (
     <header className="topbar">
@@ -375,12 +393,21 @@ function TopBar() {
               type="button"
               key={n.view}
               className={view === n.view ? "on" : ""}
-              disabled={n.needsRep && !rep}
+              disabled={n.needsRep && noRep && !(shell && n.view === "build")}
               onClick={() => {
+                // PROTOTYPE: without a repertoire, Build starts a new one.
+                if (shell?.noRep && n.view === "build")
+                  return useApp
+                    .getState()
+                    .showToast("Prototype: opens the New repertoire dialog.");
                 if (n.view === "train") setTrainDeck("today");
                 setView(n.view);
               }}
-              title={t(n.label)}
+              title={
+                shell && n.needsRep && noRep && n.view !== "build"
+                  ? `${t(n.label)}: create a repertoire first`
+                  : t(n.label)
+              }
             >
               <Icon name={n.icon} size={16} />
               <span className="label">{t(n.label)}</span>
