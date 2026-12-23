@@ -1,5 +1,13 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, posix, sep } from "node:path";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -10,11 +18,14 @@ import { describe, expect, it } from "vitest";
 /** One import, as paths relative to src/: `from` imports `to`. */
 type Import = { from: string; to: string };
 
-/** Every import from the code files under `srcDir` other than tests, as paths relative to it. */
+/** Every import from the code files under `srcDir` other than tests, as paths relative to it. Only files are listed,
+ * so an import of a directory names no file. */
 function importsIn(srcDir: string): Import[] {
-  const files = readdirSync(srcDir, { recursive: true, encoding: "utf8" }).map(
-    (file) => file.split(sep).join("/"),
-  );
+  const files = readdirSync(srcDir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) =>
+      relative(srcDir, join(entry.parentPath, entry.name)).split(sep).join("/"),
+    );
   return importsOf(files, (file) => readFileSync(join(srcDir, file), "utf8"));
 }
 
@@ -284,6 +295,22 @@ import table from "../../data/o.tsv?raw";
       );
     },
   );
+
+  it("cycle-check: an import of a directory names no file and throws", {
+    tags: ["medium"],
+  }, () => {
+    const root = mkdtempSync(join(tmpdir(), "imports-"));
+    try {
+      mkdirSync(join(root, "dir"));
+      writeFileSync(join(root, "a.ts"), `import "./dir";`);
+      writeFileSync(join(root, "dir", "b.ts"), "");
+      expect(() => importsIn(root)).toThrow(
+        "a.ts imports ./dir, which names no file",
+      );
+    } finally {
+      rmSync(root, { recursive: true });
+    }
+  });
 });
 
 describe("real-src-passes: src/ keeps both rules", {
