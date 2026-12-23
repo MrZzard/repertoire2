@@ -2,16 +2,25 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { Rating } from "ts-fsrs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { nullMoveKey } from "../../lib/analyzer";
-import { START_KEY } from "../../lib/chess";
-import { setLang } from "../../lib/i18n";
-import { loadShareOf } from "../../lib/lineShares";
-import type { MistakeCard } from "../../lib/mistakes";
-import { addLine, newRepertoire, type Repertoire } from "../../lib/repertoire";
-import { playMoveSound } from "../../lib/sound";
-import { buildQueue, gradeCard, newCard, syncCards } from "../../lib/srs";
-import { type AppData, EMPTY_DATA, useApp } from "../../lib/store";
-import { saveNow } from "../../lib/sync";
+import { START_KEY } from "../../lib/chess/chess";
+import { playMoveSound } from "../../lib/device/sound";
+import { nullMoveKey } from "../../lib/games/analyzer";
+import { setLang } from "../../lib/i18n/i18n";
+import { loadShareOf } from "../../lib/repertoire/lineShares";
+import {
+  addLine,
+  newRepertoire,
+  type Repertoire,
+} from "../../lib/repertoire/repertoire";
+import { type AppData, EMPTY_DATA, useApp } from "../../lib/storage/store";
+import { saveNow } from "../../lib/storage/sync";
+import type { MistakeCard } from "../../lib/training/mistakes";
+import {
+  buildQueue,
+  gradeCard,
+  newCard,
+  syncCards,
+} from "../../lib/training/srs";
 import { keyAfter, line } from "../../test/lines";
 import type { Board } from "../../ui/Board";
 import { LineReviewSession } from "./LineReview";
@@ -34,17 +43,17 @@ vi.mock("../../ui/Board", async (original) => ({
     return <div data-testid="board" />;
   },
 }));
-vi.mock("../../lib/sound", async (original) => ({
-  ...(await original<typeof import("../../lib/sound")>()),
+vi.mock("../../lib/device/sound", async (original) => ({
+  ...(await original<typeof import("../../lib/device/sound")>()),
   playSound: vi.fn(),
   playMoveSound: vi.fn(),
 }));
-vi.mock("../../lib/sync", async (original) => ({
-  ...(await original<typeof import("../../lib/sync")>()),
+vi.mock("../../lib/storage/sync", async (original) => ({
+  ...(await original<typeof import("../../lib/storage/sync")>()),
   saveNow: vi.fn(() => Promise.resolve({ ok: true })),
 }));
-vi.mock("../../lib/lineShares", async (original) => ({
-  ...(await original<typeof import("../../lib/lineShares")>()),
+vi.mock("../../lib/repertoire/lineShares", async (original) => ({
+  ...(await original<typeof import("../../lib/repertoire/lineShares")>()),
   loadShareOf: vi.fn(() => Promise.resolve(() => undefined)),
 }));
 

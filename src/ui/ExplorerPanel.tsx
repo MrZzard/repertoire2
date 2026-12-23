@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { type Side, turnOfKey } from "../lib/chess";
-import type { Async } from "../lib/hooks";
-import { lang, rich, t, useLang } from "../lib/i18n";
+import { type Side, turnOfKey } from "../lib/chess/chess";
+import { lang, rich, t, useLang } from "../lib/i18n/i18n";
 import {
   AuthRequiredError,
   type ExplorerDb,
@@ -13,9 +12,10 @@ import {
   SPEEDS,
   startLogin,
   totalGames,
-} from "../lib/lichess";
-import type { RepMove } from "../lib/repertoire";
-import { type Profile, useApp } from "../lib/store";
+} from "../lib/lichess/lichess";
+import type { RepMove } from "../lib/repertoire/repertoire";
+import { type Profile, useApp } from "../lib/storage/store";
+import type { Async } from "../lib/util/hooks";
 import { Chip } from "./Chip";
 import { Icon } from "./Icon";
 

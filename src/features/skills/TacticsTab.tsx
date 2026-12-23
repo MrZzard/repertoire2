@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
 import {
   courses,
   courseTacticChapters,
@@ -7,9 +8,7 @@ import {
   courseTacticTests,
   needsReimport,
   useCoursesVersion,
-} from "../../lib/courses/courses";
-import { rich, t, useLang } from "../../lib/i18n";
-import { useApp } from "../../lib/store";
+} from "../../lib/skills/courses/courses";
 import {
   allMotifs,
   COMBINATION_THEMES,
@@ -19,12 +18,12 @@ import {
   motifByTheme,
   PHASE_INFO,
   PHASES,
-} from "../../lib/tactics/curriculum";
+} from "../../lib/skills/tactics/curriculum";
 import {
   loadPuzzles,
   pickPuzzles,
   type TPuzzle,
-} from "../../lib/tactics/lichess";
+} from "../../lib/skills/tactics/lichess";
 import {
   addMisses,
   advanceWood,
@@ -52,7 +51,8 @@ import {
   woodMastered,
   woodNeed,
   woodTarget,
-} from "../../lib/tactics/progress";
+} from "../../lib/skills/tactics/progress";
+import { useApp } from "../../lib/storage/store";
 import { Icon } from "../../ui/Icon";
 import { CourseNotes } from "./CourseNotes";
 import type { RunResult } from "./PuzzleRun";

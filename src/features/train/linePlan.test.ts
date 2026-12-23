@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { START_KEY } from "../../lib/chess";
+import { START_KEY } from "../../lib/chess/chess";
 import {
   addLine,
   edgeId,
@@ -8,7 +8,7 @@ import {
   newRepertoire,
   type Repertoire,
   setTrainDepth,
-} from "../../lib/repertoire";
+} from "../../lib/repertoire/repertoire";
 import { defined } from "../../test/defined";
 import { keyAfter, lastMove, line } from "../../test/lines";
 import { planLine } from "./linePlan";

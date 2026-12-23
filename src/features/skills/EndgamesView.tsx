@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useCoursesVersion } from "../../lib/courses/courses";
+import { type MessageKey, rich, t, useLang } from "../../lib/i18n/i18n";
+import { useCoursesVersion } from "../../lib/skills/courses/courses";
 import {
   type Drill,
   LEVEL_LABEL,
@@ -8,7 +9,7 @@ import {
   puzzleGroups,
   type Section,
   stages,
-} from "../../lib/endgames/curriculum";
+} from "../../lib/skills/endgames/curriculum";
 import {
   BOX_DAYS,
   drillStatus,
@@ -24,14 +25,13 @@ import {
   testScore,
   weakSpots,
   weakTests,
-} from "../../lib/endgames/progress";
+} from "../../lib/skills/endgames/progress";
 import {
   DIFFICULTIES,
   lichessThemeUrl,
   type PuzzleDifficulty,
-} from "../../lib/endgames/puzzles";
-import { useScrollToTop } from "../../lib/hooks";
-import { type MessageKey, rich, t, useLang } from "../../lib/i18n";
+} from "../../lib/skills/endgames/puzzles";
+import { useScrollToTop } from "../../lib/util/hooks";
 import { Icon } from "../../ui/Icon";
 import { CourseNotes } from "./CourseNotes";
 import { DrillSession, Stars } from "./EndgameDrill";

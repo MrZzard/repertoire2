@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { focusOnMount } from "../../lib/focus";
-import { type MessageKey, rich, t, useLang } from "../../lib/i18n";
 import {
   type ImportResult,
   importGames,
   parseGames,
   type ReplaceResult,
   replaceWithGames,
-} from "../../lib/pgn";
-import { type Repertoire, toMoves } from "../../lib/repertoire";
-import { useApp } from "../../lib/store";
+} from "../../lib/chess/pgn";
+import { type MessageKey, rich, t, useLang } from "../../lib/i18n/i18n";
+import { type Repertoire, toMoves } from "../../lib/repertoire/repertoire";
+import { useApp } from "../../lib/storage/store";
+import { focusOnMount } from "../../lib/util/focus";
 import { ChipChoice } from "../../ui/Chip";
 import { Dialog } from "../../ui/Dialog";
 import { FileButton, useFileDrop } from "../../ui/FileButton";

@@ -1,9 +1,9 @@
 # Modules
 
-Each top-level folder of `src/` is a module, and an arrow points from the module that imports to the one imported. The layers run `main` → `app` → `features` → `ui` → `lib` → `data`. The stylesheets, the ambient type file `globals.d.ts` and `test/` (support code for tests only, which the app never imports) are left out on purpose.
+Each top-level folder of `src/` is a module, and an arrow points from the module that imports to the one imported. The layers run `main` → `app` → `features` → `ui` → `lib` → `data`. `styles/` (the stylesheets), the ambient type file `globals.d.ts` and `test/` (support code for tests only, which the app never imports) are left out on purpose.
 
 ```mermaid
-%% import-graph.mjs --folders src --exclude globals.d,test,board-focus.css,endgames.css,phone.css,studio.css,styles.css,tokens.css,workspace.css,workspace-play.css,workspace-games.css,workspace-check.css,workspace-settings.css,workspace-build.css,workspace-train.css,workspace-tree.css,workspace-motion.css
+%% import-graph.mjs --folders src --exclude globals.d,test,styles
 flowchart LR
   main --> app
   main --> lib

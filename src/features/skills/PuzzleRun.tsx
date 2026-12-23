@@ -9,17 +9,17 @@ import {
   type Side,
   turnOfKey,
   uciToArrow,
-} from "../../lib/chess";
-import { focusOnMount } from "../../lib/focus";
-import { useKey } from "../../lib/hooks";
-import { t } from "../../lib/i18n";
-import { playMoveSound, playSound } from "../../lib/sound";
-import { type Motif, motifByTheme } from "../../lib/tactics/curriculum";
+} from "../../lib/chess/chess";
+import { playMoveSound, playSound } from "../../lib/device/sound";
+import { t } from "../../lib/i18n/i18n";
+import { type Motif, motifByTheme } from "../../lib/skills/tactics/curriculum";
 import {
   gameLine,
   lichessPuzzleUrl,
   type TPuzzle,
-} from "../../lib/tactics/lichess";
+} from "../../lib/skills/tactics/lichess";
+import { focusOnMount } from "../../lib/util/focus";
+import { useKey } from "../../lib/util/hooks";
 import { Board, moveArrow, type Shape, sideCircle } from "../../ui/Board";
 import { Icon } from "../../ui/Icon";
 import { CourseNotes } from "./CourseNotes";

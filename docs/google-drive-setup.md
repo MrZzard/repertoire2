@@ -76,7 +76,7 @@ Either of these:
 - **GitHub repository variable** (no code change): repository **Settings → Secrets and variables → Actions →
   Variables → New repository variable**, name `GOOGLE_CLIENT_ID`, value = the client ID. Then re-run the
   *Build & deploy* workflow (Actions tab → Build & deploy → Run workflow).
-- Or put it in `DEFAULT_CLIENT_ID` in `src/lib/drive.ts` and push.
+- Or put it in `DEFAULT_CLIENT_ID` in `src/lib/storage/drive.ts` and push.
 
 To try it before publishing, paste the client ID under **Settings → Sync & automatic backup** in the app;
 that only affects the browser you paste it in.

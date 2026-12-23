@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ANALYSIS_VERSION, type GameAnalysis } from "../../lib/analysis";
-import { gameLine, type PlayedGame } from "../../lib/games";
+import { ANALYSIS_VERSION, type GameAnalysis } from "../../lib/games/analysis";
+import { gameLine, type PlayedGame } from "../../lib/games/games";
 import type { Board } from "../../ui/Board";
 import { GameReview } from "./GameReview";
 

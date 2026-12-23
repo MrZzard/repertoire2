@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { START_KEY } from "../lib/chess";
+import { START_KEY } from "../lib/chess/chess";
 import { Board, type Shape } from "./Board";
 
 // A stand-in for chessground that keeps what a real one shows: setting a position (fen) wipes the drawings, as

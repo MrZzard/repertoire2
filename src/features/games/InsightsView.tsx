@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PHASE_NAMES as NAMES, PHASES, type Phase } from "../../lib/analysis";
+import {
+  PHASE_NAMES as NAMES,
+  PHASES,
+  type Phase,
+} from "../../lib/games/analysis";
 import {
   formatDate,
   type GameSpeed,
   gameLabel,
   type PlayedGame,
   SPEED_NAMES,
-} from "../../lib/games";
-import { type MessageKey, rich, t, useLang } from "../../lib/i18n";
+} from "../../lib/games/games";
 import {
   analysedFacts,
   computeInsights,
@@ -18,18 +21,19 @@ import {
   type PrepSummary,
   prepSummary,
   weakestPhase,
-} from "../../lib/insights";
-import { stepIndex } from "../../lib/keys";
-import { mistakeCounts } from "../../lib/mistakes";
-import { inPlay, type Repertoire } from "../../lib/repertoire";
+} from "../../lib/games/insights";
+import { type MessageKey, rich, t, useLang } from "../../lib/i18n/i18n";
+import { inPlay, type Repertoire } from "../../lib/repertoire/repertoire";
 import {
   ALL_IN_PLAY,
   scopedRepsBoth,
   useRepScope,
   useScopeOf,
-} from "../../lib/repScope";
-import { useApp } from "../../lib/store";
-import { THEME_ADVICE, THEME_NAMES } from "../../lib/themes";
+} from "../../lib/repertoire/repScope";
+import { useApp } from "../../lib/storage/store";
+import { mistakeCounts } from "../../lib/training/mistakes";
+import { THEME_ADVICE, THEME_NAMES } from "../../lib/training/themes";
+import { stepIndex } from "../../lib/util/keys";
 import { Chip, ChipChoice, ChipGroup } from "../../ui/Chip";
 import { Icon } from "../../ui/Icon";
 import { RepScopePicker } from "../../ui/RepScopePicker";

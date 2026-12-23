@@ -12,22 +12,24 @@ import {
   posFromFen,
   type Side,
   uciToArrow,
-} from "../../lib/chess";
-import { saveResolution } from "../../lib/courses/courses";
+} from "../../lib/chess/chess";
+import { playMoveSound, playSound } from "../../lib/device/sound";
+import { t } from "../../lib/i18n/i18n";
+import { saveResolution } from "../../lib/skills/courses/courses";
 import {
   type Drill,
   goalText,
   LEVEL_LABEL,
   sectionOf,
-} from "../../lib/endgames/curriculum";
+} from "../../lib/skills/endgames/curriculum";
 import {
   type Attempt,
   formatMs,
   PASS_STARS,
   recordAttempt,
   starsFor,
-} from "../../lib/endgames/progress";
-import { randomMatePosition } from "../../lib/endgames/random";
+} from "../../lib/skills/endgames/progress";
+import { randomMatePosition } from "../../lib/skills/endgames/random";
 import {
   type Assessment,
   afterFen,
@@ -36,12 +38,10 @@ import {
   flip,
   type Outcome,
   toOutcome,
-} from "../../lib/endgames/tablebase";
-import { focusOnMount } from "../../lib/focus";
-import { useKey } from "../../lib/hooks";
-import { t } from "../../lib/i18n";
-import { playMoveSound, playSound } from "../../lib/sound";
-import { useApp } from "../../lib/store";
+} from "../../lib/skills/endgames/tablebase";
+import { useApp } from "../../lib/storage/store";
+import { focusOnMount } from "../../lib/util/focus";
+import { useKey } from "../../lib/util/hooks";
 import { Board, moveArrow, type Shape } from "../../ui/Board";
 import { Icon } from "../../ui/Icon";
 import { CourseNotes } from "./CourseNotes";

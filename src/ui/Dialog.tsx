@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { focusOnMount } from "../lib/focus";
+import { focusOnMount } from "../lib/util/focus";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';

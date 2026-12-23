@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { focusOnMount } from "../../lib/focus";
 import {
   colorOf,
   type GameSpeed,
@@ -14,11 +13,12 @@ import {
   parsePgnGames,
   SPEED_NAMES,
   toPlayedGame,
-} from "../../lib/games";
-import { useGames } from "../../lib/gamesStore";
-import { type MessageKey, t } from "../../lib/i18n";
-import { getLichessUser } from "../../lib/lichess";
-import { type Profile, useApp } from "../../lib/store";
+} from "../../lib/games/games";
+import { useGames } from "../../lib/games/gamesStore";
+import { type MessageKey, t } from "../../lib/i18n/i18n";
+import { getLichessUser } from "../../lib/lichess/lichess";
+import { type Profile, useApp } from "../../lib/storage/store";
+import { focusOnMount } from "../../lib/util/focus";
 import { Chip, ChipChoice, ChipGroup } from "../../ui/Chip";
 import { Dialog } from "../../ui/Dialog";
 import { FileButton, useFileDrop } from "../../ui/FileButton";

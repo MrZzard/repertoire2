@@ -6,22 +6,25 @@ import {
   posFromFen,
   type Side,
   uciToArrow,
-} from "../../lib/chess";
-import { coursePuzzlesFor } from "../../lib/courses/courses";
-import { LEVEL_LABEL, type PuzzleTest } from "../../lib/endgames/curriculum";
-import { recordPuzzle, testScore } from "../../lib/endgames/progress";
+} from "../../lib/chess/chess";
+import { playMoveSound, playSound } from "../../lib/device/sound";
+import { t } from "../../lib/i18n/i18n";
+import { coursePuzzlesFor } from "../../lib/skills/courses/courses";
+import {
+  LEVEL_LABEL,
+  type PuzzleTest,
+} from "../../lib/skills/endgames/curriculum";
+import { recordPuzzle, testScore } from "../../lib/skills/endgames/progress";
 import {
   lichessPuzzleUrl,
   nextPuzzle,
   type Puzzle,
   type PuzzleDifficulty,
-} from "../../lib/endgames/puzzles";
-import { afterFen } from "../../lib/endgames/tablebase";
-import { focusOnMount } from "../../lib/focus";
-import { useKey } from "../../lib/hooks";
-import { t } from "../../lib/i18n";
-import { playMoveSound, playSound } from "../../lib/sound";
-import { useApp } from "../../lib/store";
+} from "../../lib/skills/endgames/puzzles";
+import { afterFen } from "../../lib/skills/endgames/tablebase";
+import { useApp } from "../../lib/storage/store";
+import { focusOnMount } from "../../lib/util/focus";
+import { useKey } from "../../lib/util/hooks";
 import { Board, moveArrow, type Shape, sideCircle } from "../../ui/Board";
 import { Icon } from "../../ui/Icon";
 import { CourseNotes } from "./CourseNotes";

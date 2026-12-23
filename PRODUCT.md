@@ -43,7 +43,7 @@ What Chessbook and Chessable can't truthfully claim, and what future work must p
 - Screens: Overview, Build, Tree, Train, Play, Skills (Tactics, Calculation, Endgames, Your material), Games, Check, Settings, About.
 - The repertoire is a graph of positions, so transpositions share their continuation.
 - Offline: building, training and playing Maia work without a network; the Lichess database, game imports and sync need one.
-- Languages: Español, Nederlands, English (US), English (UK). Every UI string is translated (`src/lib/messages/`); chess opening names and release notes stay as they are. New text needs all four.
+- Languages: Español, Nederlands, English (US), English (UK). Every UI string is translated (`src/lib/i18n/messages/`); chess opening names and release notes stay as they are. New text needs all four.
 - Stack in place: React + TypeScript + Vite, Playwright end-to-end tests, deployed to GitHub Pages.
 - License: GPLv3, inherited from the original project by `zeddyfree-art`; this fork's changes stay in the fork.
 - Merging across devices keeps data a version doesn't know about; nothing may silently drop user data.
@@ -56,7 +56,7 @@ What Chessbook and Chessable can't truthfully claim, and what future work must p
 ## Evidence on Hand
 
 - README screenshots in `docs/screenshots/` use a demo repertoire and sample percentages, not live Lichess numbers.
-- Changelog: `src/lib/changelog.ts`; privacy and terms pages in `public/`.
+- Changelog: `src/lib/device/changelog.ts`; privacy and terms pages in `public/`.
 - No testimonials, user counts, reviews or press exist. Do not invent any.
 
 ## Product Principles

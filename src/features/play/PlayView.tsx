@@ -7,8 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { judge, winFor } from "../../lib/analysis";
-import { useAnalysisQueue } from "../../lib/analyzer";
 import {
   formatLine,
   keyToFen,
@@ -21,7 +19,20 @@ import {
   START_KEY,
   turnOfKey,
   uciToArrow,
-} from "../../lib/chess";
+} from "../../lib/chess/chess";
+import { playMoveSound, playSound } from "../../lib/device/sound";
+import { engine } from "../../lib/engine/engine";
+import { evaluate } from "../../lib/engine/evaluate";
+import {
+  isMaiaDownloaded,
+  loadMaia,
+  MAIA_DOWNLOAD_MB,
+  MAIA_MAX,
+  MAIA_MIN,
+  useMaia,
+} from "../../lib/engine/maia";
+import { judge, winFor } from "../../lib/games/analysis";
+import { useAnalysisQueue } from "../../lib/games/analyzer";
 import {
   type ClockState,
   flagged,
@@ -36,35 +47,22 @@ import {
   tcLabel,
   tcPgn,
   timeLeft,
-} from "../../lib/clock";
-import { engine } from "../../lib/engine";
-import { evaluate } from "../../lib/evaluate";
-import { focusOnMount } from "../../lib/focus";
+} from "../../lib/games/clock";
 import {
   formatDate,
   type GameResult,
   gameId,
   type PlayedGame,
   speedFromTimeControl,
-} from "../../lib/games";
+} from "../../lib/games/games";
 import {
   flushGames,
   holdForGame,
   type PlayerRatings,
   useGames,
   useRatings,
-} from "../../lib/gamesStore";
-import { localized, type MessageKey, rich, t, useLang } from "../../lib/i18n";
-import { positionKeys, prepCheck } from "../../lib/insights";
-import { fetchExplorer, getToken, totalGames } from "../../lib/lichess";
-import {
-  isMaiaDownloaded,
-  loadMaia,
-  MAIA_DOWNLOAD_MB,
-  MAIA_MAX,
-  MAIA_MIN,
-  useMaia,
-} from "../../lib/maia";
+} from "../../lib/games/gamesStore";
+import { positionKeys, prepCheck } from "../../lib/games/insights";
 import {
   CATEGORY_NAMES,
   type CategoryRating,
@@ -77,28 +75,36 @@ import {
   runsOf,
   showRating,
   stakes,
-} from "../../lib/rating";
+} from "../../lib/games/rating";
+import {
+  localized,
+  type MessageKey,
+  rich,
+  t,
+  useLang,
+} from "../../lib/i18n/i18n";
+import { fetchExplorer, getToken, totalGames } from "../../lib/lichess/lichess";
 import {
   edgeId,
   findMove,
   movesAt,
   type Repertoire,
-} from "../../lib/repertoire";
+} from "../../lib/repertoire/repertoire";
 import {
   ALL_IN_PLAY,
   type RepScope,
   scopedReps,
   useScopeOf,
-} from "../../lib/repScope";
-import { playMoveSound, playSound } from "../../lib/sound";
-import { isLeech, State } from "../../lib/srs";
+} from "../../lib/repertoire/repScope";
 import {
   activeProfile,
   activeRep,
   type Profile,
   profileRating,
   useApp,
-} from "../../lib/store";
+} from "../../lib/storage/store";
+import { isLeech, State } from "../../lib/training/srs";
+import { focusOnMount } from "../../lib/util/focus";
 import { Board, moveArrow, type Shape } from "../../ui/Board";
 import { ChipChoice } from "../../ui/Chip";
 import { Dialog } from "../../ui/Dialog";

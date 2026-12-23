@@ -7,12 +7,12 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { t } from "../lib/i18n";
-import { useApp } from "../lib/store";
+import { t } from "../lib/i18n/i18n";
+import { useApp } from "../lib/storage/store";
 import { App } from "./App";
 
-vi.mock("../lib/courses/courses", async (original) => ({
-  ...(await original<typeof import("../lib/courses/courses")>()),
+vi.mock("../lib/skills/courses/courses", async (original) => ({
+  ...(await original<typeof import("../lib/skills/courses/courses")>()),
   loadCourses: vi.fn(async () => {}),
 }));
 

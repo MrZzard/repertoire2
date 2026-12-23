@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { type MessageKey, t, useLang } from "../../lib/i18n/i18n";
 import {
   type ChapterTarget,
   type Course,
@@ -11,10 +12,12 @@ import {
   saveCourse,
   sectionForFen,
   useCoursesVersion,
-} from "../../lib/courses/courses";
-import { allSections, PUZZLE_GROUPS } from "../../lib/endgames/curriculum";
-import { type MessageKey, t, useLang } from "../../lib/i18n";
-import { allMotifs } from "../../lib/tactics/curriculum";
+} from "../../lib/skills/courses/courses";
+import {
+  allSections,
+  PUZZLE_GROUPS,
+} from "../../lib/skills/endgames/curriculum";
+import { allMotifs } from "../../lib/skills/tactics/curriculum";
 import { Icon } from "../../ui/Icon";
 
 const KIND_LABEL: Record<CourseKind, MessageKey> = {

@@ -1,16 +1,21 @@
 // The practice opponent. Like Noctie: in the opening it plays what real people at
 // its level play (Lichess database, or your prepared lines), and once out of book a
 // human-like network (Maia-3) takes over.
-import { keyToFen, type PlayedMove, playSan, playUci } from "../../lib/chess";
+import {
+  keyToFen,
+  type PlayedMove,
+  playSan,
+  playUci,
+} from "../../lib/chess/chess";
+import { maiaPredict } from "../../lib/engine/maia";
+import { sampleMove } from "../../lib/engine/maiaEncoding";
 import {
   fetchExplorer,
   getToken,
   RATING_BUCKETS,
   totalGames,
-} from "../../lib/lichess";
-import { maiaPredict } from "../../lib/maia";
-import { sampleMove } from "../../lib/maiaEncoding";
-import { movesAt, type Repertoire } from "../../lib/repertoire";
+} from "../../lib/lichess/lichess";
+import { movesAt, type Repertoire } from "../../lib/repertoire/repertoire";
 import { weakSpotWeights } from "./weakSpots";
 
 export type MoveSource = "repertoire" | "database" | "maia";

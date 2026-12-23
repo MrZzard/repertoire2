@@ -1,22 +1,27 @@
 import { useEffect, useId, useState } from "react";
-import { setAppearance, useAppearance } from "../../lib/appearance";
+import { useOpeningNames } from "../../lib/chess/openings";
+import { setAppearance, useAppearance } from "../../lib/device/appearance";
 import {
   BOARD_THEMES,
   type BoardThemeName,
   boardBackground,
   setBoardTheme,
   useBoardTheme,
-} from "../../lib/boardTheme";
-import { feedbackHref } from "../../lib/changelog";
-import { downloadText } from "../../lib/download";
+} from "../../lib/device/boardTheme";
+import { feedbackHref } from "../../lib/device/changelog";
+import { installApp, useInstall } from "../../lib/device/install";
+import { keepStorage, useStorageState } from "../../lib/device/persist";
 import {
-  type DriveFile,
-  googleClientId,
-  preloadGoogle,
-  setClientIdOverride,
-} from "../../lib/drive";
-import { formatDate } from "../../lib/games";
-import { useGames } from "../../lib/gamesStore";
+  playSound,
+  SOUND_SET_NAMES,
+  SOUND_SETS,
+  type SoundSet,
+  setSoundSet,
+  soundSet,
+} from "../../lib/device/sound";
+import { isMaiaDownloaded, removeMaia } from "../../lib/engine/maia";
+import { formatDate } from "../../lib/games/games";
+import { useGames } from "../../lib/games/gamesStore";
 import {
   LANGS,
   type Lang,
@@ -27,8 +32,7 @@ import {
   t,
   useLang,
   withSubjectAndBody,
-} from "../../lib/i18n";
-import { installApp, useInstall } from "../../lib/install";
+} from "../../lib/i18n/i18n";
 import {
   getLichessUser,
   getToken,
@@ -40,23 +44,18 @@ import {
   setToken,
   startLogin,
   verifyToken,
-} from "../../lib/lichess";
+} from "../../lib/lichess/lichess";
 import {
   refreshLichessRating,
   useLichessRatingState,
-} from "../../lib/lichessRating";
-import { isMaiaDownloaded, removeMaia } from "../../lib/maia";
-import { useOpeningNames } from "../../lib/openings";
-import { keepStorage, useStorageState } from "../../lib/persist";
-import { stats } from "../../lib/repertoire";
+} from "../../lib/lichess/lichessRating";
+import { stats } from "../../lib/repertoire/repertoire";
 import {
-  playSound,
-  SOUND_SET_NAMES,
-  SOUND_SETS,
-  type SoundSet,
-  setSoundSet,
-  soundSet,
-} from "../../lib/sound";
+  type DriveFile,
+  googleClientId,
+  preloadGoogle,
+  setClientIdOverride,
+} from "../../lib/storage/drive";
 import {
   type AppData,
   exportBackup,
@@ -66,7 +65,7 @@ import {
   parseBackup,
   profileRating,
   useApp,
-} from "../../lib/store";
+} from "../../lib/storage/store";
 import {
   connectDrive,
   disconnectDrive,
@@ -75,7 +74,8 @@ import {
   reconnectDrive,
   syncNow,
   useSync,
-} from "../../lib/sync";
+} from "../../lib/storage/sync";
+import { downloadText } from "../../lib/util/download";
 import { Chip, ChipChoice } from "../../ui/Chip";
 import { type Choice, ChoiceDialog } from "../../ui/Dialog";
 import { FileButton } from "../../ui/FileButton";

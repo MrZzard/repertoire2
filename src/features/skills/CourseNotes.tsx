@@ -1,6 +1,6 @@
-import { formatLine } from "../../lib/chess";
-import { rich, t } from "../../lib/i18n";
-import { keyedTexts } from "../../lib/listKeys";
+import { formatLine } from "../../lib/chess/chess";
+import { rich, t } from "../../lib/i18n/i18n";
+import { keyedTexts } from "../../lib/util/listKeys";
 import { Icon } from "../../ui/Icon";
 
 /** The book line and the author's text of a position from your own course, shown after you have played it. */

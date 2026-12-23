@@ -10,16 +10,26 @@ import {
 import { HomeView } from "../features/home/HomeView";
 import { LegacyImportPrompt } from "../features/settings/LegacyImport";
 import { TrainView } from "../features/train/TrainView";
-import { setAppearance, useAppearance } from "../lib/appearance";
-import { markVersionSeen } from "../lib/changelog";
-import { loadCourses } from "../lib/courses/courses";
-import { googleClientId, preloadGoogle } from "../lib/drive";
-import { focusOnMount } from "../lib/focus";
-import { useKey } from "../lib/hooks";
-import { type MessageKey, t, useLang } from "../lib/i18n";
-import { activeRep, PROFILE_COLORS, useApp, type View } from "../lib/store";
-import { connectDrive, reconnectMessage, syncNow, useSync } from "../lib/sync";
-import { useTodayPlan } from "../lib/today";
+import { setAppearance, useAppearance } from "../lib/device/appearance";
+import { markVersionSeen } from "../lib/device/changelog";
+import { type MessageKey, t, useLang } from "../lib/i18n/i18n";
+import { loadCourses } from "../lib/skills/courses/courses";
+import { googleClientId, preloadGoogle } from "../lib/storage/drive";
+import {
+  activeRep,
+  PROFILE_COLORS,
+  useApp,
+  type View,
+} from "../lib/storage/store";
+import {
+  connectDrive,
+  reconnectMessage,
+  syncNow,
+  useSync,
+} from "../lib/storage/sync";
+import { useTodayPlan } from "../lib/training/today";
+import { focusOnMount } from "../lib/util/focus";
+import { useKey } from "../lib/util/hooks";
 import { Icon, type IconName } from "../ui/Icon";
 import { SaveIndicator, SyncBanner, UpdateBanner } from "../ui/SaveIndicator";
 import { AnalysisPill } from "./AnalysisPill";

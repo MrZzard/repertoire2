@@ -1,22 +1,25 @@
 import { describe, expect, it, vi } from "vitest";
-import { keyToFen } from "../../lib/chess";
-import { type ExplorerResult, explorerCacheKey } from "../../lib/lichess";
-import { loadShareOf } from "../../lib/lineShares";
-import type { ShareOf } from "../../lib/practiceLines";
+import { keyToFen } from "../../lib/chess/chess";
+import {
+  type ExplorerResult,
+  explorerCacheKey,
+} from "../../lib/lichess/lichess";
+import { loadShareOf } from "../../lib/repertoire/lineShares";
+import type { ShareOf } from "../../lib/repertoire/practiceLines";
 import {
   addLine,
   newRepertoire,
   type Repertoire,
   setPaused,
-} from "../../lib/repertoire";
-import { gradeCard, Rating, syncCards } from "../../lib/srs";
+} from "../../lib/repertoire/repertoire";
+import { gradeCard, Rating, syncCards } from "../../lib/training/srs";
 import { keyAfter, line } from "../../test/lines";
 import { learnBatch, nextLine } from "./learnOrder";
 
 // The device's Lichess cache, as `peekCache` sees it; counts that arrive go straight into it.
 const device = vi.hoisted(() => ({ memory: new Map<string, unknown>() }));
-vi.mock("../../lib/lichess", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/lichess")>()),
+vi.mock("../../lib/lichess/lichess", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/lichess/lichess")>()),
   warmCache: async () => 0,
   peekCache: (key: string) => device.memory.get(key),
 }));

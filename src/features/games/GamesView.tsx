@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { START_KEY } from "../../lib/chess/chess";
 import {
   divide,
   formatEval,
@@ -7,13 +8,12 @@ import {
   type KeyMoment,
   moveNo,
   summarize,
-} from "../../lib/analysis";
+} from "../../lib/games/analysis";
 import {
   needsAnalysis,
   pauseQueue,
   useAnalysisQueue,
-} from "../../lib/analyzer";
-import { START_KEY } from "../../lib/chess";
+} from "../../lib/games/analyzer";
 import {
   type GameSpeed,
   gameLabel,
@@ -23,21 +23,21 @@ import {
   SPEED_NAMES,
   tcShort,
   toPlayedGame,
-} from "../../lib/games";
+} from "../../lib/games/games";
 import {
   gamesOf,
   lichessGamesWithoutClocks,
   useGames,
-} from "../../lib/gamesStore";
-import { t, useLang } from "../../lib/i18n";
-import { cardFromMoment, mistakeId } from "../../lib/mistakes";
-import { activeProfile, type Profile, useApp } from "../../lib/store";
-import { themesOf } from "../../lib/themes";
+} from "../../lib/games/gamesStore";
 import {
   keepAwakeWanted,
   setKeepAwake,
   wakeLockSupported,
-} from "../../lib/wakeLock";
+} from "../../lib/games/wakeLock";
+import { t, useLang } from "../../lib/i18n/i18n";
+import { activeProfile, type Profile, useApp } from "../../lib/storage/store";
+import { cardFromMoment, mistakeId } from "../../lib/training/mistakes";
+import { themesOf } from "../../lib/training/themes";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { RatingDiff } from "../../ui/RatingDiff";

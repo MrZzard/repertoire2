@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { useCoursesVersion } from "../../lib/courses/courses";
-import { summary as endgameSummary } from "../../lib/endgames/progress";
-import { useScrollToTop } from "../../lib/hooks";
-import { type MessageKey, rich, t, useLang } from "../../lib/i18n";
-import { type SkillsTab, useApp } from "../../lib/store";
-import { dueReviews, newProgress } from "../../lib/tactics/progress";
+import { type MessageKey, rich, t, useLang } from "../../lib/i18n/i18n";
+import { useCoursesVersion } from "../../lib/skills/courses/courses";
+import { summary as endgameSummary } from "../../lib/skills/endgames/progress";
+import { dueReviews, newProgress } from "../../lib/skills/tactics/progress";
+import { type SkillsTab, useApp } from "../../lib/storage/store";
+import { useScrollToTop } from "../../lib/util/hooks";
 import { Icon } from "../../ui/Icon";
 import { CalculationTab } from "./CalculationTab";
 import { CoursesPanel } from "./CoursesPanel";

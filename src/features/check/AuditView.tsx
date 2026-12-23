@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from "react";
+import { formatLine } from "../../lib/chess/chess";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
+import {
+  AuthRequiredError,
+  getToken,
+  startLogin,
+} from "../../lib/lichess/lichess";
 import {
   engineCheck,
   findGaps,
   LOCAL_GAP_SHARE,
   lossLabel,
-} from "../../lib/audit";
+} from "../../lib/repertoire/audit";
 import {
   engineChanged,
   gapFilters,
@@ -12,13 +19,10 @@ import {
   rareId,
   savedEngine,
   savedGaps,
-} from "../../lib/checkResults";
-import { formatLine } from "../../lib/chess";
-import { rich, t, useLang } from "../../lib/i18n";
-import { AuthRequiredError, getToken, startLogin } from "../../lib/lichess";
-import { type Repertoire, toMoves } from "../../lib/repertoire";
-import type { CheckTour, Profile } from "../../lib/store";
-import { activeProfile, activeRep, useApp } from "../../lib/store";
+} from "../../lib/repertoire/checkResults";
+import { type Repertoire, toMoves } from "../../lib/repertoire/repertoire";
+import type { CheckTour, Profile } from "../../lib/storage/store";
+import { activeProfile, activeRep, useApp } from "../../lib/storage/store";
 import { ChipChoice } from "../../ui/Chip";
 import { formatPct } from "../../ui/ExplorerPanel";
 import { Icon } from "../../ui/Icon";

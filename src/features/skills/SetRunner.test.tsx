@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { t } from "../../lib/i18n";
-import type { TPuzzle } from "../../lib/tactics/lichess";
+import { t } from "../../lib/i18n/i18n";
+import type { TPuzzle } from "../../lib/skills/tactics/lichess";
 import { type RunSpec, SetRunner } from "./SetRunner";
 
 // The set runner's loading, recorded before its hook changed. The puzzle board is a stand-in.

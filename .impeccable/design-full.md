@@ -263,7 +263,7 @@ The look is called Warm Studio in the repo (`docs/workspace-and-brand-2026-11-16
 
 A warm, low-saturation palette: green on paper, with brass and earth tones that carry chess meaning (your moves, the opponent's, gaps, due cards).
 
-Every token is set once per theme in `src/tokens.css` (`:root[data-theme="light"]`, which also applies on the bare `:root`, and `:root[data-theme="dark"]`), the `--studio-gold` label included. Colours that stay the same in both themes (the Moss hero, the board arrows, the results bars) sit once in that file's plain `:root` block. The theme is always set as a `data-theme` attribute by `src/lib/appearance.ts`. `src/lib/textContrast.test.ts` checks that no other stylesheet defines theme tokens and that both sets have the same names. Code reads the CSS variables (`--accent`, `--surface`, `--gap`…); the names below are the design names for them.
+Every token is set once per theme in `src/styles/tokens.css` (`:root[data-theme="light"]`, which also applies on the bare `:root`, and `:root[data-theme="dark"]`), the `--studio-gold` label included. Colours that stay the same in both themes (the Moss hero, the board arrows, the results bars) sit once in that file's plain `:root` block. The theme is always set as a `data-theme` attribute by `src/lib/device/appearance.ts`. `src/test/textContrast.test.ts` checks that no other stylesheet defines theme tokens and that both sets have the same names. Code reads the CSS variables (`--accent`, `--surface`, `--gap`…); the names below are the design names for them.
 
 ### Primary
 - **Club Green** (`--accent`): the one interactive accent. Primary buttons, the active nav item, selected chips, focus rings, progress bars and chart lines. In dark mode it turns into a pale sage so it stays bright on the dark green page.
@@ -284,7 +284,7 @@ Every token is set once per theme in `src/tokens.css` (`:root[data-theme="light"
 - Each has a **Soft** tint for badge backgrounds; the text of a badge is always its own full colour on its soft tint.
 
 ### Data colours
-Colours for data, not for actions or chess meaning. Each is a token in `src/tokens.css`; keep them out of controls and decoration.
+Colours for data, not for actions or chess meaning. Each is a token in `src/styles/tokens.css`; keep them out of controls and decoration.
 - **Move quality** (`--blunder`, `--mistake`, `--inaccuracy`): the `??`, `?` and `?!` symbols on moves, with lighter twins in dark mode.
 - **Engine Violet** (`--engine`): the engine's moves in the move key; **Arrow Engine Violet** (`--arrow-engine`) is the same colour for the engine arrow's key, kept fixed because the board brushes in `src/ui/Board.tsx` don't change with the theme.
 - **Arrow Gap Orange** (`--arrow-gap`): the key for the gap arrow on the board, fixed for the same reason.
@@ -300,7 +300,7 @@ Colours for data, not for actions or chess meaning. Each is a token in `src/toke
 - **Ink Muted** (`--muted`): secondary text and captions.
 - **Ink Faint** (`--faint`): borders, dividers and dots only, never text (2.99:1 on Ivory Surface).
 - **Tree Edge** (`--edge`): lines between nodes in the repertoire tree.
-- **Scrollbar Thumb** (#b9b3a6, light mode only): the page scrollbar's thumb on an Ivory Paper track, set as `scrollbar-color` in `src/tokens.css`. It is browser chrome, not a token, so it has no dark twin: dark mode uses the browser's own scrollbar (`scrollbar-color: auto`).
+- **Scrollbar Thumb** (#b9b3a6, light mode only): the page scrollbar's thumb on an Ivory Paper track, set as `scrollbar-color` in `src/styles/tokens.css`. It is browser chrome, not a token, so it has no dark twin: dark mode uses the browser's own scrollbar (`scrollbar-color: auto`).
 
 ### Named Rules
 **The One Accent Rule.** Club Green is the only colour that means "you can act here." Brass and Ochre label things; they never mark a control.
@@ -309,9 +309,9 @@ Colours for data, not for actions or chess meaning. Each is a token in `src/toke
 
 **The Twin Rule.** Every colour token has a dark-mode twin, and new colours must too. Read the CSS variable; never hard-code a light-mode hex in a component.
 
-**The One Token File Rule.** Every theme colour is defined once per theme, in `src/tokens.css`; no other stylesheet defines theme tokens, and components never hard-code a theme colour. `src/lib/textContrast.test.ts` enforces it. Colours that stay the same in both themes (the Moss hero, the board arrows, the results bars) sit once in that file's plain `:root` block.
+**The One Token File Rule.** Every theme colour is defined once per theme, in `src/styles/tokens.css`; no other stylesheet defines theme tokens, and components never hard-code a theme colour. `src/test/textContrast.test.ts` enforces it. Colours that stay the same in both themes (the Moss hero, the board arrows, the results bars) sit once in that file's plain `:root` block.
 
-**The Readable Ink Rule.** Ink Muted is the lightest text colour; Ink Faint is for borders, dividers and dots, never text. `src/lib/textContrast.test.ts` checks both, and board coordinates come from `coordColors` in `src/lib/boardTheme.ts`, shaded to 3:1 on their square.
+**The Readable Ink Rule.** Ink Muted is the lightest text colour; Ink Faint is for borders, dividers and dots, never text. `src/test/textContrast.test.ts` checks both, and board coordinates come from `coordColors` in `src/lib/device/boardTheme.ts`, shaded to 3:1 on their square.
 
 **The On-Fill Rule.** Anything drawn on a fill takes that fill's `--on-*` colour (`--on-accent`, `--on-mine`, `--on-gap`, `--on-due`), never a hard-coded white and never the fill itself. Accent text on an accent fill measured 1:1 and vanished; white on the pale dark-mode Mine Green measured 1.9:1.
 
@@ -345,7 +345,7 @@ Inter is named first but no web font ships, so most visitors see their system UI
 - **Desktop (1101px and up):** a fixed left sidebar 248px wide holds the brand (90px tall) and the nav; main content is padded 17–27px and capped at 1660px. Home caps at 1400px.
 - **Mid widths (601–1100px):** the nav moves into the top bar; the brand shrinks to the knight with the word "repertoire," and the full lockup is hidden.
 - **Phones (600px and down):** the nav becomes a fixed bottom tab bar of equal-width buttons with tiny labels, padded for the safe area; main content gets 85–88px of bottom padding to clear it.
-- **Workspaces:** Build and Train are a two-column grid of board plus side panel above 900px, one column below. The board size comes from `--board`, a `min()`/`clamp()` of viewport height, width and the `--board-hmax` cap set by `Board.tsx`, so the whole board always fits. Build's board column is sized to the whole board card, not the board alone (`--board-card`: the board plus 44px for the eval bar, its gap, the card padding and border), so the board never spills out of its card. In one column the board sticks under the top bar while the panel scrolls beneath it (`src/board-focus.css`).
+- **Workspaces:** Build and Train are a two-column grid of board plus side panel above 900px, one column below. The board size comes from `--board`, a `min()`/`clamp()` of viewport height, width and the `--board-hmax` cap set by `Board.tsx`, so the whole board always fits. Build's board column is sized to the whole board card, not the board alone (`--board-card`: the board plus 44px for the eval bar, its gap, the card padding and border), so the board never spills out of its card. In one column the board sticks under the top bar while the panel scrolls beneath it (`src/styles/board-focus.css`).
 - **Home:** a two-column dashboard flow (hero across the top, Continue and Progress side by side, KPI row) that becomes one column at 850px.
 - **Rhythm:** gaps step through 6, 8, 12, 16, 20 and 26px; cards pad 16–26px, tighter on phones (15–20px).
 - **Breakpoints in use:** 1100, 920/900, 850, 700, 600, 480 and 360px.
@@ -428,7 +428,7 @@ The chessboard sits in a 10px-padded, 16px-rounded Ivory Surface frame with the 
 - **Do** read colours from the CSS variables (`--accent`, `--surface`, `--gap`…) so light and dark modes both work.
 - **Do** keep Club Green for actions and selection only, and keep the chess-meaning colours to their meanings.
 - **Do** colour text and marks on a fill with its `--on-*` colour (`--on-accent`, `--on-mine`, `--on-gap`, `--on-due`).
-- **Do** add a new colour to `src/tokens.css`, with its dark twin, rather than in a component or a feature stylesheet.
+- **Do** add a new colour to `src/styles/tokens.css`, with its dark twin, rather than in a component or a feature stylesheet.
 - **Do** set headings and headline numbers in Georgia and everything else in the platform sans.
 - **Do** use `var(--shadow)` and a 1px Paper Border on every new card.
 - **Do** keep one lifted, coloured hero per screen at most.

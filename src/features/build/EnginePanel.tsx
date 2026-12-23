@@ -1,6 +1,6 @@
-import { formatScore, whiteShare } from "../../lib/engine";
-import type { Evaluation } from "../../lib/evaluate";
-import { t, useLang } from "../../lib/i18n";
+import { formatScore, whiteShare } from "../../lib/engine/engine";
+import type { Evaluation } from "../../lib/engine/evaluate";
+import { t, useLang } from "../../lib/i18n/i18n";
 
 export function EvalBar({
   evaluation,

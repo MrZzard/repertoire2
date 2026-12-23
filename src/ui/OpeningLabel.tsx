@@ -4,7 +4,7 @@ import {
   openingOfLine,
   useOpeningNames,
   useOpenings,
-} from "../lib/openings";
+} from "../lib/chess/openings";
 
 /** The name of the opening a line is in (its last named position), when opening names are switched on. */
 /** `reserve`: keep the line's height when there is no name (training panels, so nothing below moves). */

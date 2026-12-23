@@ -20,11 +20,11 @@ Live: <https://mrzzard.github.io/repertoire2/> · [About](https://mrzzard.github
 
 *The screenshots use a demo repertoire and sample database percentages, not live Lichess numbers.*
 
-**What's new and feedback**: after an update the app shows once what changed (all versions are on the About page; the list is `src/lib/changelog.ts`, with the version in `package.json`), and *Send feedback* at the bottom of every screen opens an e-mail with the version and your device filled in.
+**What's new and feedback**: after an update the app shows once what changed (all versions are on the About page; the list is `src/lib/device/changelog.ts`, with the version in `package.json`), and *Send feedback* at the bottom of every screen opens an e-mail with the version and your device filled in.
 
 **Board colours**: Brown (Lichess), Green, Blue, Slate, Graphite or Iris (from Rookahead, GPL-3.0), or one of Lichess' picture boards — Wood, Maple, Marble, Blue marble, Leather, Olive and ICC (AGPL-3.0, see `public/boards/README.md`) — in *Settings → Sound and display*, for every board in the app.
 
-**Language**: Español, Nederlands, English (US) or English (UK), in *Settings → Language* (kept on this device; the first time, the browser's language when it is one of these). The whole app is translated; chess opening names stay as Lichess has them, and the release notes (What's new) stay in English. *Request another language* opens a feedback e-mail. The texts live in `src/lib/messages/` (one file per part of the app), each with its English, Spanish and Dutch side by side, so a text without a translation does not compile; the build writes each language to a file of its own, and `src/lib/i18n.ts` loads the one in use.
+**Language**: Español, Nederlands, English (US) or English (UK), in *Settings → Language* (kept on this device; the first time, the browser's language when it is one of these). The whole app is translated; chess opening names stay as Lichess has them, and the release notes (What's new) stay in English. *Request another language* opens a feedback e-mail. The texts live in `src/lib/i18n/messages/` (one file per part of the app), each with its English, Spanish and Dutch side by side, so a text without a translation does not compile; the build writes each language to a file of its own, and `src/lib/i18n/i18n.ts` loads the one in use.
 
 **Install it as an app**: in Chrome, Edge or on Android, *Settings → Install the app* (or the install icon in the address bar); on an iPhone or iPad, Share → *Add to Home Screen*. The installed app has its own icon and window and starts without a network (a service worker keeps the app's files; building, training and playing against Maia work offline, the Lichess database, game imports and syncing need a connection). Updates arrive by themselves. The app also asks the browser to keep its storage for good (*persistent storage*), so it is not cleared when the device runs low on space; Settings shows whether it is (Chrome, Edge and Safari decide by themselves, usually yes for an installed app; Firefox asks you, through the *Keep my data* button).
 
@@ -305,7 +305,7 @@ npm run fetch-maia   # optional: serve the Maia model locally (otherwise it is f
 npm run dev          # open http://localhost:5173
 npm test             # unit tests (repertoire graph, PGN, SRS, sync merge, Maia encoding, game analysis)
 npm run build && npm run e2e   # smoke tests in a real browser, desktop and phone width (npx playwright install chromium once)
-STOCKFISH=1 npx vitest run src/lib/analyzer.engine.test.ts   # the game analysis with real Stockfish (slow)
+STOCKFISH=1 npx vitest run src/lib/games/analyzer.engine.test.ts   # the game analysis with real Stockfish (slow)
 npm run build        # production build in dist/
 ```
 
@@ -322,37 +322,39 @@ GitHub Pages (enable once: **Settings → Pages → Source: GitHub Actions**). O
 ## How it's built
 
 ```
-src/lib/chess.ts        chessops helpers: position keys (no move counters → transpositions), SAN/UCI, castling
-src/lib/repertoire.ts   data model and pure operations: add, delete + clean up, tree, paths, stats
-src/lib/srs.ts          FSRS cards (ts-fsrs), training queue in tree order
-src/lib/pgn.ts          PGN import (into an existing repertoire, with comments and drawings) and export
-src/lib/shapes.ts       arrows and circles as PGN tokens ("Gc3b5"), conversions to chessground and chessops
-src/lib/nags.ts         annotation symbols ($1 = "!", $14 = "+/=" …): table, merging, picker logic
-src/lib/lichess.ts      Opening Explorer, cloud eval, Lichess OAuth PKCE, request queue + cache
-src/lib/engine.ts       Stockfish worker (UCI, MultiPV); evaluate.ts: cloud first, local fallback
-src/lib/audit.ts        gap/coverage analysis and engine check
-src/lib/openings.ts     opening names for positions (lichess-org/chess-openings, loaded when first needed)
-src/lib/clock.ts        chess clock for practice games (minutes + increment)
-src/lib/sound.ts        move and game sounds (free Lichess sets), per-device choice
-src/features/train/linePlan.ts  which lines a whole-line review plays (few lines covering what is due)
-src/lib/checkResults.ts last check results per repertoire (synced), what has been done since, whether they are up to date
-src/lib/maia*.ts        Maia-3: board/move encoding, ONNX worker, download + cache
-src/features/play/opponent.ts  practice opponent: your lines → Lichess database → Maia
-src/lib/games.ts        played games: model, PGN reading (which side is you), ids against duplicates
-src/features/games/lichessGames.ts  your games from the Lichess export API (streamed), with Lichess' own evaluations
-src/lib/analysis.ts     winning chances, accuracy, phases, verdicts, moments, explanations (pure, tested)
-src/lib/analyzer.ts     the analysis with Stockfish (two passes, null-move threats, Maia) and its background queue
-src/lib/gamesStore.ts   games in IndexedDB, merging games of two devices
-src/lib/mistakes.ts     mistake cards: from a moment, merging, training queue, PGN export
-src/lib/insights.ts     the dashboard's numbers, the repertoire check of a game (pure, tested)
-src/lib/themes.ts       tactical themes of a mistake from the stored engine lines (pure, tested)
-src/lib/checkMove.ts    "is my move good too?": a short Stockfish check during training
-src/lib/drive.ts        Google Identity Services + Drive REST (drive.file), folder layout
-src/lib/sync.ts         sync loop (repertoire file and games file), backups; merge.ts: merging two devices' data
-src/lib/store.ts        app state (zustand), undo/redo, IndexedDB persistence
-src/app/                the app's shell: App.tsx, header, footer, "What's new", error boundary
-src/features/<screen>/  one folder per screen (home, build, tree, check, train, play, games, skills, settings), its logic beside it
-src/ui/                 shared React pieces: board, icons, dialogs, menus, explorer
+src/lib/chess/chess.ts               chessops helpers: position keys (no move counters → transpositions), SAN/UCI, castling
+src/lib/repertoire/repertoire.ts     data model and pure operations: add, delete + clean up, tree, paths, stats
+src/lib/training/srs.ts              FSRS cards (ts-fsrs), training queue in tree order
+src/lib/chess/pgn.ts                 PGN import (into an existing repertoire, with comments and drawings) and export
+src/lib/chess/shapes.ts              arrows and circles as PGN tokens ("Gc3b5"), conversions to chessground and chessops
+src/lib/chess/nags.ts                annotation symbols ($1 = "!", $14 = "+/=" …): table, merging, picker logic
+src/lib/lichess/lichess.ts           Opening Explorer, cloud eval, Lichess OAuth PKCE, request queue + cache
+src/lib/engine/engine.ts             Stockfish worker (UCI, MultiPV); evaluate.ts: cloud first, local fallback
+src/lib/repertoire/audit.ts          gap/coverage analysis and engine check
+src/lib/chess/openings.ts            opening names for positions (lichess-org/chess-openings, loaded when first needed)
+src/lib/games/clock.ts               chess clock for practice games (minutes + increment)
+src/lib/device/sound.ts              move and game sounds (free Lichess sets), per-device choice
+src/features/train/linePlan.ts       which lines a whole-line review plays (few lines covering what is due)
+src/lib/repertoire/checkResults.ts   last check results per repertoire (synced), what has been done since, whether they are up to date
+src/lib/engine/maia*.ts              Maia-3: board/move encoding, ONNX worker, download + cache
+src/features/play/opponent.ts        practice opponent: your lines → Lichess database → Maia
+src/lib/games/games.ts               played games: model, PGN reading (which side is you), ids against duplicates
+src/features/games/lichessGames.ts   your games from the Lichess export API (streamed), with Lichess' own evaluations
+src/lib/games/analysis.ts            winning chances, accuracy, phases, verdicts, moments, explanations (pure, tested)
+src/lib/games/analyzer.ts            the analysis with Stockfish (two passes, null-move threats, Maia) and its background queue
+src/lib/games/gamesStore.ts          games in IndexedDB, merging games of two devices
+src/lib/training/mistakes.ts         mistake cards: from a moment, merging, training queue, PGN export
+src/lib/games/insights.ts            the dashboard's numbers, the repertoire check of a game (pure, tested)
+src/lib/training/themes.ts           tactical themes of a mistake from the stored engine lines (pure, tested)
+src/lib/engine/checkMove.ts          "is my move good too?": a short Stockfish check during training
+src/lib/storage/drive.ts             Google Identity Services + Drive REST (drive.file), folder layout
+src/lib/storage/sync.ts              sync loop (repertoire file and games file), backups; merge.ts: merging two devices' data
+src/lib/storage/store.ts             app state (zustand), undo/redo, IndexedDB persistence
+src/app/                             the app's shell: App.tsx, header, footer, "What's new", error boundary
+src/features/<screen>/               one folder per screen (home, build, tree, check, train, play, games, skills, settings), its logic beside it
+src/ui/                              shared React pieces: board, icons, dialogs, menus, explorer
+src/styles/                          every stylesheet, imported by main.tsx in order (a later one can override an earlier one)
+src/test/                            tests that span several folders, and their fixtures
 ```
 
 ## Privacy
@@ -372,7 +374,7 @@ Built on [chessground](https://github.com/lichess-org/chessground) and [chessops
 Because of the GPL components, the app as a whole is distributed under GPL-3.0.
 
 The picture boards in `public/boards` come from [lila](https://github.com/lichess-org/lila) (the lila authors and pirouetti, AGPL-3.0-or-later; see `public/boards/README.md`).
-The "Wood" sounds (`src/lib/woodSound.ts`, made with the Web Audio API) and the plain board colours (`src/lib/boardTheme.ts`) come from
+The "Wood" sounds (`src/lib/device/woodSound.ts`, made with the Web Audio API) and the plain board colours (`src/lib/device/boardTheme.ts`) come from
 [Rookahead](https://github.com/rookahead/rookahead) (GPL-3.0-or-later). The sounds in `public/sounds` (the SFX set) were made by
 [Enigmahack](https://github.com/Enigmahack) for Lichess and are used unchanged under the AGPL-3.0-or-later, as in
 [lila](https://github.com/lichess-org/lila/blob/master/COPYING.md); see `public/sounds/README.md`. Lichess' default

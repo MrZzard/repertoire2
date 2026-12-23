@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { t } from "../lib/i18n";
-import { reloadForUpdate } from "../lib/version";
+import { reloadForUpdate } from "../lib/device/version";
+import { t } from "../lib/i18n/i18n";
 
 interface Props {
   children: ReactNode;

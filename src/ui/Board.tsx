@@ -10,7 +10,7 @@ import {
   type Side,
   turnOfKey,
   uciToArrow,
-} from "../lib/chess";
+} from "../lib/chess/chess";
 
 export type Shape = DrawShape;
 

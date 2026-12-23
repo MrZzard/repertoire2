@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { gamesOf, useGames } from "../../lib/gamesStore";
-import { t, useLang } from "../../lib/i18n";
-import { loadShareOf } from "../../lib/lineShares";
-import type { ShareOf } from "../../lib/practiceLines";
-import { type Repertoire, setTraining } from "../../lib/repertoire";
-import { counts, type TrainItem } from "../../lib/srs";
-import { activeProfile, orderedReps, useApp } from "../../lib/store";
-import { type SaveResult, saveNow } from "../../lib/sync";
+import { gamesOf, useGames } from "../../lib/games/gamesStore";
+import { t, useLang } from "../../lib/i18n/i18n";
+import { loadShareOf } from "../../lib/repertoire/lineShares";
+import type { ShareOf } from "../../lib/repertoire/practiceLines";
+import { type Repertoire, setTraining } from "../../lib/repertoire/repertoire";
+import { activeProfile, orderedReps, useApp } from "../../lib/storage/store";
+import { type SaveResult, saveNow } from "../../lib/storage/sync";
+import { counts, type TrainItem } from "../../lib/training/srs";
 import {
   type FrequentMistakesPart,
   frequentMistakes,
@@ -17,7 +17,7 @@ import {
   todayPlan,
   trainPrefs,
   unlearnedMoves,
-} from "../../lib/today";
+} from "../../lib/training/today";
 import { Icon } from "../../ui/Icon";
 import { SavedNote } from "../../ui/SaveIndicator";
 import { LineReviewSession } from "./LineReview";

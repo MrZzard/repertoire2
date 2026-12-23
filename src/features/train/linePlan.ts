@@ -8,7 +8,7 @@ import {
   movesAt,
   type Repertoire,
   splitEdgeId,
-} from "../../lib/repertoire";
+} from "../../lib/repertoire/repertoire";
 
 export interface PlannedMove {
   from: string;

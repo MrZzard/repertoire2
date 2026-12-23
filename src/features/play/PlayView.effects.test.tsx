@@ -15,16 +15,16 @@ import {
   type Mock,
   vi,
 } from "vitest";
-import { START_KEY } from "../../lib/chess";
-import { engine } from "../../lib/engine";
-import { evaluate } from "../../lib/evaluate";
-import { flushGames, useGames } from "../../lib/gamesStore";
-import { setLang } from "../../lib/i18n";
-import { loadMaia, useMaia } from "../../lib/maia";
-import { addLine, newRepertoire } from "../../lib/repertoire";
-import { playSound } from "../../lib/sound";
-import { syncCards } from "../../lib/srs";
-import { type AppData, EMPTY_DATA, useApp } from "../../lib/store";
+import { START_KEY } from "../../lib/chess/chess";
+import { playSound } from "../../lib/device/sound";
+import { engine } from "../../lib/engine/engine";
+import { evaluate } from "../../lib/engine/evaluate";
+import { loadMaia, useMaia } from "../../lib/engine/maia";
+import { flushGames, useGames } from "../../lib/games/gamesStore";
+import { setLang } from "../../lib/i18n/i18n";
+import { addLine, newRepertoire } from "../../lib/repertoire/repertoire";
+import { type AppData, EMPTY_DATA, useApp } from "../../lib/storage/store";
+import { syncCards } from "../../lib/training/srs";
 import { line, move } from "../../test/lines";
 import type { Board } from "../../ui/Board";
 import { chooseOpponentMove } from "./opponent";
@@ -50,21 +50,21 @@ vi.mock("./opponent", async (original) => ({
   ...(await original<typeof import("./opponent")>()),
   chooseOpponentMove: vi.fn(),
 }));
-vi.mock("../../lib/sound", async (original) => ({
-  ...(await original<typeof import("../../lib/sound")>()),
+vi.mock("../../lib/device/sound", async (original) => ({
+  ...(await original<typeof import("../../lib/device/sound")>()),
   playSound: vi.fn(),
   playMoveSound: vi.fn(),
 }));
-vi.mock("../../lib/maia", async (original) => ({
-  ...(await original<typeof import("../../lib/maia")>()),
+vi.mock("../../lib/engine/maia", async (original) => ({
+  ...(await original<typeof import("../../lib/engine/maia")>()),
   loadMaia: vi.fn(() => Promise.resolve()),
   isMaiaDownloaded: vi.fn(() => Promise.resolve(true)),
 }));
-vi.mock("../../lib/evaluate", () => ({
+vi.mock("../../lib/engine/evaluate", () => ({
   evaluate: vi.fn(() => new Promise(() => {})),
 }));
-vi.mock("../../lib/gamesStore", async (original) => ({
-  ...(await original<typeof import("../../lib/gamesStore")>()),
+vi.mock("../../lib/games/gamesStore", async (original) => ({
+  ...(await original<typeof import("../../lib/games/gamesStore")>()),
   flushGames: vi.fn(() => Promise.resolve(true)),
 }));
 

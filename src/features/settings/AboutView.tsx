@@ -1,7 +1,11 @@
 import { Fragment } from "react";
-import { APP_VERSION, CHANGELOG, feedbackHref } from "../../lib/changelog";
-import { lang, rich, t, useLang } from "../../lib/i18n";
-import { useApp } from "../../lib/store";
+import {
+  APP_VERSION,
+  CHANGELOG,
+  feedbackHref,
+} from "../../lib/device/changelog";
+import { lang, rich, t, useLang } from "../../lib/i18n/i18n";
+import { useApp } from "../../lib/storage/store";
 import { Icon } from "../../ui/Icon";
 
 const REPO = "https://github.com/MrZzard/repertoire2";

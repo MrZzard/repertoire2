@@ -1,4 +1,5 @@
-import type { RareBranch } from "../../lib/audit";
+import { type MessageKey, t } from "../../lib/i18n/i18n";
+import type { RareBranch } from "../../lib/repertoire/audit";
 import {
   type CheckResults,
   engineStatus,
@@ -8,11 +9,10 @@ import {
   noteText,
   rareId,
   rareStatus,
-} from "../../lib/checkResults";
-import { type MessageKey, t } from "../../lib/i18n";
-import type { Repertoire } from "../../lib/repertoire";
-import { deleteMove, toMoves } from "../../lib/repertoire";
-import { type CheckTour, useApp } from "../../lib/store";
+} from "../../lib/repertoire/checkResults";
+import type { Repertoire } from "../../lib/repertoire/repertoire";
+import { deleteMove, toMoves } from "../../lib/repertoire/repertoire";
+import { type CheckTour, useApp } from "../../lib/storage/store";
 import { formatPct } from "../../ui/ExplorerPanel";
 import { Icon } from "../../ui/Icon";
 

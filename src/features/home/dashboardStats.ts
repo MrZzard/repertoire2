@@ -1,6 +1,11 @@
-import { lang } from "../../lib/i18n";
-import { movesAt, type Repertoire, ROOT, stats } from "../../lib/repertoire";
-import { State } from "../../lib/srs";
+import { lang } from "../../lib/i18n/i18n";
+import {
+  movesAt,
+  type Repertoire,
+  ROOT,
+  stats,
+} from "../../lib/repertoire/repertoire";
+import { State } from "../../lib/training/srs";
 
 /** Only positions actually stored in the selected repertoire are shown on the home board. */
 export function mainlinePreview(rep: Repertoire, maxPlies = 16) {

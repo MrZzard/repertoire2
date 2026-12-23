@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { formatLine, uciToArrow } from "../../lib/chess";
+import { formatLine, uciToArrow } from "../../lib/chess/chess";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
+import { type Repertoire, ROOT } from "../../lib/repertoire/repertoire";
 import {
   summary as endgameSummary,
   nextSection,
-} from "../../lib/endgames/progress";
-import { rich, t, useLang } from "../../lib/i18n";
-import { type Repertoire, ROOT } from "../../lib/repertoire";
-import { useApp, type View } from "../../lib/store";
-import { dueReviews, moduleStep, nextModule } from "../../lib/tactics/progress";
-import { frequentMistakes, type TodayPlan } from "../../lib/today";
+} from "../../lib/skills/endgames/progress";
+import {
+  dueReviews,
+  moduleStep,
+  nextModule,
+} from "../../lib/skills/tactics/progress";
+import { useApp, type View } from "../../lib/storage/store";
+import { frequentMistakes, type TodayPlan } from "../../lib/training/today";
 import { Board } from "../../ui/Board";
 import { Icon } from "../../ui/Icon";
 import { useEndgameProgress, useTactics } from "../skills/skillsProgress";

@@ -15,7 +15,7 @@ import {
   positionReach,
   practiceLines,
   type ShareOf,
-} from "../../lib/practiceLines";
+} from "../../lib/repertoire/practiceLines";
 import {
   edgeId,
   findPath,
@@ -24,9 +24,9 @@ import {
   movesAt,
   type Repertoire,
   ROOT,
-} from "../../lib/repertoire";
-import type { TrainItem } from "../../lib/srs";
-import { unlearnedMoves } from "../../lib/today";
+} from "../../lib/repertoire/repertoire";
+import type { TrainItem } from "../../lib/training/srs";
+import { unlearnedMoves } from "../../lib/training/today";
 import type { PlannedMove } from "./linePlan";
 
 /** A new move to teach, with how much of its line the board replays before asking for it. */
