@@ -13,7 +13,7 @@
     "test": "node scripts/run-silent.mjs tests -- vitest run",
     "postinstall": "node scripts/copy-assets.mjs",
     "fetch-maia": "node scripts/fetch-maia.mjs",
-    "e2e": "playwright test",
+    "e2e": "node scripts/run-silent.mjs tests -- playwright test",
     "check": "npm run -s typecheck && npm run -s lint && npm run -s test",
     "once": "sh ./sandbox/sandbox.sh dev-loop --once",
     "afk": "sh ./sandbox/sandbox.sh dev-loop",
