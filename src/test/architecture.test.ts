@@ -10,36 +10,46 @@ import { describe, expect, it } from "vitest";
 /** One import, as paths relative to src/: `from` imports `to`. */
 type Import = { from: string; to: string };
 
-/** One message per circle of imports, naming its files and the import that closes it. */
-/** Every import from the code files under `srcDir` other than tests, as paths relative to it. An import that names no
- * file throws, so a path the reader got wrong cannot hide an import from the checks. */
+/** Every import from the code files under `srcDir` other than tests, as paths relative to it. */
 function importsIn(srcDir: string): Import[] {
-  const files = readdirSync(srcDir, { recursive: true, encoding: "utf8" })
-    .map((file) => file.split(sep).join("/"))
-    .filter((file) => /\.tsx?$/.test(file));
+  const files = readdirSync(srcDir, { recursive: true, encoding: "utf8" }).map(
+    (file) => file.split(sep).join("/"),
+  );
+  return importsOf(files, (file) => readFileSync(join(srcDir, file), "utf8"));
+}
+
+/** A code file, the only kind that takes part in the checks. */
+const isCode = (file: string) => /\.tsx?$/.test(file);
+
+/** Every import from the code files among `files` other than tests, `read` giving a file's source. Each import is
+ * resolved against `files`: one that names a code file is kept, one that names another file (a stylesheet, an asset
+ * such as `openings.tsv?raw`) is left out, and one that names no file throws, so a path the reader got wrong cannot
+ * hide an import from the checks. */
+function importsOf(files: string[], read: (file: string) => string): Import[] {
   const known = new Set(files);
   return files
-    .filter((file) => !isTest(file))
+    .filter((file) => isCode(file) && !isTest(file))
     .flatMap((from) =>
-      relativeImports(readFileSync(join(srcDir, from), "utf8")).map((path) => {
-        const target = posix.join(posix.dirname(from), path);
-        const to = [target, `${target}.ts`, `${target}.tsx`].find((file) =>
-          known.has(file),
+      relativeImports(read(from)).flatMap((path) => {
+        const [target, query] = posix
+          .join(posix.dirname(from), path)
+          .split("?");
+        const to = [target, `${target}.ts`, `${target}.tsx`].find(
+          (file) => isCode(file) && known.has(file),
         );
-        if (!to)
-          throw new Error(`${from} imports ${path}, which names no file`);
-        return { from, to };
+        if (to && query === undefined) return [{ from, to }];
+        if (known.has(target)) return [];
+        throw new Error(`${from} imports ${path}, which names no file`);
       }),
     );
 }
 
 /** The relative paths a file's source imports from: `import … from`, `import type`, `export … from`, a bare
- * `import "…"`, and `import("…")` in a type or a lazy load. Packages, stylesheets and assets (`openings.tsv?raw`) are
- * left out, since only code files take part in the checks. */
+ * `import "…"`, and `import("…")` in a type or a lazy load. Packages are left out. */
 function relativeImports(source: string): string[] {
-  return [...source.matchAll(/\b(?:from|import)\s*\(?\s*["'](\.[^"']*)["']/g)]
-    .map((match) => match[1])
-    .filter((path) => !/\.(?!tsx?$)[^./]+$/.test(path));
+  return [
+    ...source.matchAll(/\b(?:from|import)\s*\(?\s*["'](\.[^"']*)["']/g),
+  ].map((match) => match[1]);
 }
 
 /** A test file, which both checks leave out: tests may reach anything they test. */
@@ -49,6 +59,7 @@ const isTest = (file: string) => /\.test\.tsx?$/.test(file);
 const judged = (imports: Import[]) =>
   imports.filter(({ from, to }) => !isTest(from) && !isTest(to));
 
+/** One message per circle of imports, naming its files and the import that closes it. */
 function circles(imports: Import[]): string[] {
   const next = new Map<string, string[]>();
   for (const { from, to } of judged(imports))
@@ -196,7 +207,7 @@ it("tests-excluded: imports from and to test files are judged by neither check",
   ];
   expect([...circles(imports), ...layerBreaks(imports)]).toEqual([]);
 });
-it("cycle-check: reads static, type-only, re-export and import() imports, and ignores packages, stylesheets and assets", {
+it("cycle-check: reads static, type-only, re-export, import() and dotted imports, and ignores packages", {
   tags: ["acceptance"],
 }, () => {
   const source = `
@@ -207,6 +218,11 @@ import "./setup";
 import "../styles/styles.css";
 import table from "../../data/openings.tsv?raw";
 import { g } from "./g.ts";
+import { w } from "./maia.worker";
+import {
+  h1,
+  h2,
+} from "./h";
 export { type D, d } from "./d";
 type E = import("../lib/e").E;
 const F = lazy(() => import("../features/f/F"));
@@ -215,12 +231,61 @@ const F = lazy(() => import("../features/f/F"));
     "../lib/a",
     "./c",
     "./setup",
+    "../styles/styles.css",
+    "../../data/openings.tsv?raw",
     "./g.ts",
+    "./maia.worker",
+    "./h",
     "./d",
     "../lib/e",
     "../features/f/F",
   ]);
 });
+describe("cycle-check: each import is resolved against the files", {
+  tags: ["acceptance"],
+}, () => {
+  const sources: Record<string, string> = {
+    "lib/engine/maia.ts": `
+import { w } from "./maia.worker";
+import "../../styles/s.css";
+import table from "../../data/o.tsv?raw";
+`,
+    "lib/engine/maia.worker.ts": "",
+    "styles/s.css": "",
+    "data/o.tsv": "",
+  };
+  const read = (file: string) => sources[file];
+
+  it("cycle-check: reads a dotted code import and leaves out stylesheets and assets", () => {
+    expect(importsOf(Object.keys(sources), read)).toEqual([
+      { from: "lib/engine/maia.ts", to: "lib/engine/maia.worker.ts" },
+    ]);
+  });
+
+  it("cycle-check: reports a circle made only of type-only imports", () => {
+    const types: Record<string, string> = {
+      "lib/a.ts": `import type { B } from "./b";`,
+      "lib/b.ts": `import type { A } from "./a";`,
+    };
+    const found = circles(importsOf(Object.keys(types), (f) => types[f]));
+    expect(found).toEqual([
+      "lib/a.ts → lib/b.ts → lib/a.ts: look at the import of lib/a.ts in lib/b.ts",
+    ]);
+  });
+
+  it.each(["./gone", "./gone.css", "./gone.tsv?raw"])(
+    "cycle-check: an import of %s, which names no file, throws",
+    (path) => {
+      const files = [...Object.keys(sources), "lib/a.ts"];
+      const withGone = (file: string) =>
+        file === "lib/a.ts" ? `import x from "${path}";` : read(file);
+      expect(() => importsOf(files, withGone)).toThrow(
+        `lib/a.ts imports ${path}, which names no file`,
+      );
+    },
+  );
+});
+
 describe("real-src-passes: src/ keeps both rules", {
   tags: ["acceptance"],
 }, () => {
