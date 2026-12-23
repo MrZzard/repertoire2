@@ -6,9 +6,9 @@ import {
   moveNo,
   PHASE_NAMES,
   winPct,
-} from "../../lib/analysis";
-import { t } from "../../lib/i18n";
-import { stepIndex } from "../../lib/keys";
+} from "../../lib/games/analysis";
+import { t } from "../../lib/i18n/i18n";
+import { stepIndex } from "../../lib/util/keys";
 
 interface Props {
   /** Evaluation per position (0 = start), White's view. */

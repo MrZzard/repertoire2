@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useGames } from "../../lib/gamesStore";
-import { rich, t, useLang } from "../../lib/i18n";
+import { useGames } from "../../lib/games/gamesStore";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
 import {
   applyLegacyImport,
   dismissLegacyPrompt,
@@ -12,8 +12,8 @@ import {
   saveLegacyImport,
   shouldShowLegacyPrompt,
   validLegacyData,
-} from "../../lib/legacyImport";
-import { useApp } from "../../lib/store";
+} from "../../lib/storage/legacyImport";
+import { useApp } from "../../lib/storage/store";
 import { Dialog } from "../../ui/Dialog";
 import { FileButton } from "../../ui/FileButton";
 import { Icon } from "../../ui/Icon";

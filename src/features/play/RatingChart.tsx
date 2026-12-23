@@ -4,11 +4,15 @@ import {
   outcome,
   type PlayedGame,
   terminationName,
-} from "../../lib/games";
-import { t } from "../../lib/i18n";
-import { stepIndex } from "../../lib/keys";
-import { type RatingCategory, type Ratings, START } from "../../lib/rating";
-import { useApp } from "../../lib/store";
+} from "../../lib/games/games";
+import {
+  type RatingCategory,
+  type Ratings,
+  START,
+} from "../../lib/games/rating";
+import { t } from "../../lib/i18n/i18n";
+import { useApp } from "../../lib/storage/store";
+import { stepIndex } from "../../lib/util/keys";
 import { RatingDiff } from "../../ui/RatingDiff";
 
 /** Your rating in one tempo, game by game: the line is the rating, the band its uncertainty (± RD), which narrows as

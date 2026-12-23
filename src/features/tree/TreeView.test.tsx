@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setLang } from "../../lib/i18n";
-import type { ExplorerResult } from "../../lib/lichess";
-import { addLine, newRepertoire } from "../../lib/repertoire";
-import { type AppData, EMPTY_DATA, useApp } from "../../lib/store";
+import { setLang } from "../../lib/i18n/i18n";
+import type { ExplorerResult } from "../../lib/lichess/lichess";
+import { addLine, newRepertoire } from "../../lib/repertoire/repertoire";
+import { type AppData, EMPTY_DATA, useApp } from "../../lib/storage/store";
 import { line } from "../../test/lines";
 import { TreeView } from "./TreeView";
 
@@ -24,8 +24,8 @@ vi.mock("../../ui/Board", async (original) => ({
   ...(await original<typeof import("../../ui/Board")>()),
   Board: () => <div />,
 }));
-vi.mock("../../lib/lichess", async (original) => ({
-  ...(await original<typeof import("../../lib/lichess")>()),
+vi.mock("../../lib/lichess/lichess", async (original) => ({
+  ...(await original<typeof import("../../lib/lichess/lichess")>()),
   peekCache: () => (lichess.warmed ? stats : undefined),
   warmCache: vi.fn(async () => {
     lichess.warmed = true;

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { largePgnFixture } from "../src/lib/largePgnFixture";
+import { largePgnFixture } from "../src/test/largePgnFixture";
 import { go, start } from "./helpers";
 
 test("a large annotated multi-chapter PGN creates a repertoire and opens in Build/Tree/Train", async ({

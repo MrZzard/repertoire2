@@ -7,25 +7,30 @@ import {
   useRef,
   useState,
 } from "react";
-import { lossLabel } from "../../lib/audit";
-import { formatLine, keyToFen, moveNumber, uciToArrow } from "../../lib/chess";
-import { useKey } from "../../lib/hooks";
-import { rich, t, useLang } from "../../lib/i18n";
+import {
+  formatLine,
+  keyToFen,
+  moveNumber,
+  uciToArrow,
+} from "../../lib/chess/chess";
+import { nagText, nagTitle } from "../../lib/chess/nags";
+import {
+  loadOpenings,
+  shortName,
+  useOpeningNames,
+  useOpenings,
+} from "../../lib/chess/openings";
+import { tokensToShapes } from "../../lib/chess/shapes";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
 import {
   type ExplorerResult,
   explorerCacheKey,
   peekCache,
   totalGames,
   warmCache,
-} from "../../lib/lichess";
-import { lichessShare } from "../../lib/lineShares";
-import { nagText, nagTitle } from "../../lib/nags";
-import {
-  loadOpenings,
-  shortName,
-  useOpeningNames,
-  useOpenings,
-} from "../../lib/openings";
+} from "../../lib/lichess/lichess";
+import { lossLabel } from "../../lib/repertoire/audit";
+import { lichessShare } from "../../lib/repertoire/lineShares";
 import {
   buildTree,
   deleteMove,
@@ -38,15 +43,15 @@ import {
   reachable,
   type TreeNode,
   toMoves,
-} from "../../lib/repertoire";
-import { tokensToShapes } from "../../lib/shapes";
-import { State } from "../../lib/srs";
+} from "../../lib/repertoire/repertoire";
 import {
   activeProfile,
   activeRep,
   type Profile,
   useApp,
-} from "../../lib/store";
+} from "../../lib/storage/store";
+import { State } from "../../lib/training/srs";
+import { useKey } from "../../lib/util/hooks";
 import { Board, type Shape } from "../../ui/Board";
 import { type Choice, ChoiceDialog } from "../../ui/Dialog";
 import { formatPct } from "../../ui/ExplorerPanel";

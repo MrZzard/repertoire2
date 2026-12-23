@@ -4,10 +4,10 @@ import {
   feedbackHref,
   markVersionSeen,
   newsToShow,
-} from "../lib/changelog";
-import { focusOnMount } from "../lib/focus";
-import { t, useLang } from "../lib/i18n";
-import { useApp } from "../lib/store";
+} from "../lib/device/changelog";
+import { t, useLang } from "../lib/i18n/i18n";
+import { useApp } from "../lib/storage/store";
+import { focusOnMount } from "../lib/util/focus";
 import { Dialog } from "../ui/Dialog";
 
 /** Once after an update: what is new in this version. Not for someone who has just started (nothing was old to them). */

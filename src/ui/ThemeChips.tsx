@@ -1,4 +1,4 @@
-import { THEME_NAMES, type Theme } from "../lib/themes";
+import { THEME_NAMES, type Theme } from "../lib/training/themes";
 
 /** The tactical themes of a mistake, as small labels. */
 export function ThemeChips({ themes }: { themes: Theme[] }) {

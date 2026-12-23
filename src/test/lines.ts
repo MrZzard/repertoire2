@@ -3,7 +3,7 @@ import {
   type PlayedMove,
   playSan,
   START_KEY,
-} from "../lib/chess";
+} from "../lib/chess/chess";
 import { defined } from "./defined";
 
 // Fixture builders for tests: lines and moves given in SAN, which fail the test naming the move that was not legal.

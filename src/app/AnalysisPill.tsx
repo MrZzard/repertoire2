@@ -1,7 +1,7 @@
-import { needsAnalysis, useAnalysisQueue } from "../lib/analyzer";
-import { useGames } from "../lib/gamesStore";
-import { t } from "../lib/i18n";
-import { useApp } from "../lib/store";
+import { needsAnalysis, useAnalysisQueue } from "../lib/games/analyzer";
+import { useGames } from "../lib/games/gamesStore";
+import { t } from "../lib/i18n/i18n";
+import { useApp } from "../lib/storage/store";
 import { Icon } from "../ui/Icon";
 
 /** In the top bar while games are being analysed (elsewhere than in Games): how many are left. Apart from GamesView,

@@ -1,7 +1,7 @@
 // Who is ahead in material, for the bars next to the board. As on Lichess, only the difference is shown: per kind of
 // piece, the ones one side has more of (two knights traded each way show nothing), and the points it is up.
 import type { Role } from "chessops/types";
-import { keyToFen, posFromFen, type Side } from "../../lib/chess";
+import { keyToFen, posFromFen, type Side } from "../../lib/chess/chess";
 
 export type Captured = Exclude<Role, "king">;
 

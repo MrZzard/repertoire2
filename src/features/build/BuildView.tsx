@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LOCAL_GAP_SHARE, lossLabel, reachOfLine } from "../../lib/audit";
 import {
   keyToFen,
   moveFromBoard,
@@ -10,11 +9,7 @@ import {
   type Side,
   turnOfKey,
   uciToArrow,
-} from "../../lib/chess";
-import { focusOnMount } from "../../lib/focus";
-import { useEvaluation, useExplorer, useKey } from "../../lib/hooks";
-import { rich, t, useLang } from "../../lib/i18n";
-import { explorerCacheKey, totalGames, warmCache } from "../../lib/lichess";
+} from "../../lib/chess/chess";
 import {
   MOVE_NAGS,
   nagInfo,
@@ -22,13 +17,25 @@ import {
   nagTitle,
   POSITION_NAGS,
   toggleNag,
-} from "../../lib/nags";
+} from "../../lib/chess/nags";
 import {
   loadOpenings,
   openingOfLine,
   useOpeningNames,
   useOpenings,
-} from "../../lib/openings";
+} from "../../lib/chess/openings";
+import { shapesToTokens, tokensToShapes } from "../../lib/chess/shapes";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
+import {
+  explorerCacheKey,
+  totalGames,
+  warmCache,
+} from "../../lib/lichess/lichess";
+import {
+  LOCAL_GAP_SHARE,
+  lossLabel,
+  reachOfLine,
+} from "../../lib/repertoire/audit";
 import {
   addLine,
   countEdges,
@@ -48,15 +55,16 @@ import {
   setNote,
   setShapes,
   toMoves,
-} from "../../lib/repertoire";
-import { shapesToTokens, tokensToShapes } from "../../lib/shapes";
-import { State } from "../../lib/srs";
+} from "../../lib/repertoire/repertoire";
 import {
   activeProfile,
   activeRep,
   type Profile,
   useApp,
-} from "../../lib/store";
+} from "../../lib/storage/store";
+import { State } from "../../lib/training/srs";
+import { focusOnMount } from "../../lib/util/focus";
+import { useEvaluation, useExplorer, useKey } from "../../lib/util/hooks";
 import { Board, gapArrow, moveArrow, type Shape } from "../../ui/Board";
 import { type Choice, ChoiceDialog } from "../../ui/Dialog";
 import { ExplorerPanel, isGapMove } from "../../ui/ExplorerPanel";

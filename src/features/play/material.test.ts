@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { START_KEY } from "../../lib/chess";
+import { START_KEY } from "../../lib/chess/chess";
 import { keyAfter } from "../../test/lines";
 import { materialBalance, materialDiff } from "./material";
 

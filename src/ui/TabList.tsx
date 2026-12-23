@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactNode } from "react";
-import { rovingIndex } from "../lib/keys";
+import { rovingIndex } from "../lib/util/keys";
 
 export interface Tab<T> {
   id: T;

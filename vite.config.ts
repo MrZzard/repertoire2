@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { Resvg } from "@resvg/resvg-js";
 import react from "@vitejs/plugin-react";
 import { configDefaults, defineConfig } from "vitest/config";
-import { type Lang, textsIn } from "./src/lib/messages/all.ts";
+import { type Lang, textsIn } from "./src/lib/i18n/messages/all.ts";
 
 // The PNG icons that index.html and public/manifest.webmanifest name, each rendered from the laurel-knight SVG at its
 // size. The build makes them, so the SVG stays their one source and every machine gets the same files.
@@ -43,7 +43,7 @@ export default defineConfig({
   plugins: [
     react(),
     // The app's texts, one module per language (virtual:app/texts-es), so a visit downloads only the language it shows
-    // (src/lib/i18n.ts). Their source keeps the languages side by side (src/lib/messages/).
+    // (src/lib/i18n/i18n.ts). Their source keeps the languages side by side (src/lib/i18n/messages/).
     {
       name: "texts-per-language",
       resolveId: (id) => (id.startsWith(TEXTS) ? `\0${id}` : undefined),
@@ -52,7 +52,7 @@ export default defineConfig({
           ? `export default ${JSON.stringify(textsIn(id.slice(TEXTS.length + 1) as Lang))}`
           : undefined,
     },
-    // version.json lets an open tab notice that a newer version was published (see src/lib/version.ts).
+    // version.json lets an open tab notice that a newer version was published (see src/lib/device/version.ts).
     {
       name: "version-file",
       generateBundle() {
@@ -122,7 +122,7 @@ export default defineConfig({
     // Unit tests are *.test.ts(x), wherever they are. Browser tests are *.spec.ts and run with Playwright, not here,
     // which also leaves out the Playwright scripts in local folders such as .visual/ and .work/.
     include: ["**/*.test.{ts,tsx}"],
-    setupFiles: ["src/lib/i18n.testSetup.ts"],
+    setupFiles: ["src/lib/i18n/i18n.testSetup.ts"],
     exclude: [...configDefaults.exclude, "e2e/**", ".work/**"],
     // Tests that cite an acceptance criterion carry this tag, so `--tags-filter=acceptance` runs exactly those.
     tags: [

@@ -1,20 +1,23 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
-import { moveNo } from "../../lib/analysis";
-import { lineFromSans, moveFromBoard, uciToArrow } from "../../lib/chess";
-import { gamesOf, useGames } from "../../lib/gamesStore";
-import { useKey, useScrollToTop, useTimers } from "../../lib/hooks";
-import { rich, t, useLang } from "../../lib/i18n";
-import { loadShareOf } from "../../lib/lineShares";
-import { type PracticeLine, practiceLines } from "../../lib/practiceLines";
+import { lineFromSans, moveFromBoard, uciToArrow } from "../../lib/chess/chess";
+import { playMoveSound } from "../../lib/device/sound";
+import { moveNo } from "../../lib/games/analysis";
+import { gamesOf, useGames } from "../../lib/games/gamesStore";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
+import { loadShareOf } from "../../lib/repertoire/lineShares";
+import {
+  type PracticeLine,
+  practiceLines,
+} from "../../lib/repertoire/practiceLines";
 import {
   isMine,
   movesAt,
   type PathStep,
   type Repertoire,
   ROOT,
-} from "../../lib/repertoire";
-import { playMoveSound } from "../../lib/sound";
-import { activeProfile, useApp } from "../../lib/store";
+} from "../../lib/repertoire/repertoire";
+import { activeProfile, useApp } from "../../lib/storage/store";
+import { useKey, useScrollToTop, useTimers } from "../../lib/util/hooks";
 import { Board, moveArrow, type Shape } from "../../ui/Board";
 import { OpeningLabel } from "../../ui/OpeningLabel";
 import { AuthorText, PositionLinks, tailOf, useFlash } from "./TrainView";

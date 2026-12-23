@@ -4,8 +4,8 @@ import {
   edgeId,
   newRepertoire,
   type Repertoire,
-} from "../../lib/repertoire";
-import { gradeCard, Rating, syncCards } from "../../lib/srs";
+} from "../../lib/repertoire/repertoire";
+import { gradeCard, Rating, syncCards } from "../../lib/training/srs";
 import { keyAfter, line } from "../../test/lines";
 import { cardWeakness, weaknessBelow, weakSpotWeights } from "./weakSpots";
 

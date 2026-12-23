@@ -7,14 +7,14 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setLang, t } from "../../lib/i18n";
+import { setLang, t } from "../../lib/i18n/i18n";
 import {
   addLine,
   newRepertoire,
   type Repertoire,
   setNote,
-} from "../../lib/repertoire";
-import { type AppData, EMPTY_DATA, useApp } from "../../lib/store";
+} from "../../lib/repertoire/repertoire";
+import { type AppData, EMPTY_DATA, useApp } from "../../lib/storage/store";
 import { keyAfter, line } from "../../test/lines";
 import { BuildView } from "./BuildView";
 
@@ -24,12 +24,12 @@ vi.mock("../../ui/Board", async (original) => ({
   ...(await original<typeof import("../../ui/Board")>()),
   Board: () => <div />,
 }));
-vi.mock("../../lib/hooks", async (original) => ({
-  ...(await original<typeof import("../../lib/hooks")>()),
+vi.mock("../../lib/util/hooks", async (original) => ({
+  ...(await original<typeof import("../../lib/util/hooks")>()),
   useEvaluation: () => null,
 }));
-vi.mock("../../lib/lichess", async (original) => ({
-  ...(await original<typeof import("../../lib/lichess")>()),
+vi.mock("../../lib/lichess/lichess", async (original) => ({
+  ...(await original<typeof import("../../lib/lichess/lichess")>()),
   fetchExplorer: vi.fn(() => new Promise(() => {})),
   warmCache: vi.fn(() => Promise.resolve(0)),
 }));

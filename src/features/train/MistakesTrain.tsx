@@ -1,7 +1,4 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { formatEval, moveNo } from "../../lib/analysis";
-import { nullMoveKey } from "../../lib/analyzer";
-import { isGoodToo } from "../../lib/checkMove";
 import {
   lineFromSans,
   moveFromBoard,
@@ -9,12 +6,13 @@ import {
   START_KEY,
   sanToUci,
   uciToArrow,
-} from "../../lib/chess";
-import { downloadText } from "../../lib/download";
-import { focusOnMount } from "../../lib/focus";
-import { useKey, useScrollToTop, useTimers } from "../../lib/hooks";
-import { t, useLang } from "../../lib/i18n";
-import { keyedTexts } from "../../lib/listKeys";
+} from "../../lib/chess/chess";
+import { isGoodToo } from "../../lib/engine/checkMove";
+import { formatEval, moveNo } from "../../lib/games/analysis";
+import { nullMoveKey } from "../../lib/games/analyzer";
+import { t, useLang } from "../../lib/i18n/i18n";
+import { activeRep, useApp } from "../../lib/storage/store";
+import { type SaveResult, saveNow } from "../../lib/storage/sync";
 import {
   cardThemes,
   explainCard,
@@ -23,12 +21,14 @@ import {
   mistakeQueue,
   mistakesToPgn,
   themeCounts,
-} from "../../lib/mistakes";
-import { formatInterval, Rating, State } from "../../lib/srs";
-import { activeRep, useApp } from "../../lib/store";
-import { type SaveResult, saveNow } from "../../lib/sync";
-import { THEME_ADVICE, THEME_NAMES } from "../../lib/themes";
-import { useTodayPlan } from "../../lib/today";
+} from "../../lib/training/mistakes";
+import { formatInterval, Rating, State } from "../../lib/training/srs";
+import { THEME_ADVICE, THEME_NAMES } from "../../lib/training/themes";
+import { useTodayPlan } from "../../lib/training/today";
+import { downloadText } from "../../lib/util/download";
+import { focusOnMount } from "../../lib/util/focus";
+import { useKey, useScrollToTop, useTimers } from "../../lib/util/hooks";
+import { keyedTexts } from "../../lib/util/listKeys";
 import { Board, type Shape, sideCircle } from "../../ui/Board";
 import { Icon } from "../../ui/Icon";
 import { SavedNote, saveMessage } from "../../ui/SaveIndicator";

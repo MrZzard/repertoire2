@@ -1,9 +1,9 @@
 import { useMemo } from "react";
-import { t, useLang } from "../lib/i18n";
-import { type Repertoire, stats } from "../lib/repertoire";
-import { counts } from "../lib/srs";
-import { orderedReps, useApp } from "../lib/store";
-import { useTodayPlan } from "../lib/today";
+import { t, useLang } from "../lib/i18n/i18n";
+import { type Repertoire, stats } from "../lib/repertoire/repertoire";
+import { orderedReps, useApp } from "../lib/storage/store";
+import { counts } from "../lib/training/srs";
+import { useTodayPlan } from "../lib/training/today";
 import { Icon, type IconName } from "../ui/Icon";
 
 export type StudioView =

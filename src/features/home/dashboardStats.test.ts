@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addLine, newRepertoire } from "../../lib/repertoire";
-import { newCard } from "../../lib/srs";
+import { addLine, newRepertoire } from "../../lib/repertoire/repertoire";
+import { newCard } from "../../lib/training/srs";
 import { line } from "../../test/lines";
 import {
   mainlinePreview,

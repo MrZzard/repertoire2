@@ -1,11 +1,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
-import { useAnalysisQueue } from "../lib/analyzer";
-import type { PlayedGame } from "../lib/games";
-import { useGames } from "../lib/gamesStore";
-import { setLang } from "../lib/i18n";
-import { useApp } from "../lib/store";
+import { useAnalysisQueue } from "../lib/games/analyzer";
+import type { PlayedGame } from "../lib/games/games";
+import { useGames } from "../lib/games/gamesStore";
+import { setLang } from "../lib/i18n/i18n";
+import { useApp } from "../lib/storage/store";
 import { AnalysisPill } from "./AnalysisPill";
 
 // Two games that have not been analysed yet.

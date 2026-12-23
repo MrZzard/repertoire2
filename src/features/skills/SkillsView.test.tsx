@@ -7,7 +7,7 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useApp } from "../../lib/store";
+import { useApp } from "../../lib/storage/store";
 import type { RunSpec } from "./SetRunner";
 import { SkillsView } from "./SkillsView";
 
@@ -17,12 +17,12 @@ vi.mock("./skillsProgress", () => ({
   useTactics: () => ({}),
   useEndgameProgress: () => ({}),
 }));
-vi.mock("../../lib/tactics/progress", async (original) => ({
-  ...(await original<typeof import("../../lib/tactics/progress")>()),
+vi.mock("../../lib/skills/tactics/progress", async (original) => ({
+  ...(await original<typeof import("../../lib/skills/tactics/progress")>()),
   dueReviews: () => [],
 }));
-vi.mock("../../lib/endgames/progress", async (original) => ({
-  ...(await original<typeof import("../../lib/endgames/progress")>()),
+vi.mock("../../lib/skills/endgames/progress", async (original) => ({
+  ...(await original<typeof import("../../lib/skills/endgames/progress")>()),
   summary: () => ({ due: 0 }),
 }));
 vi.mock("./TacticsTab", () => ({

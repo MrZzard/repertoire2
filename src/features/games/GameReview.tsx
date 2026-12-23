@@ -1,5 +1,17 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import {
+  lichessAnalysisUrl,
+  moveFromBoard,
+  moveKey,
+  playSan,
+  playUci,
+  type Side,
+  START_KEY,
+  sanToUci,
+  uciToArrow,
+} from "../../lib/chess/chess";
+import { isGoodToo } from "../../lib/engine/checkMove";
+import {
   divide,
   explainMoment,
   formatEval,
@@ -12,24 +24,12 @@ import {
   PHASES,
   summarize,
   verdicts,
-} from "../../lib/analysis";
+} from "../../lib/games/analysis";
 import {
   needsAnalysis,
   pauseQueue,
   useAnalysisQueue,
-} from "../../lib/analyzer";
-import { isGoodToo } from "../../lib/checkMove";
-import {
-  lichessAnalysisUrl,
-  moveFromBoard,
-  moveKey,
-  playSan,
-  playUci,
-  type Side,
-  START_KEY,
-  sanToUci,
-  uciToArrow,
-} from "../../lib/chess";
+} from "../../lib/games/analyzer";
 import {
   formatClock,
   formatDate,
@@ -41,22 +41,22 @@ import {
   type PlayedGame,
   SPEED_NAMES,
   terminationName,
-} from "../../lib/games";
+} from "../../lib/games/games";
 import {
   useGames,
   useGames as useGamesStore,
   useRatings,
-} from "../../lib/gamesStore";
-import { useKey, useScrollToTop } from "../../lib/hooks";
-import { rich, t, useLang } from "../../lib/i18n";
-import { positionKeys, prepCheck } from "../../lib/insights";
-import { keyedTexts } from "../../lib/listKeys";
-import { cardFromMoment, mistakeId } from "../../lib/mistakes";
-import { CATEGORY_NAMES, showRating } from "../../lib/rating";
-import { movesAt } from "../../lib/repertoire";
-import { scopedReps, useScopeOf } from "../../lib/repScope";
-import { useApp } from "../../lib/store";
-import { THEME_HINT, themesOf } from "../../lib/themes";
+} from "../../lib/games/gamesStore";
+import { positionKeys, prepCheck } from "../../lib/games/insights";
+import { CATEGORY_NAMES, showRating } from "../../lib/games/rating";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
+import { movesAt } from "../../lib/repertoire/repertoire";
+import { scopedReps, useScopeOf } from "../../lib/repertoire/repScope";
+import { useApp } from "../../lib/storage/store";
+import { cardFromMoment, mistakeId } from "../../lib/training/mistakes";
+import { THEME_HINT, themesOf } from "../../lib/training/themes";
+import { useKey, useScrollToTop } from "../../lib/util/hooks";
+import { keyedTexts } from "../../lib/util/listKeys";
 import { Board, moveArrow, type Shape, sideCircle } from "../../ui/Board";
 import { Icon } from "../../ui/Icon";
 import { OpeningLabel } from "../../ui/OpeningLabel";

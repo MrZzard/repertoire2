@@ -1,9 +1,13 @@
 import { useMemo } from "react";
-import type { Side } from "../lib/chess";
-import { t } from "../lib/i18n";
-import { inPlay } from "../lib/repertoire";
-import { ALL_IN_PLAY, useRepScope, useScopeOf } from "../lib/repScope";
-import { useApp } from "../lib/store";
+import type { Side } from "../lib/chess/chess";
+import { t } from "../lib/i18n/i18n";
+import { inPlay } from "../lib/repertoire/repertoire";
+import {
+  ALL_IN_PLAY,
+  useRepScope,
+  useScopeOf,
+} from "../lib/repertoire/repScope";
+import { useApp } from "../lib/storage/store";
 
 /** Check against all your repertoires in play, or one of them (the same choice everywhere, see repScope.ts). */
 export function RepScopePicker({

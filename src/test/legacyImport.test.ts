@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { forStudioScope, studioSummary } from "../features/home/dashboardStats";
 import {
-  type LegacySnapshot,
-  legacyPlan,
-  mergeLegacyData,
-  validLegacyData,
-} from "../lib/legacyImport";
-import {
   newRepertoire,
   type Repertoire,
   setPaused,
   setStudy,
-} from "../lib/repertoire";
-import { newCard, State } from "../lib/srs";
-import { type AppData, EMPTY_DATA } from "../lib/store";
+} from "../lib/repertoire/repertoire";
+import {
+  type LegacySnapshot,
+  legacyPlan,
+  mergeLegacyData,
+  validLegacyData,
+} from "../lib/storage/legacyImport";
+import { type AppData, EMPTY_DATA } from "../lib/storage/store";
+import { newCard, State } from "../lib/training/srs";
 import { defined } from "../test/defined";
 
 const profile = {

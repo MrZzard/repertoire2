@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { START_KEY } from "../../lib/chess";
-import type { PlayedGame } from "../../lib/games";
-import { addLine, edgeId, newRepertoire } from "../../lib/repertoire";
-import { gradeCard, Rating, syncCards } from "../../lib/srs";
+import { START_KEY } from "../../lib/chess/chess";
+import type { PlayedGame } from "../../lib/games/games";
+import {
+  addLine,
+  edgeId,
+  newRepertoire,
+} from "../../lib/repertoire/repertoire";
+import { gradeCard, Rating, syncCards } from "../../lib/training/srs";
 import { keyAfter, line } from "../../test/lines";
 import { gameActions, makeDue } from "./deviationActions";
 

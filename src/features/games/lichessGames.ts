@@ -2,11 +2,11 @@
 // the download is faster). Games Lichess has analysed come with its evaluations, so they need no first
 // engine pass here.
 
-import { MATE } from "../../lib/analysis";
-import { playSan, START_KEY } from "../../lib/chess";
-import type { GameResult, GameSpeed, PgnGame } from "../../lib/games";
-import { t } from "../../lib/i18n";
-import { getToken, LICHESS } from "../../lib/lichess";
+import { playSan, START_KEY } from "../../lib/chess/chess";
+import { MATE } from "../../lib/games/analysis";
+import type { GameResult, GameSpeed, PgnGame } from "../../lib/games/games";
+import { t } from "../../lib/i18n/i18n";
+import { getToken, LICHESS } from "../../lib/lichess/lichess";
 
 interface LichessPlayer {
   user?: { name: string; id: string };

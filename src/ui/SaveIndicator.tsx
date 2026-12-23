@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
-import { t, useLang } from "../lib/i18n";
-import { useApp, useSaveState } from "../lib/store";
-import { reconnectMessage, type SaveResult, useSync } from "../lib/sync";
-import { reloadForUpdate, useUpdate } from "../lib/version";
+import { reloadForUpdate, useUpdate } from "../lib/device/version";
+import { t, useLang } from "../lib/i18n/i18n";
+import { useApp, useSaveState } from "../lib/storage/store";
+import {
+  reconnectMessage,
+  type SaveResult,
+  useSync,
+} from "../lib/storage/sync";
 import { Icon } from "./Icon";
 
 function ago(at: number | null): string {

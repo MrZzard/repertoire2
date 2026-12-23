@@ -1,9 +1,7 @@
 import { useId, useMemo, useRef, useState } from "react";
-import type { Side } from "../../lib/chess";
-import { downloadText, safeName } from "../../lib/download";
-import { focusOnMount } from "../../lib/focus";
-import { rich, t, useLang } from "../../lib/i18n";
-import { exportPgn, importPgn } from "../../lib/pgn";
+import type { Side } from "../../lib/chess/chess";
+import { exportPgn, importPgn } from "../../lib/chess/pgn";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
 import {
   newRepertoire,
   type Repertoire,
@@ -11,11 +9,13 @@ import {
   setStudy,
   stats,
   toMoves,
-} from "../../lib/repertoire";
-import { counts, State } from "../../lib/srs";
-import { activeProfile, orderedReps, useApp } from "../../lib/store";
-import { useSync } from "../../lib/sync";
-import { useTodayPlan } from "../../lib/today";
+} from "../../lib/repertoire/repertoire";
+import { activeProfile, orderedReps, useApp } from "../../lib/storage/store";
+import { useSync } from "../../lib/storage/sync";
+import { counts, State } from "../../lib/training/srs";
+import { useTodayPlan } from "../../lib/training/today";
+import { downloadText, safeName } from "../../lib/util/download";
+import { focusOnMount } from "../../lib/util/focus";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { Menu } from "../../ui/Menu";

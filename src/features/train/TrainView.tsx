@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { moveNo } from "../../lib/analysis";
 import {
   formatLine,
   lichessAnalysisUrl,
@@ -7,10 +6,11 @@ import {
   type PlayedMove,
   type Side,
   uciToArrow,
-} from "../../lib/chess";
-import { focusOnMount } from "../../lib/focus";
-import { useKey, useScrollToTop, useTimers } from "../../lib/hooks";
-import { rich, t, useLang } from "../../lib/i18n";
+} from "../../lib/chess/chess";
+import { tokensToShapes } from "../../lib/chess/shapes";
+import { playMoveSound } from "../../lib/device/sound";
+import { moveNo } from "../../lib/games/analysis";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
 import {
   edgeId,
   findPath,
@@ -26,9 +26,9 @@ import {
   setNote,
   setPaused,
   setTrainDepth,
-} from "../../lib/repertoire";
-import { tokensToShapes } from "../../lib/shapes";
-import { playMoveSound } from "../../lib/sound";
+} from "../../lib/repertoire/repertoire";
+import { activeRep, useApp } from "../../lib/storage/store";
+import { type SaveResult, saveNow } from "../../lib/storage/sync";
 import {
   buildQueue,
   clearLeech,
@@ -41,10 +41,10 @@ import {
   resetCards,
   State,
   type TrainItem,
-} from "../../lib/srs";
-import { activeRep, useApp } from "../../lib/store";
-import { type SaveResult, saveNow } from "../../lib/sync";
-import { repTraining } from "../../lib/today";
+} from "../../lib/training/srs";
+import { repTraining } from "../../lib/training/today";
+import { focusOnMount } from "../../lib/util/focus";
+import { useKey, useScrollToTop, useTimers } from "../../lib/util/hooks";
 import { Board, moveArrow, type Shape, sideCircle } from "../../ui/Board";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";

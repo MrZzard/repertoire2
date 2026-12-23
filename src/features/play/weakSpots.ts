@@ -2,7 +2,6 @@
 // what you prepared you do not know well yet. A move whose card is due counts fully, one you keep missing (lapses)
 // more, a leech most; a new move half (you have not learned it yet). Learned moves that are not due count nothing.
 
-import { getOrCreate } from "../../lib/maps";
 import {
   edgeId,
   isMine,
@@ -10,8 +9,9 @@ import {
   type Repertoire,
   reachable,
   type SrsCard,
-} from "../../lib/repertoire";
-import { isLeech, State } from "../../lib/srs";
+} from "../../lib/repertoire/repertoire";
+import { isLeech, State } from "../../lib/training/srs";
+import { getOrCreate } from "../../lib/util/maps";
 
 /** How weak you are on one of your moves. */
 export function cardWeakness(

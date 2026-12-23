@@ -1,13 +1,12 @@
-import { rich, t, useLang } from "../../lib/i18n";
-import { useApp } from "../../lib/store";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
 import {
   CALC_OFFSET,
   LADDER_PASS,
   LADDER_WINDOW,
   MATE_LADDER,
   MAX_GHOST_DEPTH,
-} from "../../lib/tactics/curriculum";
-import { pickPuzzles } from "../../lib/tactics/lichess";
+} from "../../lib/skills/tactics/curriculum";
+import { pickPuzzles } from "../../lib/skills/tactics/lichess";
 import {
   addMisses,
   climb,
@@ -16,7 +15,8 @@ import {
   MAX_MATE_RUNG,
   pickGhostDepth,
   type TacticsProgress,
-} from "../../lib/tactics/progress";
+} from "../../lib/skills/tactics/progress";
+import { useApp } from "../../lib/storage/store";
 import { Icon } from "../../ui/Icon";
 import type { RunSpec } from "./SetRunner";
 

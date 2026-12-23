@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { moveNo } from "../../lib/analysis";
-import { lineFromSans, moveFromBoard, uciToArrow } from "../../lib/chess";
-import { useKey, useScrollToTop, useTimers } from "../../lib/hooks";
-import { rich, t, useLang } from "../../lib/i18n";
+import { lineFromSans, moveFromBoard, uciToArrow } from "../../lib/chess/chess";
+import { playMoveSound } from "../../lib/device/sound";
+import { moveNo } from "../../lib/games/analysis";
+import { rich, t, useLang } from "../../lib/i18n/i18n";
 import {
   edgeId,
   inTrainDepth,
@@ -11,17 +11,17 @@ import {
   type PathStep,
   type Repertoire,
   ROOT,
-} from "../../lib/repertoire";
-import { playMoveSound } from "../../lib/sound";
+} from "../../lib/repertoire/repertoire";
+import { useApp } from "../../lib/storage/store";
+import { type SaveResult, saveNow } from "../../lib/storage/sync";
 import {
   counts,
   gradeCard,
   Rating,
   State,
   type TrainItem,
-} from "../../lib/srs";
-import { useApp } from "../../lib/store";
-import { type SaveResult, saveNow } from "../../lib/sync";
+} from "../../lib/training/srs";
+import { useKey, useScrollToTop, useTimers } from "../../lib/util/hooks";
 import { Board, moveArrow, type Shape, sideCircle } from "../../ui/Board";
 import { Icon } from "../../ui/Icon";
 import { OpeningLabel } from "../../ui/OpeningLabel";

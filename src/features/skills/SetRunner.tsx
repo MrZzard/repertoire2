@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { focusOnMount } from "../../lib/focus";
-import { t } from "../../lib/i18n";
-import { keyedTexts } from "../../lib/listKeys";
-import { useApp } from "../../lib/store";
-import type { TPuzzle } from "../../lib/tactics/lichess";
+import { t } from "../../lib/i18n/i18n";
+import type { TPuzzle } from "../../lib/skills/tactics/lichess";
+import { useApp } from "../../lib/storage/store";
+import { focusOnMount } from "../../lib/util/focus";
+import { keyedTexts } from "../../lib/util/listKeys";
 import { Icon } from "../../ui/Icon";
 import { PuzzleRun, type RunOptions, type RunResult } from "./PuzzleRun";
 

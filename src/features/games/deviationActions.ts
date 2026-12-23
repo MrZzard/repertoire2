@@ -2,12 +2,16 @@
 // - where you left it yourself, and whether that was forgetting (the card comes back today), a choice (nothing to do)
 //   or a sign to change the repertoire;
 // - replies your opponents played that it has no answer to, most frequent first.
-import type { Side } from "../../lib/chess";
-import { playSan } from "../../lib/chess";
-import type { PlayedGame } from "../../lib/games";
-import { positionKeys, prepCheck } from "../../lib/insights";
-import { getOrCreate } from "../../lib/maps";
-import { edgeId, movesAt, type Repertoire } from "../../lib/repertoire";
+import type { Side } from "../../lib/chess/chess";
+import { playSan } from "../../lib/chess/chess";
+import type { PlayedGame } from "../../lib/games/games";
+import { positionKeys, prepCheck } from "../../lib/games/insights";
+import {
+  edgeId,
+  movesAt,
+  type Repertoire,
+} from "../../lib/repertoire/repertoire";
+import { getOrCreate } from "../../lib/util/maps";
 
 /** Games rarely follow a repertoire further than this; checking only the start keeps it quick for many games. */
 const PREP_PLIES = 60;

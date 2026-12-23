@@ -1293,12 +1293,12 @@
       },
       {
         "name": "The One Token File Rule",
-        "body": "Every theme colour is defined once per theme, in `src/tokens.css`; no other stylesheet defines theme tokens, and components never hard-code a theme colour. `src/lib/textContrast.test.ts` enforces it. Colours that stay the same in both themes (the Moss hero, the board arrows, the results bars) sit once in that file's plain `:root` block.",
+        "body": "Every theme colour is defined once per theme, in `src/styles/tokens.css`; no other stylesheet defines theme tokens, and components never hard-code a theme colour. `src/test/textContrast.test.ts` enforces it. Colours that stay the same in both themes (the Moss hero, the board arrows, the results bars) sit once in that file's plain `:root` block.",
         "section": "colors"
       },
       {
         "name": "The Readable Ink Rule",
-        "body": "Ink Muted is the lightest text colour; Ink Faint is for borders, dividers and dots, never text. `src/lib/textContrast.test.ts` checks both, and board coordinates come from `coordColors` in `src/lib/boardTheme.ts`, shaded to 3:1 on their square.",
+        "body": "Ink Muted is the lightest text colour; Ink Faint is for borders, dividers and dots, never text. `src/test/textContrast.test.ts` checks both, and board coordinates come from `coordColors` in `src/lib/device/boardTheme.ts`, shaded to 3:1 on their square.",
         "section": "colors"
       },
       {
@@ -1331,7 +1331,7 @@
       "**Do** read colours from the CSS variables (`--accent`, `--surface`, `--gap`…) so light and dark modes both work.",
       "**Do** keep Club Green for actions and selection only, and keep the chess-meaning colours to their meanings.",
       "**Do** colour text and marks on a fill with its `--on-*` colour (`--on-accent`, `--on-mine`, `--on-gap`, `--on-due`).",
-      "**Do** add a new colour to `src/tokens.css`, with its dark twin, rather than in a component or a feature stylesheet.",
+      "**Do** add a new colour to `src/styles/tokens.css`, with its dark twin, rather than in a component or a feature stylesheet.",
       "**Do** set headings and headline numbers in Georgia and everything else in the platform sans.",
       "**Do** use `var(--shadow)` and a 1px Paper Border on every new card.",
       "**Do** keep one lifted, coloured hero per screen at most.",

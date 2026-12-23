@@ -3,7 +3,7 @@ import {
   fromLichessJson,
   type LichessGameJson,
 } from "../features/games/lichessGames";
-import { DAILY_EVALS, DAILY_PGN } from "../lib/__fixtures__/dailyGame";
+import { START_KEY } from "../lib/chess/chess";
 import {
   accuracy,
   candidateMoments,
@@ -17,9 +17,8 @@ import {
   summarize,
   verdicts,
   winPct,
-} from "../lib/analysis";
-import { nullMoveKey } from "../lib/analyzer";
-import { START_KEY } from "../lib/chess";
+} from "../lib/games/analysis";
+import { nullMoveKey } from "../lib/games/analyzer";
 import {
   colorOf,
   type GamesData,
@@ -30,18 +29,19 @@ import {
   pawnquestGame,
   speedFromTimeControl,
   toPlayedGame,
-} from "../lib/games";
-import { mergeGames, sameGames } from "../lib/gamesStore";
+} from "../lib/games/games";
+import { mergeGames, sameGames } from "../lib/games/gamesStore";
+import { EMPTY_DATA } from "../lib/storage/store";
+import { classify } from "../lib/storage/sync";
 import {
   addCards,
   cardFromMoment,
   mergeMistakes,
   mistakeQueue,
-} from "../lib/mistakes";
-import { gradeCard, Rating } from "../lib/srs";
-import { EMPTY_DATA } from "../lib/store";
-import { classify } from "../lib/sync";
+} from "../lib/training/mistakes";
+import { gradeCard, Rating } from "../lib/training/srs";
 import { defined } from "../test/defined";
+import { DAILY_EVALS, DAILY_PGN } from "./__fixtures__/dailyGame";
 
 const daily = () => {
   const parsed = parsePgnGames(DAILY_PGN);
@@ -373,7 +373,7 @@ describe("syncing games", () => {
 describe("clocks and export", () => {
   it("reads [%clk] from a PGN and works out the time per move", async () => {
     const { parsePgnGames, moveTime, formatClock } = await import(
-      "../lib/games"
+      "../lib/games/games"
     );
     const pgn =
       '[White "a"]\n[Black "b"]\n[TimeControl "180+2"]\n\n1. e4 { [%clk 0:03:00] } e5 { [%clk 0:03:00] } 2. Nf3 { [%clk 0:02:55] } Nc6 { [%clk 0:02:41.5] } *';
@@ -408,7 +408,7 @@ describe("clocks and export", () => {
   });
 
   it("exports mistake cards as PGN that reads back", async () => {
-    const { mistakesToPgn } = await import("../lib/mistakes");
+    const { mistakesToPgn } = await import("../lib/training/mistakes");
     const { parsePgn, startingPosition } = await import("chessops/pgn");
     const { parseSan } = await import("chessops/san");
     const game = daily();
@@ -457,7 +457,7 @@ describe("clocks and export", () => {
 
 describe("updating games and keeping unknown data", () => {
   it("adds clock times to a game that is already there", async () => {
-    const { useGames } = await import("../lib/gamesStore");
+    const { useGames } = await import("../lib/games/gamesStore");
     const g = daily();
     useGames.setState({ data: { version: 1, games: [g], deleted: {} } });
     const withClocks = { ...g, clocks: g.moves.map((_, i) => 1000 - i) };
@@ -469,7 +469,7 @@ describe("updating games and keeping unknown data", () => {
   });
 
   it("a merge keeps fields it does not know (written by a newer version elsewhere)", async () => {
-    const { mergeData } = await import("../lib/merge");
+    const { mergeData } = await import("../lib/storage/merge");
     const local = { ...EMPTY_DATA };
     const remote = {
       ...EMPTY_DATA,

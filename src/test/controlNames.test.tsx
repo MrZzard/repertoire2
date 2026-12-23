@@ -4,18 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PlayView } from "../features/play/PlayView";
 import { SettingsView } from "../features/settings/SettingsView";
 import { TreeView } from "../features/tree/TreeView";
-import { setLang } from "../lib/i18n";
-import { addLine, newRepertoire } from "../lib/repertoire";
-import { syncCards } from "../lib/srs";
-import { type AppData, EMPTY_DATA, useApp } from "../lib/store";
+import { setLang } from "../lib/i18n/i18n";
+import { addLine, newRepertoire } from "../lib/repertoire/repertoire";
+import { type AppData, EMPTY_DATA, useApp } from "../lib/storage/store";
+import { syncCards } from "../lib/training/srs";
 import { line } from "./lines";
 
 // Issue #2: every form control has an accessible name that says what it sets (WCAG 1.3.1, 4.1.2). Where a visible
 // label is shown, the name comes from that label, linked to the control (so clicking the label focuses it).
 
 // A build without a built-in Google client ID shows a field to paste one.
-vi.mock("../lib/drive", async (original) => ({
-  ...(await original<typeof import("../lib/drive")>()),
+vi.mock("../lib/storage/drive", async (original) => ({
+  ...(await original<typeof import("../lib/storage/drive")>()),
   googleClientId: () => "",
 }));
 
