@@ -20,7 +20,10 @@ import { activeProfile, useApp } from "../../lib/storage/store";
 import { useKey, useScrollToTop, useTimers } from "../../lib/util/hooks";
 import { Board, moveArrow, type Shape } from "../../ui/Board";
 import { OpeningLabel } from "../../ui/OpeningLabel";
-import { AuthorText, PositionLinks, tailOf, useFlash } from "./TrainView";
+import { AuthorText } from "./AuthorText";
+import { PositionLinks } from "./PositionLinks";
+import { tailOf } from "./tailOf";
+import { useFlash } from "./useFlash";
 
 interface Words {
   label: string;

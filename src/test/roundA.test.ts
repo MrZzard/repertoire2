@@ -6,11 +6,8 @@ import {
   setTrainDepth,
 } from "../lib/repertoire/repertoire";
 import { gradeCard, Rating, State, syncCards } from "../lib/training/srs";
-import {
-  reviewOnlyPlan,
-  type TrainPrefs,
-  unlearnedMoves,
-} from "../lib/training/today";
+import { reviewOnlyPlan, unlearnedMoves } from "../lib/training/today";
+import type { TrainPrefs } from "../lib/training/trainPrefs";
 import { line } from "./lines";
 
 const prefs: TrainPrefs = {

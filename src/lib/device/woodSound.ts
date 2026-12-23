@@ -2,7 +2,7 @@
 // board is a short strike ringing through the resonances of a block of wood; checks and the end of a game add a soft
 // bell. Taken from Rookahead (https://github.com/rookahead/rookahead, src/lib/sound.ts, GPL-3.0-or-later, like this
 // app), with only the sounds this app uses.
-import type { SoundName } from "./sound";
+import type { SoundName } from "./soundName";
 
 /** What a move sounds like, read off its notation (a check outranks everything else it might also be). */
 export type WoodMove = "move" | "capture" | "castle" | "check" | "promote";

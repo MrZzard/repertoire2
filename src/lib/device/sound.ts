@@ -4,19 +4,11 @@
 
 import type { PlayedMove } from "../chess/chess";
 import { localized } from "../i18n/i18n";
+import type { SoundName } from "./soundName";
 import { playWood, woodMoveKind } from "./woodSound";
 
 export const SOUND_SETS = ["sfx", "wood"] as const;
 export type SoundSet = (typeof SOUND_SETS)[number] | "off";
-export type SoundName =
-  | "Move"
-  | "Capture"
-  | "Check"
-  | "GenericNotify"
-  | "LowTime"
-  | "Victory"
-  | "Defeat"
-  | "Draw";
 
 export const SOUND_SET_NAMES = localized<SoundSet>("sound");
 

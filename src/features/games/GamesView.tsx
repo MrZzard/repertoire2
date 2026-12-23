@@ -5,7 +5,6 @@ import {
   formatEval,
   isLearnable,
   JUDGMENT_NAMES,
-  type KeyMoment,
   moveNo,
   summarize,
 } from "../../lib/games/analysis";
@@ -51,6 +50,7 @@ import {
 } from "./ImportGamesDialog";
 import { InsightsView } from "./InsightsView";
 import { fetchLichessGamesByIds } from "./lichessGames";
+import type { Suggestion } from "./suggestion";
 
 export function GamesView() {
   useLang();
@@ -61,14 +61,6 @@ export function GamesView() {
   const profile = useApp(activeProfile);
   if (openId && game) return <GameReview key={game.id} game={game} />;
   return profile ? <GamesList profile={profile} /> : null;
-}
-
-/** A moment of a game that could become a training card. */
-export interface Suggestion {
-  game: PlayedGame;
-  moment: KeyMoment;
-  /** The position already has a card. */
-  carded: boolean;
 }
 
 /** Your mistakes in analysed games that are not cards yet and that you did not set aside. */

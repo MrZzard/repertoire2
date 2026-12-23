@@ -9,7 +9,7 @@ import { useApp } from "../../lib/storage/store";
 import { cardFromMoment } from "../../lib/training/mistakes";
 import { Icon } from "../../ui/Icon";
 import { type Deviation, gameActions, makeDue } from "./deviationActions";
-import type { Suggestion } from "./GamesView";
+import type { Suggestion } from "./suggestion";
 
 const SHOWN = 3;
 

@@ -50,7 +50,7 @@ export interface Profile {
   /** The order of the player's repertoires on the Overview (ids); others follow in the order they were made. */
   repOrder?: string[];
   /** How the player trains (new moves and mistake cards per session, whole lines); see today.ts. */
-  trainPrefs?: Partial<import("../training/today").TrainPrefs>;
+  trainPrefs?: Partial<import("../training/trainPrefs").TrainPrefs>;
   /** Endgame drills and puzzle tests: scores and when each drill is due (see endgames/progress.ts). */
   endgames?: import("../skills/endgames/progress").EndgameProgress;
   /** Tactics path, puzzle reviews, own sets and the calculation ladders (see tactics/progress.ts). */
