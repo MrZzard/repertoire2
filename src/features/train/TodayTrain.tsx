@@ -13,13 +13,14 @@ import {
   repTraining,
   reviewOnlyPlan,
   type TodayPart,
-  type TrainPrefs,
   todayPlan,
   trainPrefs,
   unlearnedMoves,
 } from "../../lib/training/today";
+import type { TrainPrefs } from "../../lib/training/trainPrefs";
 import { Icon } from "../../ui/Icon";
 import { SavedNote } from "../../ui/SaveIndicator";
+import { DeckTabs } from "./DeckTabs";
 import { LineReviewSession } from "./LineReview";
 import {
   type LearnItem,
@@ -27,8 +28,8 @@ import {
   learnBatch,
   nextLine,
 } from "./learnOrder";
-import { DeckTabs, MistakeSession } from "./MistakesTrain";
-import { ReviewSession, type SessionScore } from "./TrainView";
+import { MistakeSession } from "./MistakesTrain";
+import { ReviewSession, type SessionScore } from "./ReviewSession";
 
 /** The player's training choices, changed here and synced to their other devices. */
 export function useTrainPrefs(): [

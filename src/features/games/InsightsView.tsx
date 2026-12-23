@@ -38,7 +38,7 @@ import { Chip, ChipChoice, ChipGroup } from "../../ui/Chip";
 import { Icon } from "../../ui/Icon";
 import { RepScopePicker } from "../../ui/RepScopePicker";
 import { GameActions } from "./GameActions";
-import type { Suggestion } from "./GamesView";
+import type { Suggestion } from "./suggestion";
 
 const PERIODS: { id: Period; label: MessageKey }[] = [
   { id: "week", label: "ig.week" },

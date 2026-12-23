@@ -26,8 +26,8 @@ import type { Board } from "../../ui/Board";
 import { LineReviewSession } from "./LineReview";
 import { MistakeSession } from "./MistakesTrain";
 import { PracticeSession } from "./PracticeLines";
+import { type QItem, ReviewSession } from "./ReviewSession";
 import { LearnNewMoves, TodayTrain } from "./TodayTrain";
-import { type QItem, ReviewSession } from "./TrainView";
 
 type BoardProps = Parameters<typeof Board>[0];
 

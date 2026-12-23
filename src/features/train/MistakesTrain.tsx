@@ -11,7 +11,7 @@ import { isGoodToo } from "../../lib/engine/checkMove";
 import { formatEval, moveNo } from "../../lib/games/analysis";
 import { nullMoveKey } from "../../lib/games/analyzer";
 import { t, useLang } from "../../lib/i18n/i18n";
-import { activeRep, useApp } from "../../lib/storage/store";
+import { useApp } from "../../lib/storage/store";
 import { type SaveResult, saveNow } from "../../lib/storage/sync";
 import {
   cardThemes,
@@ -24,7 +24,6 @@ import {
 } from "../../lib/training/mistakes";
 import { formatInterval, Rating, State } from "../../lib/training/srs";
 import { THEME_ADVICE, THEME_NAMES } from "../../lib/training/themes";
-import { useTodayPlan } from "../../lib/training/today";
 import { downloadText } from "../../lib/util/download";
 import { focusOnMount } from "../../lib/util/focus";
 import { useKey, useScrollToTop, useTimers } from "../../lib/util/hooks";
@@ -33,65 +32,11 @@ import { Board, type Shape, sideCircle } from "../../ui/Board";
 import { Icon } from "../../ui/Icon";
 import { SavedNote, saveMessage } from "../../ui/SaveIndicator";
 import { ThemeChips } from "../../ui/ThemeChips";
+import { DeckTabs } from "./DeckTabs";
+import { PositionLinks } from "./PositionLinks";
 import { shuffle } from "./random";
-import { PositionLinks, useFlash } from "./TrainView";
-
-function useMyMistakes(): MistakeCard[] {
-  const all = useApp((s) => s.data.mistakes);
-  const profileId = useApp((s) => s.data.activeProfileId);
-  return useMemo(
-    () => (all ?? []).filter((m) => m.profileId === profileId),
-    [all, profileId],
-  );
-}
-
-/** Today's session, one repertoire, or the mistakes deck. */
-export function DeckTabs() {
-  useLang();
-  const rep = useApp(activeRep);
-  const deck = useApp((s) => s.trainDeck);
-  const setTrainDeck = useApp((s) => s.setTrainDeck);
-  const cards = useMyMistakes();
-  const due = mistakeCounts(cards).due;
-  const today = useTodayPlan().total;
-  const current = !rep && deck === "repertoire" ? "today" : deck;
-  return (
-    <div className="deck-tabs" role="tablist">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={current === "today"}
-        className={current === "today" ? "on" : ""}
-        onClick={() => setTrainDeck("today")}
-      >
-        {t("td.today")}{" "}
-        {today > 0 && <span className="badge due">{today}</span>}
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={current === "repertoire"}
-        className={current === "repertoire" ? "on" : ""}
-        disabled={!rep}
-        onClick={() => setTrainDeck("repertoire")}
-      >
-        {rep
-          ? `${rep.side === "white" ? "♔" : "♚"} ${rep.name}`
-          : t("td.repertoire")}
-      </button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={current === "mistakes"}
-        className={current === "mistakes" ? "on" : ""}
-        onClick={() => setTrainDeck("mistakes")}
-      >
-        {t("mt.myMistakes")}{" "}
-        {due > 0 && <span className="badge due">{due}</span>}
-      </button>
-    </div>
-  );
-}
+import { useFlash } from "./useFlash";
+import { useMyMistakes } from "./useMyMistakes";
 
 export function MistakesTrain() {
   useLang();

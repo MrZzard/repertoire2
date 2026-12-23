@@ -26,8 +26,11 @@ import { Board, moveArrow, type Shape, sideCircle } from "../../ui/Board";
 import { Icon } from "../../ui/Icon";
 import { OpeningLabel } from "../../ui/OpeningLabel";
 import { SavedNote, saveMessage } from "../../ui/SaveIndicator";
+import { AuthorText } from "./AuthorText";
 import { type PlannedMove, planGivenLine, planLine } from "./linePlan";
-import { AuthorText, PositionLinks, tailOf, useFlash } from "./TrainView";
+import { PositionLinks } from "./PositionLinks";
+import { tailOf } from "./tailOf";
+import { useFlash } from "./useFlash";
 
 /**
  * Review in whole lines: you play every one of your moves of a line, from the start (or the branch you train), and
