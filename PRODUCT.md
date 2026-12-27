@@ -10,7 +10,7 @@ Installable as a PWA (Chrome, Edge, Android, iOS Add to Home Screen) that works 
 
 ## Users
 
-Primary: the fork's owner (MrZzard), an adult club player who builds, checks and trains their own opening repertoires and analyses their own games. Their workflows win when a design choice has to pick one.
+Primary: the app's owner (MrZzard), an adult club player who builds, checks and trains their own opening repertoires and analyses their own games. Their workflows win when a design choice has to pick one.
 
 Secondary: anyone who opens the public site (https://mrzzard.github.io/repertoire2/). They arrive with no account and no guide, so screens must make sense to a first-time visitor without slowing the owner down.
 
@@ -45,7 +45,7 @@ What Chessbook and Chessable can't truthfully claim, and what future work must p
 - Offline: building, training and playing Maia work without a network; the Lichess database, game imports and sync need one.
 - Languages: Español, Nederlands, English (US), English (UK). Every UI string is translated (`src/lib/i18n/messages/`); chess opening names and release notes stay as they are. New text needs all four.
 - Stack in place: React + TypeScript + Vite, Playwright end-to-end tests, deployed to GitHub Pages.
-- License: GPLv3, inherited from the original project by `zeddyfree-art`; this fork's changes stay in the fork.
+- License: GPLv3, inherited from the original project by `zeddyfree-art`, whose copyright notices stay.
 - Merging across devices keeps data a version doesn't know about; nothing may silently drop user data.
 
 ## Brand Commitments
