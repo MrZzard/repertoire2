@@ -18,7 +18,8 @@
       "preset": "recommended",
       // The recommended rules whose default severity is info, raised to error so `npm run lint` fails on them too
       // (Biome has no flag for infos). After a Biome upgrade, regenerate the list: every rule whose `biome explain
-      // <rule>` says both "Default severity: info" and "This rule is recommended".
+      // <rule>` says both "Default severity: info" and "This rule is recommended". The React and Playwright rules
+      // (noNestedComponentDefinitions, noPlaywright…) are not from that list: CODING_STANDARDS.md asks for them.
       "complexity": {
         "noExtraBooleanCast": "error",
         "noFlatMapIdentity": "error",
@@ -42,9 +43,13 @@
         "useLiteralKeys": "error"
       },
       "correctness": {
+        "noNestedComponentDefinitions": "error",
+        "noPlaywrightMissingAwait": "error",
         "useParseIntRadix": "error"
       },
       "style": {
+        "noPlaywrightElementHandle": "error",
+        "noPlaywrightWaitForSelector": "error",
         "useArrayLiterals": "error",
         "useExponentiationOperator": "error",
         "useNodejsImportProtocol": "error",
@@ -53,6 +58,7 @@
       },
       "suspicious": {
         "noDuplicateFields": "error",
+        "noPlaywrightForceOption": "error",
         "noQuickfixBiome": "error"
       }
     }

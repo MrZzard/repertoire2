@@ -27,9 +27,9 @@ for own in '.claude/dev.json' '.impeccable/hook.cache.json' '.impeccable/hook.pe
   grep -qxF "$own" .git/info/exclude 2>/dev/null || echo "$own" >> .git/info/exclude
 done
 
-# The repository is a fork, so with a terminal attached gh asks which of the fork and its parent `{owner}/{repo}` means,
-# and fails where nothing can answer it (dev-loop's `gh api 'repos/{owner}/{repo}/...'`). This is what
-# `gh repo set-default` records for the fork itself, written without the network call.
+# Tells gh that `{owner}/{repo}` means origin (dev-loop's `gh api 'repos/{owner}/{repo}/...'`), so it never stops to ask
+# which repository to use where nothing can answer. This is what `gh repo set-default` records, written without the
+# network call.
 git config remote.origin.gh-resolved base
 
 # The Linux node_modules volume is installed here, not left to a session: a new volume starts empty, and one installed
