@@ -10,7 +10,7 @@ The standards apply to all code, old code included.
 
 - **Fix what your edit touches**: bring the function, component or hook you edit up to these standards in the same change.
 - **Leave large restructures out**: splitting a long file or moving code between modules hides the real change in a big diff. File it as an issue, or as a comment on the open issue that already covers it (#84 covers the long pages).
-- **File the other problems you notice**: search the open issues first, put problems with the same cause in one issue, and add no label, since a label such as `build` makes the unattended loop start on it. List the issues you opened in your reply or the PR.
+- **File the other problems you notice**: search the open issues first, put problems with the same cause in one issue, and write and label it as the `dev:ticket-formats` skill says. `fix` and `build` let the unattended loop start on it, so a problem whose fix has several reasonable designs gets `refactor` and `human` instead. List the issues you opened in your reply or the PR.
 
 ## Design and structure
 
@@ -19,7 +19,7 @@ The standards apply to all code, old code included.
 1. **Code lives where it is used.** A file only one screen uses stays in that screen's folder in `features/`. It moves to `ui/` or `lib/` when a second screen needs it.
 2. **Import from the file itself.** An `index.ts` that re-exports a folder hides import circles and can pull a lazily loaded screen into the first download.
 3. **Each rule or calculation has one home**: a plain function in `lib/`, or in a file beside its screen, rather than inside a component. Plain functions can be tested without rendering, and copies drift apart.
-4. **Split a long file when it does several jobs**: calculations become functions, behaviour over time becomes hooks, visible sections become components. Length alone is no reason to split: the message files are long and do one job.
+4. **Single responsibility**: a function, component, hook or file has one reason to change. Split one that has several: calculations become functions, behaviour over time becomes hooks, visible sections become components. Length alone is no reason to split: the message files are long and do one job.
 5. **Comments say why**: the constraint, the browser quirk, the issue number behind a surprising line. Code that needs a comment to say what it does needs a better name.
 
 ## TypeScript and data
